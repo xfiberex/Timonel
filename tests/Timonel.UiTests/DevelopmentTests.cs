@@ -125,15 +125,13 @@ public sealed partial class DevelopmentTests : IDisposable
         _session.Open("settings");
         _session.Find("ProgramBox").AsTextBox().Text = "svchost.exe";
         _session.Find("AddProgram").AsButton().Invoke();
-        AppSession.Until(() => Texts.Any(t => t.StartsWith("Windows depende de él", StringComparison.Ordinal)), "No explica por qué no se añade.");
+        AppSession.Until(() => _session.Texts.Any(t => t.StartsWith("Windows depende de él", StringComparison.Ordinal)), "No explica por qué no se añade.");
 
         _session.Find("ProgramBox").AsTextBox().Text = "MiApi.exe";
         _session.Find("AddProgram").AsButton().Invoke();
         AppSession.Until(() => File.ReadAllText(_session.SettingsPath).Contains("\"miapi\""), "No se guardó.");
-        AppSession.Until(() => Texts.Contains("miapi"), "No sale en la lista.");
+        AppSession.Until(() => _session.Texts.Contains("miapi"), "No sale en la lista.");
     }
-
-    private IEnumerable<string> Texts => _session.Window.FindAllDescendants(cf => cf.ByControlType(ControlType.Text)).Select(t => t.Name);
 
     [LibraryImport("user32.dll", EntryPoint = "PostMessageW")]
     [return: MarshalAs(UnmanagedType.Bool)]

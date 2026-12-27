@@ -22,7 +22,7 @@ public static class Sections
         new("performance", "Rendimiento", "\uE9D9",
             "Gráficas de CPU, memoria, disco y red.", 2),
         new("programs", "Programas", "\uE71D",
-            "Buscar, instalar, actualizar y desinstalar programas con winget.", 4),
+            "Actualizar programas con winget.", 4),
         new("cleanup", "Limpieza", "\uE74D",
             "Archivos temporales y archivos grandes que ocupan espacio.", 5),
         new("startup", "Arranque", "\uE7E8",

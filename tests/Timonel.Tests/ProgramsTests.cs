@@ -1,0 +1,317 @@
+using System.Globalization;
+using Timonel.Core.Programs;
+using Timonel.Core.Storage;
+using Timonel.Core.ViewModels;
+using Timonel.Native;
+
+namespace Timonel.Tests;
+
+public sealed class ProgramsTests : IDisposable
+{
+    /// <summary>Copiada de winget 1.29 en un Windows en español, con la segunda tabla que añade cuando hay programas anclados.</summary>
+    private const string Spanish = """
+           - 
+        Nombre                             Id                                 Versión       Disponible    Origen
+        ---------------------------------------------------------------------------------------------------------
+        Driver Booster 13                  IObit.DriverBooster                < 14.1.0.572  14.1.0.572    winget
+        Git                                Git.Git                            2.56.0.4      2.56.1.2      winget
+        Microsoft SQL Server 2025 (64-bit) Microsoft.SQLServer.2025.Developer Unknown       17.0.1000.7   winget
+        PostgreSQL 17                      PostgreSQL.PostgreSQL.17           17.11-5       17.12-4       winget
+        4 actualizaciones disponibles.
+
+        Los siguientes paquetes tienen una actualización disponible, pero requieren que se especifiquen:
+        Nombre Id           Versión Disponible Origen
+        ---------------------------------------------
+        Slack  Slack.Slack  4.1.0   5.0.0      winget
+        """;
+
+    private readonly string _folder = Directory.CreateTempSubdirectory("timonel-programs").FullName;
+    private readonly FakeWinget _winget = new();
+    private readonly AppSettings _settings = new();
+    private readonly UpdateHistory _history;
+    private readonly ProgramsViewModel _viewModel;
+
+    public ProgramsTests()
+    {
+        _history = new UpdateHistory(new JsonFile<List<UpdateRecord>>(Path.Combine(_folder, "updates.json")));
+        _viewModel = new ProgramsViewModel(_winget, _history, _settings, () => { }, TimeProvider.System, CultureInfo.GetCultureInfo("es-ES"));
+        _winget.Updates = [new("Zeta", "a.zeta", "1.0", "2.0", "winget"), new("Beta", "a.beta", "1.0", "1.1", "winget"), new("Gama", "a.gama", "Unknown", "3.0", "winget")];
+    }
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    [Fact]
+    public void Table_IsReadByPosition_WhateverTheLanguage()
+    {
+        IReadOnlyList<ProgramUpdate> updates = WingetOutput.ParseUpdates(Spanish);
+
+        Assert.Equal(["IObit.DriverBooster", "Git.Git", "Microsoft.SQLServer.2025.Developer", "PostgreSQL.PostgreSQL.17", "Slack.Slack"], updates.Select(u => u.Id));
+        Assert.Equal(new ProgramUpdate("Git", "Git.Git", "2.56.0.4", "2.56.1.2", "winget"), updates[1]);
+        Assert.Equal("< 14.1.0.572", updates[0].Installed);
+    }
+
+    /// <summary>Volver a instalar cada vez lo que no se sabe qué versión tiene no es ponerse al día.</summary>
+    [Fact]
+    public void UpdateAll_LeavesOutUnknownVersionsAndPinnedPrograms() =>
+        Assert.Equal(["Git.Git", "PostgreSQL.PostgreSQL.17"], WingetOutput.ParseUpdates(Spanish).Where(u => u.IsForAll).Select(u => u.Id));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("No se encontró ningún paquete instalado que coincida con los criterios de entrada.")]
+    public void NoTable_MeansNoUpdates(string output) => Assert.Empty(WingetOutput.ParseUpdates(output));
+
+    /// <summary>winget redibuja su indicador con retornos sueltos en la misma línea que la cabecera.</summary>
+    [Fact]
+    public void Table_SurvivesTheSpinnerBeforeTheHeader() =>
+        Assert.Equal("Git.Git", Assert.Single(WingetOutput.ParseUpdates(
+            "\r   - \r   \\ \rName Id      Version Available Source\r\n--------------------------------------\r\nGit  Git.Git 2.1     2.2       winget\r\n")).Id);
+
+    [Theory]
+    [InlineData("1.2.3", "2.0.0", VersionJump.Major)]
+    [InlineData("1.2.3", "1.3.0", VersionJump.Minor)]
+    [InlineData("1.2.3", "1.2.4", VersionJump.Patch)]
+    [InlineData("1.2", "1.2.1", VersionJump.Patch)]
+    [InlineData("17.11-5", "17.12-4", VersionJump.Minor)]
+    [InlineData("17.11-5", "17.11-6", VersionJump.Patch)]
+    [InlineData("2.0", "1.0", VersionJump.Unknown)]
+    [InlineData("Unknown", "1.0", VersionJump.Unknown)]
+    [InlineData("< 14.1", "14.1", VersionJump.Unknown)]
+    public void Jump_IsSetByTheFirstPartThatChanges(string installed, string available, VersionJump expected) =>
+        Assert.Equal(expected, ProgramVersion.Jump(installed, available));
+
+    [Theory]
+    [InlineData("  ██████▒▒▒▒  45,5 MB / 91,0 MB", 50.0)]
+    [InlineData("512 KB / 1.00 MB", 50.0)]
+    [InlineData("Descargando https://x/y.exe", null)]
+    public void Percent_ComesFromTheSizes(string line, double? expected) => Assert.Equal(expected, WingetOutput.ParsePercent(line));
+
+    [Fact]
+    public void Phase_GoesFromDownloadToInstall_WithoutReadingWords()
+    {
+        var tracker = new PhaseTracker();
+        UpdatePhase[] phases =
+        [
+            .. new[]
+            {
+                "Encontrado Git [Git.Git] Versión 2.56",
+                "Descargando https://github.com/git.exe",
+                "  ███▒▒▒  1.0 MB / 4.0 MB",
+                "  ██████  4.0 MB / 4.0 MB",
+                "El hash del instalador se verificó correctamente",
+                "Iniciando instalación del paquete...",
+            }.Select(l => tracker.Read(l).Phase),
+        ];
+
+        Assert.Equal(
+            [UpdatePhase.Preparing, UpdatePhase.Downloading, UpdatePhase.Downloading, UpdatePhase.Downloading, UpdatePhase.Installing, UpdatePhase.Installing],
+            phases);
+    }
+
+    /// <summary>Lo peligroso sería lo contrario: creer que descarga cuando ya instala, y cortar un instalador.</summary>
+    [Fact]
+    public void Phase_WithoutAnyProgress_StillKnowsItIsInstalling()
+    {
+        var tracker = new PhaseTracker();
+        tracker.Read("Descargando https://x/y.exe");
+
+        Assert.Equal(UpdatePhase.Installing, tracker.Read("Hash verificado").Phase);
+    }
+
+    [Theory]
+    [InlineData(0x8A150011, "", "no se ha ejecutado")]
+    [InlineData(0x8A150101, "", "Está abierto")]
+    [InlineData(0x8A150006, "Error del instalador, código de salida: 1223", "Se canceló")]
+    [InlineData(0x8A150006, "Error del instalador, código de salida: 1603", "1603")]
+    [InlineData(0x8A150006, "", "0x8A150006")]
+    public void Failure_IsExplainedByItsCode(uint code, string output, string expected) =>
+        Assert.Contains(expected, WingetOutput.ExplainFailure(new WingetResult(unchecked((int)code), output)));
+
+    [Fact]
+    public async Task Check_ShowsThePrograms_ByName()
+    {
+        await _viewModel.CheckAsync();
+
+        Assert.Equal(["Beta", "Gama", "Zeta"], Names);
+        Assert.Equal("Beta, versión 1.0, disponible 1.1, cambio menor", _viewModel.Rows[0].ToString());
+        Assert.Equal(["Beta", "Zeta"], _viewModel.ForAll().Select(r => r.Update.Name));
+    }
+
+    [Fact]
+    public async Task Check_ThatFails_KeepsTheListAndSaysWhy()
+    {
+        await _viewModel.CheckAsync();
+        _winget.Problem = "Sin conexión";
+        await _viewModel.CheckAsync();
+
+        Assert.Equal("Sin conexión", _viewModel.Error);
+        Assert.Equal(3, _viewModel.Rows.Count);
+    }
+
+    [Fact]
+    public async Task Update_GoesOneByOne_AndAFailureDoesNotStopTheRest()
+    {
+        await _viewModel.CheckAsync();
+        _winget.Results["a.beta"] = new(unchecked((int)0x8A150101), "");
+        string summary = await _viewModel.UpdateAsync([.. _viewModel.Rows]);
+
+        Assert.Equal(["a.beta", "a.gama", "a.zeta"], _winget.Asked);
+        Assert.Equal([ProgramStatus.Failed, ProgramStatus.Done, ProgramStatus.Done], _viewModel.Rows.Select(r => r.Status));
+        Assert.Equal("Se actualizaron 2 programas. No se pudo con Beta: el motivo está en su fila.", summary);
+        Assert.Equal(["Zeta", "Gama", "Beta"], _history.Records.Select(r => r.Name));
+        Assert.Contains("abierto", _history.Records[^1].Problem);
+
+        // Lo actualizado no se vuelve a pedir; lo que falló, sí.
+        Assert.Equal(["Beta"], _viewModel.ForAll().Select(r => r.Update.Name));
+    }
+
+    [Fact]
+    public async Task Cancel_StopsBeforeTheNextProgram()
+    {
+        await _viewModel.CheckAsync();
+        _winget.During = _viewModel.Cancel;
+        string summary = await _viewModel.UpdateAsync([.. _viewModel.Rows]);
+
+        Assert.Equal(["a.beta"], _winget.Asked);
+        Assert.Equal("Se actualizó 1 programa. Quedan 2 sin actualizar.", summary);
+        Assert.Equal(ProgramStatus.None, _viewModel.Rows[1].Status);
+        Assert.False(_viewModel.IsBusy);
+    }
+
+    [Fact]
+    public async Task RestartPending_IsASuccessThatIsMentioned()
+    {
+        await _viewModel.CheckAsync();
+        _winget.Results["a.beta"] = new(unchecked((int)0x8A150109), "");
+
+        Assert.Equal("Se actualizó 1 programa. Reinicia Windows para terminar.", await _viewModel.UpdateAsync([_viewModel.Rows[0]]));
+    }
+
+    [Fact]
+    public async Task SkippedVersion_ComesBackWithTheNextOne_ButExcludedProgramsDoNot()
+    {
+        await _viewModel.CheckAsync();
+        _viewModel.Hide(_viewModel.Rows[0], onlyThisVersion: true);
+        _viewModel.Hide(_viewModel.Rows[0], onlyThisVersion: false);
+        await _viewModel.CheckAsync();
+        Assert.Equal(["Zeta"], Names);
+        Assert.Equal([("a.beta", "1.1"), ("a.gama", null)], _viewModel.Hidden);
+
+        _winget.Updates = [new("Beta", "a.beta", "1.0", "1.2", "winget"), new("Gama", "a.gama", "Unknown", "4.0", "winget")];
+        await _viewModel.CheckAsync();
+        Assert.Equal(["Beta"], Names);
+
+        _viewModel.Unhide("a.gama");
+        Assert.Equal(["Beta", "Gama"], Names);
+        Assert.Empty(_viewModel.Hidden);
+    }
+
+    [Fact]
+    public async Task NothingToUpdate_SaysSo()
+    {
+        _winget.Updates = [];
+        await _viewModel.CheckAsync();
+
+        Assert.Equal("Todo está al día.", _viewModel.EmptyText);
+    }
+
+    /// <summary>Contra un winget de mentira, pero con procesos, códigos de salida y retornos sueltos de verdad.</summary>
+    [Fact]
+    public async Task Client_ReportsProgressAndTheExitCode()
+    {
+        string path = Script("""
+            [Console]::OutputEncoding = [Text.Encoding]::UTF8
+            Write-Host "Descargando https://example.test/a.exe"
+            1..4 | ForEach-Object { [Console]::Write("`r  $_.0 MB / 4.0 MB") }
+            Write-Host ""
+            Write-Host "Instalación en marcha"
+            Write-Host ($args -join ' ')
+            exit -1978334967
+            """);
+        var progress = new RecordedProgress();
+        WingetResult result = await new WingetClient(path).UpdateAsync(_winget.Updates[0], silent: true, progress, CancellationToken.None);
+
+        Assert.True(result.NeedsRestart);
+        Assert.Contains("Instalación", result.Output);
+        Assert.Contains("--id a.zeta --exact", result.Output);
+        Assert.DoesNotContain("MB / ", result.Output);
+        Assert.Contains(progress.Seen, p => p is { Phase: UpdatePhase.Downloading, Percent: 100 });
+        Assert.Equal(UpdatePhase.Installing, progress.Seen[^1].Phase);
+    }
+
+    [Theory]
+    [InlineData("Descargando https://example.test/a.exe", true)]
+    [InlineData("Descargando https://example.test/a.exe\nHash verificado", false)]
+    public async Task Client_OnlyCutsWingetWhileItDownloads(string lines, bool isCut)
+    {
+        string done = Path.Combine(_folder, "terminado.txt");
+        string path = Script($"""
+            foreach ($line in '{lines.Replace("\n", "','")}') {"{"} Write-Host $line {"}"}
+            Start-Sleep -Seconds 2
+            Set-Content '{done}' 'ok'
+            """);
+        using var cancellation = new CancellationTokenSource();
+        UpdatePhase wanted = isCut ? UpdatePhase.Downloading : UpdatePhase.Installing;
+        var progress = new RecordedProgress { OnReport = p => { if (p.Phase == wanted) cancellation.Cancel(); } };
+        Task<WingetResult> update = new WingetClient(path).UpdateAsync(_winget.Updates[0], silent: true, progress, cancellation.Token);
+
+        if (isCut) await Assert.ThrowsAsync<OperationCanceledException>(() => update);
+        else Assert.Equal(0, (await update).ExitCode);
+        Assert.Equal(!isCut, File.Exists(done));
+    }
+
+    [Fact]
+    public async Task Client_WithoutWinget_ExplainsHowToGetIt()
+    {
+        var client = new WingetClient(Path.Combine(_folder, "no-esta.exe"));
+
+        WingetException error = await Assert.ThrowsAsync<WingetException>(() => client.GetUpdatesAsync(CancellationToken.None));
+        Assert.Contains("Microsoft Store", error.Message);
+    }
+
+    private string[] Names => [.. _viewModel.Rows.Select(r => r.Update.Name)];
+
+    private string Script(string body)
+    {
+        string script = Path.Combine(_folder, "winget.ps1");
+        File.WriteAllText(script, body, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        string launcher = Path.Combine(_folder, "winget.cmd");
+        File.WriteAllText(launcher, "@powershell -NoProfile -ExecutionPolicy Bypass -File \"%~dp0winget.ps1\" %*\r\n@exit /b %ERRORLEVEL%\r\n");
+        return launcher;
+    }
+
+    private sealed class RecordedProgress : IProgress<UpdateProgress>
+    {
+        public List<UpdateProgress> Seen { get; } = [];
+
+        public Action<UpdateProgress>? OnReport { get; init; }
+
+        public void Report(UpdateProgress value)
+        {
+            Seen.Add(value);
+            OnReport?.Invoke(value);
+        }
+    }
+
+    private sealed class FakeWinget : IWinget
+    {
+        public IReadOnlyList<ProgramUpdate> Updates { get; set; } = [];
+
+        public string? Problem { get; set; }
+
+        public Dictionary<string, WingetResult> Results { get; } = [];
+
+        public List<string> Asked { get; } = [];
+
+        public Action? During { get; set; }
+
+        public Task<IReadOnlyList<ProgramUpdate>> GetUpdatesAsync(CancellationToken cancellation) =>
+            Problem is null ? Task.FromResult(Updates) : throw new WingetException(Problem);
+
+        public Task<WingetResult> UpdateAsync(ProgramUpdate program, bool silent, IProgress<UpdateProgress> progress, CancellationToken cancellation)
+        {
+            Asked.Add(program.Id);
+            During?.Invoke();
+            return Task.FromResult(Results.GetValueOrDefault(program.Id, new WingetResult(0, "")));
+        }
+    }
+}

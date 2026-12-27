@@ -26,9 +26,13 @@ public sealed partial class MainWindow : Window
         ["home"] = typeof(HomePage),
         ["processes"] = typeof(ProcessesPage),
         ["performance"] = typeof(PerformancePage),
+        ["programs"] = typeof(ProgramsPage),
         ["services"] = typeof(ServicesPage),
         ["settings"] = typeof(SettingsPage),
     };
+
+    private bool _isAsking;
+    private bool _isClosingAnyway;
 
     public MainWindow()
     {
@@ -44,6 +48,7 @@ public sealed partial class MainWindow : Window
 
         Navigation.SelectedItem = Navigation.MenuItems[0];
         Navigation.Loaded += OnLoaded;
+        AppWindow.Closing += OnClosing;
         Closed += (_, _) =>
         {
             App.Services.Heartbeat.Stop();
@@ -75,6 +80,46 @@ public sealed partial class MainWindow : Window
             else App.Services.Heartbeat.Stop();
         };
         App.Services.Heartbeat.Start();
+    }
+
+    /// <summary>Cerrar la app a mitad de una actualización la dejaría sin nadie que cuente cómo acabó.</summary>
+    private async void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (!App.Services.Programs.IsUpdating || _isClosingAnyway) return;
+
+        args.Cancel = true;
+        if (_isAsking) return;
+
+        _isAsking = true;
+        try
+        {
+            var dialog = new ContentDialog
+            {
+                XamlRoot = Navigation.XamlRoot,
+                Title = "Hay una actualización en marcha",
+                Content = new TextBlock
+                {
+                    Text = "Si cierras Timonel, el instalador que ya haya empezado sigue por su cuenta, pero los demás no se actualizan.",
+                    TextWrapping = TextWrapping.Wrap,
+                },
+                PrimaryButtonText = "Cerrar igualmente",
+                CloseButtonText = "Seguir actualizando",
+                DefaultButton = ContentDialogButton.Close,
+            };
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+            _isClosingAnyway = true;
+            App.Services.Programs.Cancel();
+            Close();
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            // Ya había otro diálogo abierto en la página: basta con no cerrar.
+        }
+        finally
+        {
+            _isAsking = false;
+        }
     }
 
     private void OnPaneToggleRequested(TitleBar sender, object args) =>

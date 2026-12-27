@@ -198,6 +198,33 @@
                         Visibility="{x:Bind local:SettingsPage.HasText(ViewModel.HotkeyError), Mode=OneWay}" />
                 </Grid>
             </Border>
+
+            <TextBlock
+                Margin="0,8,0,0"
+                AutomationProperties.HeadingLevel="Level2"
+                Style="{ThemeResource BodyStrongTextBlockStyle}"
+                Text="Programas" />
+            <Border Style="{StaticResource CardStyle}">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Actualizar en silencio" />
+                        <TextBlock
+                            Style="{StaticResource DetailStyle}"
+                            Text="Los instaladores no enseñan sus ventanas. Apágalo si quieres elegir opciones en cada uno."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ToggleSwitch
+                        Grid.Column="1"
+                        AutomationProperties.AutomationId="SilentUpdates"
+                        AutomationProperties.Name="Actualizar en silencio"
+                        IsOn="{x:Bind ViewModel.SilentUpdates, Mode=TwoWay}"
+                        Style="{StaticResource SwitchStyle}" />
+                </Grid>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

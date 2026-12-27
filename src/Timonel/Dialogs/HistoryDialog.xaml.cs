@@ -2,10 +2,11 @@ using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Timonel.Core.Processes;
+using Timonel.Core.Programs;
 
 namespace Timonel.Dialogs;
 
-/// <summary>Un cierre, escrito para leerse.</summary>
+/// <summary>Una línea de un historial, escrita para leerse.</summary>
 public sealed record HistoryLine(string Title, string Detail)
 {
     public static HistoryLine From(CloseRecord record)
@@ -23,34 +24,49 @@ public sealed record HistoryLine(string Title, string Detail)
             record.Name, $"{record.When.ToString("g", CultureInfo.CurrentCulture)}: {record.ImageName}, {count}{ports}{origin}");
     }
 
+    public static HistoryLine From(UpdateRecord record)
+    {
+        string result = record.Problem is null ? "" : $". Falló: {record.Problem}";
+        return new HistoryLine(
+            record.Name, $"{record.When.ToString("g", CultureInfo.CurrentCulture)}: de {record.From} a {record.To}{result}");
+    }
+
     public override string ToString() => $"{Title}, {Detail}";
 }
 
-/// <summary>Lo que se ha cerrado desde Timonel.</summary>
+/// <summary>Algo que se ha hecho desde Timonel: cierres o actualizaciones.</summary>
 public sealed partial class HistoryDialog : ContentDialog
 {
-    private readonly CloseHistory _history;
+    private readonly Func<IReadOnlyList<HistoryLine>> _read;
+    private readonly Action _clear;
 
-    public HistoryDialog(CloseHistory history)
+    /// <param name="title">Título del diálogo.</param>
+    /// <param name="empty">Qué decir si no hay nada.</param>
+    /// <param name="read">Da las líneas, de la más reciente a la más antigua.</param>
+    /// <param name="clear">Lo borra todo.</param>
+    public HistoryDialog(string title, string empty, Func<IReadOnlyList<HistoryLine>> read, Action clear)
     {
-        _history = history;
+        _read = read;
+        _clear = clear;
         InitializeComponent();
+        Title = title;
+        Empty.Text = empty;
         Fill();
     }
 
     private void Fill()
     {
-        IReadOnlyList<CloseRecord> records = _history.Records;
-        List.ItemsSource = records.Select(HistoryLine.From).ToList();
-        Empty.Visibility = records.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        IsSecondaryButtonEnabled = records.Count > 0;
+        IReadOnlyList<HistoryLine> lines = _read();
+        List.ItemsSource = lines;
+        Empty.Visibility = lines.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        IsSecondaryButtonEnabled = lines.Count > 0;
     }
 
-    private async void OnClearClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
+    private void OnClearClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
     {
         // El diálogo se queda abierto, para que se vea que quedó vacío.
         args.Cancel = true;
-        await Task.Run(_history.Clear);
+        _clear();
         Fill();
     }
 }

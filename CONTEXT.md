@@ -15,7 +15,7 @@ Una sección nueva se declara en `Sections` (Core) y se le da su página en `Mai
 lecturas y se para con la ventana minimizada.
 
 Los datos están en `%LocalAppData%\Timonel`: `settings.json`, `history.json`, `services.json` (los cambios de arranque
-que se pueden deshacer) y `crash.log`. La variable `TIMONEL_DATA`
+que se pueden deshacer), `updates.json` (el historial de actualizaciones) y `crash.log`. La variable `TIMONEL_DATA`
 cambia la carpeta; la usan los UI tests.
 
 ## Reglas
@@ -34,6 +34,11 @@ cambia la carpeta; la usan los UI tests.
   mismo ejecutable abierto con `--service`, sin ventana, que cumple un encargo y termina.
 - **El proceso elevado no se fía de quien lo llama.** Vuelve a comprobar el encargo entero con `ServiceCommand.Parse`, y
   solo acepta los servicios del catálogo `DevServices`. No lee ajustes ni recibe listas: no se puede ampliar desde fuera.
+- **La salida de winget no se lee por sus palabras**, que cambian con el idioma de Windows. Las tablas se cortan por la
+  posición de las columnas, los fallos salen del código y la fase, de la forma de las líneas.
+- **Un instalador en marcha no se corta.** Cancelar detiene una descarga; si ya instala, termina ese programa y no empieza
+  el siguiente.
+- **Los UI tests nunca hablan con el winget de verdad.** `TIMONEL_WINGET` les da uno de mentira, y solo existe en Debug.
 - **Un cambio de servicio se comprueba leyéndolo después.** Windows contesta al aceptar la orden, no al cumplirla.
 - **Minimizada no trabaja.** Ninguna página lee nada mientras la ventana no se ve. La excepción es `DevelopmentWatch`, y
   solo si el usuario enciende el Auto-Kill o el Zombie Finder.
@@ -63,3 +68,6 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | Un proceso elevado por encargo, y no la app entera elevada ni un servicio propio | Pide permiso solo cuando hace falta, y lo que corre con él son unas pocas líneas |
 | 2026-12-27 | Solo los servicios del catálogo, sin poder añadir otros | El resto de servicios de Windows llega en la fase 6, con sus propias reglas |
 | 2026-12-27 | No se detienen en cadena los servicios que dependen de otro | Se dice cuáles son: detener algo que no se ha pedido sería una sorpresa |
+| 2026-12-27 | winget por su línea de comandos y no por su API COM | Es lo que ya usa WingetUSoft y está probado; la API no aporta aquí nada que falte |
+| 2026-12-27 | «Actualizar todo» deja fuera las versiones desconocidas | winget las sigue ofreciendo después de instalarlas: se reinstalarían cada vez. Se pueden elegir a mano |
+| 2026-12-27 | `--exact` y `--source` al actualizar | Sin ellos, el identificador es una búsqueda y podría dar con otro programa |

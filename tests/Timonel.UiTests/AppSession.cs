@@ -19,11 +19,13 @@ public sealed class AppSession : IDisposable
     private readonly string _data = Directory.CreateTempSubdirectory("timonel-ui").FullName;
 
     /// <param name="settings">Contenido de <c>settings.json</c> con el que arranca la app, o <c>null</c> para los de fábrica.</param>
-    public AppSession(string? settings = null)
+    /// <param name="winget">Un winget de mentira. Sin él, la página Programas preguntaría al de verdad.</param>
+    public AppSession(string? settings = null, string? winget = null)
     {
         if (settings is not null) File.WriteAllText(Path.Combine(_data, "settings.json"), settings);
         var start = new ProcessStartInfo(AppPath) { UseShellExecute = false };
         start.Environment["TIMONEL_DATA"] = _data;
+        start.Environment["TIMONEL_WINGET"] = winget ?? Path.Combine(_data, "sin-winget.exe");
         _app = FlaUI.Core.Application.Launch(start);
         Window = _app.GetMainWindow(_automation, Timeout) ?? throw new InvalidOperationException("La ventana no se abrió.");
     }
@@ -71,6 +73,11 @@ public sealed class AppSession : IDisposable
             $"No aparece «{name}».");
         found!.Patterns.Invoke.Pattern.Invoke();
     }
+
+    /// <summary>Todo el texto a la vista. Algunos elementos de WinUI no tienen nombre, y preguntarlo sin más lanza.</summary>
+    public IEnumerable<string> Texts => Window.FindAllDescendants(cf => cf.ByControlType(ControlType.Text)).Select(t => t.Properties.Name.ValueOrDefault ?? "");
+
+    public bool HasText(string text) => Texts.Any(t => t.Contains(text, StringComparison.Ordinal));
 
     public void Open(string section) => Find($"Nav_{section}").Patterns.SelectionItem.Pattern.Select();
 

@@ -4,8 +4,8 @@ Un solo sitio para llevar el timón de un PC con Windows: procesos, rendimiento,
 servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos proyectos propios,
 [WingetUSoft](https://github.com/xfiberex/WingetUSoft) y [ProcessDevKill](https://github.com/xfiberex/ProcessDevKill).
 
-> 🚧 **En construcción.** Funcionan Inicio, Procesos, Rendimiento y Servicios. Programas, Limpieza y Arranque están en el
-> menú, pero vacías: ver la [hoja de ruta](ROADMAP.md).
+> 🚧 **En construcción.** Funcionan Inicio, Procesos, Rendimiento, Programas (solo actualizar) y Servicios. Limpieza y
+> Arranque están en el menú, pero vacías: ver la [hoja de ruta](ROADMAP.md).
 
 ## Qué hace ya
 
@@ -22,6 +22,8 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
 - **Servicios de desarrollo.** SQL Server, PostgreSQL, MySQL, MongoDB, Redis, Docker e IIS, con su estado, puerto y
   memoria. Se arrancan, se detienen, se reinician y se les cambia el arranque; Windows pide permiso solo en ese momento, y
   los cambios de arranque se pueden deshacer.
+- **Actualizar programas** con winget: uno, varios o todos, con el avance de cada uno y cuánto cambia la versión. Lo que
+  falla dice por qué en su fila. Se puede omitir una versión u ocultar un programa, y hay un historial.
 - **Rendimiento.** Gráficas de CPU, memoria, disco y red con los dos últimos minutos.
 
 En la lista: <kbd>Supr</kbd> finaliza, <kbd>←</kbd> y <kbd>→</kbd> pliegan y despliegan, <kbd>Ctrl</kbd>+<kbd>F</kbd> busca.

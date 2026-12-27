@@ -4,7 +4,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Timonel.Dialogs"
-    Title="Historial de cierres"
     CloseButtonText="Cerrar"
     DefaultButton="Close"
     SecondaryButtonClick="OnClearClick"
@@ -25,7 +24,6 @@
             x:Name="Empty"
             VerticalAlignment="Center"
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            Text="Todavía no has cerrado nada desde Timonel."
             TextWrapping="Wrap" />
     </Grid>
 </ContentDialog>

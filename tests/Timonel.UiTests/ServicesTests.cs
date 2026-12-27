@@ -19,7 +19,7 @@ public sealed class ServicesTests : IDisposable
     public void Buttons_FollowTheState_AndStoppingAsksFirst()
     {
         _session.Open("services");
-        AppSession.Until(() => Rows.Length > 0 || HasText("No hay ningún servicio de desarrollo instalado."), "La lista no se llenó.");
+        AppSession.Until(() => Rows.Length > 0 || _session.HasText("No hay ningún servicio de desarrollo instalado."), "La lista no se llenó.");
         Assert.False(IsEnabled("StopService"));
 
         if (Rows.FirstOrDefault(r => r.Name.Contains(", Detenido,")) is { } stopped)
@@ -37,7 +37,7 @@ public sealed class ServicesTests : IDisposable
             _session.Find("StopService").AsButton().Invoke();
 
             // O pregunta, o explica que otros dependen de él. Nunca pasa directamente a Windows.
-            AppSession.Until(() => Buttons.Contains("Cancelar") || HasText("dependen de él"), "Ni pregunta ni explica.");
+            AppSession.Until(() => Buttons.Contains("Cancelar") || _session.HasText("dependen de él"), "Ni pregunta ni explica.");
             if (Buttons.Contains("Cancelar")) _session.Press("Cancelar");
             AppSession.Until(() => Rows.Any(r => r.Name.StartsWith(name.Split(',')[0], StringComparison.Ordinal) && r.Name.Contains("En marcha")), "El servicio cambió.");
         }
@@ -57,9 +57,6 @@ public sealed class ServicesTests : IDisposable
     private AutomationElement[] Rows => _session.Find("ServiceList").FindAllChildren(cf => cf.ByControlType(ControlType.ListItem));
 
     private IEnumerable<string> Buttons => _session.Window.FindAllDescendants(cf => cf.ByControlType(ControlType.Button)).Select(b => b.Name);
-
-    private bool HasText(string text) =>
-        _session.Window.FindAllDescendants(cf => cf.ByControlType(ControlType.Text)).Any(t => t.Name.Contains(text, StringComparison.Ordinal));
 
     private bool IsEnabled(string button) => _session.Find(button).IsEnabled;
 }

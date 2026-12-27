@@ -38,6 +38,12 @@ public sealed partial class SettingsViewModel(AppSettings settings, DevPrograms 
         set => ChangeNumber(value, settings.ZombieMinutes, v => settings.ZombieMinutes = v, nameof(ZombieMinutes));
     }
 
+    public bool SilentUpdates
+    {
+        get => settings.SilentUpdates;
+        set => Change(settings.SilentUpdates != value, () => settings.SilentUpdates = value, nameof(SilentUpdates));
+    }
+
     public bool AutoKill
     {
         get => settings.AutoKill;

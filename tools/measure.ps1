@@ -3,7 +3,7 @@
     Mide lo que cuesta Timonel: tamaño publicado, arranque, memoria y CPU, abierta y minimizada.
 
 .DESCRIPTION
-    Publica en Release en una carpeta temporal, abre la app, recorre sus secciones y la cierra: algo más de un minuto. La memoria es el conjunto de
+    Publica en Release en una carpeta temporal, abre la app, recorre sus secciones y la cierra: unos dos minutos. La memoria es el conjunto de
     trabajo privado, la misma cifra que enseña el Administrador de tareas. El arranque es hasta que existe la ventana,
     no hasta que está pintada.
 #>
@@ -65,6 +65,9 @@ try {
     $rows += Measure-Stretch $app "Rendimiento"
     Open-Section $app "services"
     $rows += Measure-Stretch $app "Servicios"
+    Open-Section $app "programs"
+    Start-Sleep -Seconds 20   # la primera visita consulta a winget
+    $rows += Measure-Stretch $app "Programas"
     [void][Win.Api]::ShowWindow($app.MainWindowHandle, 6)
     $rows += Measure-Stretch $app "Minimizada"
 } finally {

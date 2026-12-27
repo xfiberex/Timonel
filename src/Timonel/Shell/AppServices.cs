@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.UI.Dispatching;
 using Timonel.Core.Monitoring;
 using Timonel.Core.Processes;
+using Timonel.Core.Programs;
 using Timonel.Core.Services;
 using Timonel.Core.Storage;
 using Timonel.Core.ViewModels;
@@ -44,6 +45,8 @@ internal sealed class AppServices
             services, new ServiceElevator(() => MainWindowHandle),
             new JsonFile<List<ServiceChange>>(Path.Combine(DataFolder, "services.json")), TimeProvider.System);
         Services = new ServicesViewModel(services, manager, Monitor, culture);
+        Updates = new UpdateHistory(new JsonFile<List<UpdateRecord>>(Path.Combine(DataFolder, "updates.json")));
+        Programs = new ProgramsViewModel(new WingetClient(WingetPath), Updates, _settings, () => _ = SaveAsync(), TimeProvider.System, culture);
         Watch = new DevelopmentWatch(this, _settings, killer, queue);
         Settings = new SettingsViewModel(_settings, programs, () =>
         {
@@ -59,6 +62,16 @@ internal sealed class AppServices
     public static string DataFolder { get; } = Environment.GetEnvironmentVariable("TIMONEL_DATA") is { Length: > 0 } folder
         ? folder
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Timonel");
+
+    /// <summary>
+    /// El winget de Windows. Solo en las compilaciones de desarrollo se puede cambiar, para que los UI tests no actualicen
+    /// de verdad los programas de quien los lanza.
+    /// </summary>
+    private static string WingetPath =>
+#if DEBUG
+        Environment.GetEnvironmentVariable("TIMONEL_WINGET") is { Length: > 0 } path ? path :
+#endif
+        WingetClient.DefaultPath;
 
     public Heartbeat Heartbeat { get; }
 
@@ -77,6 +90,10 @@ internal sealed class AppServices
     public ProcessesViewModel Processes { get; }
 
     public ServicesViewModel Services { get; }
+
+    public ProgramsViewModel Programs { get; }
+
+    public UpdateHistory Updates { get; }
 
     public SettingsViewModel Settings { get; }
 

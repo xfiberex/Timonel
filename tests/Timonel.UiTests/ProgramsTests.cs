@@ -1,0 +1,103 @@
+using System.Text;
+using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Definitions;
+
+namespace Timonel.UiTests;
+
+/// <summary>
+/// Con un winget de mentira: escribe como el de verdad y anota lo que se le pide, pero no instala nada. La app solo lo
+/// acepta compilada en Debug.
+/// </summary>
+public sealed class ProgramsTests : IDisposable
+{
+    private const string Script = """
+        [Console]::OutputEncoding = [Text.Encoding]::UTF8
+        Add-Content "$PSScriptRoot\pedido.txt" ($args -join ' ') -Encoding UTF8
+        if ($args -notcontains '--id') {
+            Write-Host 'Nombre     Id           Versión Disponible Origen'
+            Write-Host '--------------------------------------------------'
+            Write-Host 'Aldaba     Prueba.Uno   1.0.0   2.0.0      winget'
+            Write-Host 'Brújula    Prueba.Dos   1.0.0   1.1.0      winget'
+            Write-Host 'Cabrestante Prueba.Tres Unknown 3.0.0      winget'
+            Write-Host '3 actualizaciones disponibles.'
+            exit 0
+        }
+        Write-Host 'Descargando https://example.test/instalador.exe'
+        1..40 | ForEach-Object { [Console]::Write("`r  $_.0 MB / 40.0 MB"); Start-Sleep -Milliseconds 125 }
+        Write-Host ''
+        Write-Host 'Iniciando la instalación...'
+        Start-Sleep -Milliseconds 800
+        if ($args -contains 'Prueba.Dos') { exit -1978334975 }
+        exit 0
+        """;
+
+    private readonly string _folder = Directory.CreateTempSubdirectory("timonel-winget").FullName;
+    private readonly AppSession _session;
+
+    public ProgramsTests()
+    {
+        File.WriteAllText(Path.Combine(_folder, "winget.ps1"), Script, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        string launcher = Path.Combine(_folder, "winget.cmd");
+        File.WriteAllText(launcher, "@powershell -NoProfile -ExecutionPolicy Bypass -File \"%~dp0winget.ps1\" %*\r\n@exit /b %ERRORLEVEL%\r\n");
+        _session = new AppSession(winget: launcher);
+        _session.Open("programs");
+        AppSession.Until(() => Rows.Length == 3, "La primera visita no consulta sola.");
+    }
+
+    private AutomationElement[] Rows => _session.Find("ProgramList").FindAllChildren(cf => cf.ByControlType(ControlType.ListItem));
+
+    private string[] Asked => [.. File.ReadAllLines(Path.Combine(_folder, "pedido.txt")).Where(l => l.Contains("--id"))];
+
+    public void Dispose()
+    {
+        _session.Dispose();
+        Directory.Delete(_folder, recursive: true);
+    }
+
+    [Fact]
+    public void Selected_AreUpdatedOneByOne_AndAFailureIsExplainedInItsRow()
+    {
+        Rows[0].Patterns.SelectionItem.Pattern.AddToSelection();
+        Rows[1].Patterns.SelectionItem.Pattern.AddToSelection();
+        AppSession.Until(() => _session.Find("UpdateSelected").Name == "Actualizar 2", "El botón no cuenta los elegidos.");
+        _session.Find("UpdateSelected").AsButton().Invoke();
+
+        AppSession.Until(() => Rows[0].Name.Contains("Descargando, "), "No se ve el avance de la descarga.");
+        Assert.Contains("En espera", Rows[1].Name);
+        AppSession.Until(() => Rows[0].Name.EndsWith("Actualizado", StringComparison.Ordinal), "El primero no termina.");
+        AppSession.Until(() => Rows[1].Name.Contains("Está abierto"), "No explica por qué falló el segundo.");
+        Assert.Equal(2, Asked.Length);
+        Assert.All(Asked, a => Assert.Contains("--exact", a));
+
+        _session.Find("More").AsButton().Invoke();
+        _session.Press("Historial de actualizaciones", ControlType.MenuItem);
+        AppSession.Until(() => _session.HasText("de 1.0.0 a 1.1.0. Falló:"), "El historial no cuenta el fallo.");
+    }
+
+    [Fact]
+    public void UpdateAll_AsksFirst_LeavesOutUnknownVersions_AndCanBeCancelled()
+    {
+        _session.Find("UpdateAll").AsButton().Invoke();
+        AppSession.Until(() => _session.HasText("¿Actualizar 2 programas?") && _session.HasText("Queda fuera 1"), "La pregunta no dice qué se queda fuera.");
+        _session.Press("Actualizar 2");
+
+        AppSession.Until(() => Rows[0].Name.Contains("Descargando, "), "No empieza.");
+        _session.Find("CancelUpdate").AsButton().Invoke();
+        AppSession.Until(() => _session.HasText("sin actualizar."), "No termina de cancelar.");
+        Assert.True(_session.HasText("Quedan 2 sin actualizar."), "Cancelar a mitad de la descarga no la corta.");
+        Assert.Single(Asked);
+    }
+
+    [Fact]
+    public void ClosingTheAppWhileUpdating_AsksFirst()
+    {
+        Rows[0].Patterns.SelectionItem.Pattern.AddToSelection();
+        AppSession.Until(() => _session.Find("UpdateSelected").IsEnabled, "No deja actualizar.");
+        _session.Find("UpdateSelected").AsButton().Invoke();
+        AppSession.Until(() => Rows[0].Name.Contains("Descargando"), "No empieza.");
+
+        _session.Window.Close();
+        _session.Press("Seguir actualizando");
+        AppSession.Until(() => Rows[0].Name.EndsWith("Actualizado", StringComparison.Ordinal), "La actualización no siguió.");
+    }
+}

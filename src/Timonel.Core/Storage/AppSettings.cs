@@ -48,6 +48,15 @@ public sealed class AppSettings
 
     public HotkeyChoice HotkeyChoice { get; set; }
 
+    /// <summary>Si los instaladores no enseñan sus ventanas.</summary>
+    public bool SilentUpdates { get; set; } = true;
+
+    /// <summary>Programas que nunca salen en Actualizaciones, por su identificador en winget.</summary>
+    public List<string> ExcludedUpdates { get; set; } = [];
+
+    /// <summary>Versiones que se omiten: el identificador y la versión. Cuando sale otra, el programa vuelve a la lista.</summary>
+    public Dictionary<string, string> SkippedUpdates { get; set; } = [];
+
     /// <summary>Cuánto tiene que llevar parado un proceso para señalarlo, o <c>null</c> con la función apagada.</summary>
     [JsonIgnore]
     public TimeSpan? ZombieThreshold => ZombieFinder ? TimeSpan.FromMinutes(ZombieMinutes) : null;

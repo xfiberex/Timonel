@@ -376,7 +376,9 @@ public sealed partial class ProcessesPage : Page
         Result.IsOpen = true;
     }
 
-    private async void OnHistoryClick(object sender, RoutedEventArgs e) => await ShowAsync(new HistoryDialog(App.Services.History));
+    private async void OnHistoryClick(object sender, RoutedEventArgs e) =>
+        await ShowAsync(new HistoryDialog("Historial de cierres", "Todavía no has cerrado nada desde Timonel.",
+            () => [.. App.Services.History.Records.Select(HistoryLine.From)], App.Services.History.Clear));
 
     private async void OnProtectedClick(object sender, RoutedEventArgs e) => await ShowAsync(new ProtectedDialog(App.Services));
 
