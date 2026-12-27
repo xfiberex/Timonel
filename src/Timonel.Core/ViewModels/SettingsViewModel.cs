@@ -44,6 +44,18 @@ public sealed partial class SettingsViewModel(AppSettings settings, DevPrograms 
         set => Change(settings.SilentUpdates != value, () => settings.SilentUpdates = value, nameof(SilentUpdates));
     }
 
+    public bool SinglePermission
+    {
+        get => settings.SinglePermission;
+        set => Change(settings.SinglePermission != value, () => settings.SinglePermission = value, nameof(SinglePermission));
+    }
+
+    public bool NotifyUpdates
+    {
+        get => settings.NotifyUpdates;
+        set => Change(settings.NotifyUpdates != value, () => settings.NotifyUpdates = value, nameof(NotifyUpdates));
+    }
+
     public bool AutoKill
     {
         get => settings.AutoKill;

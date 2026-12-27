@@ -48,14 +48,18 @@ internal sealed class AppServices
 
         UpdateHistory = new UpdateHistory(new JsonFile<List<UpdateRecord>>(Path.Combine(DataFolder, "updates.json")));
         var winget = new WingetClient(WingetPath);
-        Updates = new UpdatesViewModel(winget, ProgramWorker, UpdateHistory, _settings, () => _ = SaveAsync(), TimeProvider.System, culture);
+        var permission = new SinglePermission(
+            IsWingetFake ? ElevatedWinget.WithoutPermission() : ElevatedWinget.AsAdministrator(() => MainWindowHandle), _settings);
+        Updates = new UpdatesViewModel(winget, ProgramWorker, permission, UpdateHistory, _settings, () => _ = SaveAsync(), TimeProvider.System, culture);
         Installed = new InstalledViewModel(winget, ProgramWorker, FindLeftovers, _settings, culture);
-        Catalogue = new CatalogueViewModel(winget, ProgramWorker, Installed, _settings);
+        Catalogue = new CatalogueViewModel(winget, ProgramWorker, permission, Installed, _settings);
+        UpdateReminder = new UpdateReminder(new UpdateWatch(Updates, _settings, TimeProvider.System), _settings, queue);
 
         Watch = new DevelopmentWatch(this, _settings, killer, queue);
         Settings = new SettingsViewModel(_settings, programs, () =>
         {
             Watch.Apply();
+            UpdateReminder.Apply();
             _ = SaveAsync();
         });
     }
@@ -68,6 +72,9 @@ internal sealed class AppServices
         ? folder
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Timonel");
 
+    /// <summary>El winget que usa el proceso elevado.</summary>
+    public static string? ElevatedWingetPath => IsWingetFake ? WingetPath : PackagedWinget.Find();
+
     /// <summary>
     /// El winget de Windows. Solo en las compilaciones de desarrollo se puede cambiar, para que los UI tests no actualicen
     /// de verdad los programas de quien los lanza.
@@ -78,18 +85,15 @@ internal sealed class AppServices
 #endif
         WingetClient.DefaultPath;
 
+    /// <summary>Con un winget de mentira no hace falta permiso para nada.</summary>
+    private static bool IsWingetFake => WingetPath != WingetClient.DefaultPath;
+
+    /// <summary>Dónde se abren los cuadros de archivos en los UI tests, para que no guarden nada entre los documentos del usuario.</summary>
+    public static string? TestFolder => IsWingetFake ? DataFolder : null;
+
     /// <summary>Dónde se buscan restos. Con un winget de mentira, en carpetas de mentira.</summary>
-    private static ProgramFolders LeftoverFolders
-    {
-        get
-        {
-#if DEBUG
-            if (Environment.GetEnvironmentVariable("TIMONEL_WINGET") is { Length: > 0 })
-                return new ProgramFolders(Path.Combine(DataFolder, "restos"), "", "", "", "", "");
-#endif
-            return ProgramFolders.OfThisComputer;
-        }
-    }
+    private static ProgramFolders LeftoverFolders =>
+        IsWingetFake ? new ProgramFolders(Path.Combine(DataFolder, "restos"), "", "", "", "", "") : ProgramFolders.OfThisComputer;
 
     public Heartbeat Heartbeat { get; }
 
@@ -100,6 +104,8 @@ internal sealed class AppServices
     public CloseHistory History { get; }
 
     public DevelopmentWatch Watch { get; }
+
+    public UpdateReminder UpdateReminder { get; }
 
     public HomeViewModel Home { get; }
 

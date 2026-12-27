@@ -34,6 +34,13 @@ cambia la carpeta; la usan los UI tests.
   mismo ejecutable abierto con `--service`, sin ventana, que cumple un encargo y termina.
 - **El proceso elevado no se fía de quien lo llama.** Vuelve a comprobar el encargo entero con `ServiceCommand.Parse`, y
   solo acepta los servicios del catálogo `DevServices`. No lee ajustes ni recibe listas: no se puede ampliar desde fuera.
+- **Un lote con permiso no se puede ampliar.** La lista de programas va en la línea de comandos que se aprueba, y
+  `WingetWorker` la vuelve a comprobar con `ProgramOrder.Parse`. Por la tubería solo le llegan un puesto de esa lista, una
+  vez cada uno, y la orden de parar. Si Timonel se cierra, acaba el instalador en marcha y termina.
+- **El proceso elevado usa el winget de `Program Files\WindowsApps`**, donde solo escribe el sistema. El de la carpeta del
+  usuario lo podría cambiar cualquier programa sin permisos.
+- **Una lista importada no es de fiar.** Solo cuentan los identificadores y los nombres de los dos catálogos conocidos,
+  nunca las direcciones que traiga, y nada se instala sin elegirlo y confirmarlo.
 - **La salida de winget no se lee por sus palabras**, que cambian con el idioma de Windows. Las tablas se cortan por la
   posición de las columnas, los fallos salen del código y la fase, de la forma de las líneas.
 - **Un instalador en marcha no se corta.** Cancelar detiene una descarga; si ya instala, termina ese programa y no empieza
@@ -45,8 +52,8 @@ cambia la carpeta; la usan los UI tests.
 - **Un solo diálogo a la vez**, con `DialogGate`. WinUI lanza si se abre un segundo.
 - **Los UI tests nunca hablan con el winget de verdad.** `TIMONEL_WINGET` les da uno de mentira, y solo existe en Debug.
 - **Un cambio de servicio se comprueba leyéndolo después.** Windows contesta al aceptar la orden, no al cumplirla.
-- **Minimizada no trabaja.** Ninguna página lee nada mientras la ventana no se ve. La excepción es `DevelopmentWatch`, y
-  solo si el usuario enciende el Auto-Kill o el Zombie Finder.
+- **Minimizada no trabaja.** Ninguna página lee nada mientras la ventana no se ve. Las excepciones vienen apagadas:
+  `DevelopmentWatch` (Auto-Kill y Zombie Finder) y `UpdateReminder`, que pregunta a winget una vez al día.
 - **Los UI tests no pueden tocar los procesos de quien los lanza.** Los de cierre en lote arrancan la app con todos los
   ejecutables de fábrica protegidos y usan una copia de `ping.exe` con nombre propio.
 - **Nada bloqueante en el hilo de la interfaz.** Las lecturas van en `Task.Run`.
@@ -78,3 +85,7 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | `--exact` y `--source` al actualizar | Sin ellos, el identificador es una búsqueda y podría dar con otro programa |
 | 2026-12-27 | Los restos van a la papelera | WingetUSoft los borra sin vuelta atrás. Las carpetas salen de una coincidencia de nombres, que puede fallar |
 | 2026-12-27 | Los componentes de Windows no salen en Instalados | Quitar VCLibs o el Windows App Runtime rompe programas que no tienen nada que ver con ese nombre |
+| 2026-12-27 | El permiso único viene apagado | Con él, corren como administrador también los instaladores que no lo necesitan |
+| 2026-12-27 | El permiso único no vale para desinstalar | La orden de desinstalar de un programa de usuario está en una parte del registro que cualquiera puede escribir |
+| 2026-12-27 | El permiso único no se ofrece a cuentas sin administrador | El permiso lo daría otra persona, y los programas acabarían instalados para ella |
+| 2026-12-27 | Listas en el formato de `winget export`, con el nombre añadido | Sirven también con `winget import`, que ignora lo que no conoce. Sin el nombre, los de Microsoft Store serían ilegibles |

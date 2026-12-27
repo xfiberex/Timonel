@@ -117,6 +117,7 @@ public sealed partial class ProgramWorker : ObservableObject
 
         IsRunning = true;
         int done = 0, restarts = 0;
+        string denied = "";
         var failed = new List<string>();
         foreach (T row in rows) row.Set(ProgramStatus.Waiting, "En espera");
         using var cancellation = _cancellation = new CancellationTokenSource();
@@ -139,6 +140,10 @@ public sealed partial class ProgramWorker : ObservableObject
                 finished(row, problem);
             }
         }
+        catch (PermissionDeniedException ex)
+        {
+            denied = ex.Message + " ";
+        }
         catch (OperationCanceledException)
         {
             // Se cortó mientras descargaba: ese programa sigue como estaba.
@@ -152,7 +157,7 @@ public sealed partial class ProgramWorker : ObservableObject
             Summary = "";
         }
 
-        return Describe(words, done, failed, rows.Count - done - failed.Count, restarts);
+        return denied + Describe(words, done, failed, rows.Count - done - failed.Count, restarts);
     }
 
     /// <summary>Pide parar. Lo que ya se está instalando termina; lo demás no llega a empezar.</summary>

@@ -80,7 +80,7 @@ public sealed partial class UpdatesPage : Page
         bool accepted = await DialogGate.AskAsync(
             XamlRoot,
             rows.Count == 1 ? "¿Actualizar 1 programa?" : $"¿Actualizar {rows.Count} programas?",
-            $"Se instalan de uno en uno y se aceptan sus licencias. Windows puede pedirte permiso con cada uno, y alguno puede cerrar el programa que actualiza.{others}",
+            $"Se instalan de uno en uno y se aceptan sus licencias. {ViewModel.DescribePermission(rows)}. Alguno puede cerrar el programa que actualiza.{others}",
             $"Actualizar {rows.Count}");
         if (accepted) await UpdateAsync(rows);
     }

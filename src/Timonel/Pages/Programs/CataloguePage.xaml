@@ -18,6 +18,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="100*" MaxWidth="360" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <AutoSuggestBox
@@ -34,7 +35,21 @@
                     Click="OnActionClick"
                     Content="Instalar"
                     IsEnabled="False" />
+                <Button
+                    x:Name="ImportButton"
+                    Grid.Column="2"
+                    AutomationProperties.AutomationId="ImportList"
+                    Click="OnImportClick"
+                    Content="Abrir una lista"
+                    ToolTipService.ToolTip="Enseña los programas de una lista guardada con Timonel o con winget" />
             </Grid>
+            <TextBlock
+                AutomationProperties.AutomationId="Summary"
+                AutomationProperties.LiveSetting="Polite"
+                Style="{StaticResource DetailStyle}"
+                Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
+                TextWrapping="Wrap"
+                Visibility="{x:Bind local:UpdatesPage.HasText(ViewModel.Summary), Mode=OneWay}" />
             <InfoBar
                 Title="winget no pudo contestar"
                 IsClosable="False"

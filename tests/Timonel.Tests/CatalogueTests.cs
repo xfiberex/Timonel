@@ -24,7 +24,8 @@ public sealed class CatalogueTests : IDisposable
         var settings = new AppSettings();
         _installed = new InstalledViewModel(
             _winget, worker, (removed, remaining) => LeftoverFinder.Find(removed, remaining, [], _folders), settings, CultureInfo.GetCultureInfo("es-ES"));
-        _catalogue = new CatalogueViewModel(_winget, worker, _installed, settings);
+        _catalogue = new CatalogueViewModel(
+            _winget, worker, new SinglePermission(new FakeElevatedWinget { IsAvailable = false }, settings), _installed, settings);
         _winget.Installed =
         [
             new("VLC media player", "VideoLAN.VLC", "3.0", "winget"),

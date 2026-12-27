@@ -225,6 +225,48 @@
                         Style="{StaticResource SwitchStyle}" />
                 </Grid>
             </Border>
+            <Border Style="{StaticResource CardStyle}">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Pedir permiso una sola vez" />
+                        <TextBlock
+                            Style="{StaticResource DetailStyle}"
+                            Text="Al instalar o actualizar varios programas, Windows pregunta una vez y no con cada uno. A cambio, corren como administrador también los instaladores que no lo necesitan. Solo funciona si tu cuenta es de administrador."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ToggleSwitch
+                        Grid.Column="1"
+                        AutomationProperties.AutomationId="SinglePermission"
+                        AutomationProperties.Name="Pedir permiso una sola vez"
+                        IsOn="{x:Bind ViewModel.SinglePermission, Mode=TwoWay}"
+                        Style="{StaticResource SwitchStyle}" />
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource CardStyle}">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Avisar de las actualizaciones" />
+                        <TextBlock
+                            Style="{StaticResource DetailStyle}"
+                            Text="Pregunta a winget una vez al día y te avisa de lo nuevo. Funciona mientras Timonel esté abierto, también minimizado."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ToggleSwitch
+                        Grid.Column="1"
+                        AutomationProperties.AutomationId="NotifyUpdates"
+                        AutomationProperties.Name="Avisar de las actualizaciones"
+                        IsOn="{x:Bind ViewModel.NotifyUpdates, Mode=TwoWay}"
+                        Style="{StaticResource SwitchStyle}" />
+                </Grid>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

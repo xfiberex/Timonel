@@ -32,7 +32,8 @@ public sealed partial class CatalogueRow(CatalogueProgram program) : ProgramRow
 }
 
 /// <summary>Estado de la pestaña Instalar.</summary>
-public sealed partial class CatalogueViewModel(IWinget winget, ProgramWorker worker, InstalledViewModel installed, AppSettings settings) : ObservableObject
+public sealed partial class CatalogueViewModel(
+    IWinget winget, ProgramWorker worker, SinglePermission permission, InstalledViewModel installed, AppSettings settings) : ObservableObject
 {
     private CancellationTokenSource? _search;
 
@@ -47,7 +48,11 @@ public sealed partial class CatalogueViewModel(IWinget winget, ProgramWorker wor
 
     /// <summary>Qué decir cuando no hay filas; vacío si las hay.</summary>
     [ObservableProperty]
-    public partial string EmptyText { get; private set; } = "Escribe el nombre de un programa para buscarlo en el catálogo.";
+    public partial string EmptyText { get; private set; } = "Escribe el nombre de un programa para buscarlo en el catálogo, o abre una lista guardada.";
+
+    /// <summary>De dónde salen las filas, si no son de una búsqueda.</summary>
+    [ObservableProperty]
+    public partial string Summary { get; private set; } = "";
 
     /// <summary>Busca. Una búsqueda nueva deja sin efecto la anterior.</summary>
     public async Task SearchAsync(string text)
@@ -58,9 +63,7 @@ public sealed partial class CatalogueViewModel(IWinget winget, ProgramWorker wor
         _search?.Cancel();
         using var search = _search = new CancellationTokenSource();
         IsSearching = true;
-        Error = "";
-        EmptyText = "";
-        Rows.Clear();
+        Clear();
         try
         {
             foreach (CatalogueProgram program in await winget.SearchAsync(text, search.Token)) Rows.Add(new CatalogueRow(program));
@@ -89,15 +92,55 @@ public sealed partial class CatalogueViewModel(IWinget winget, ProgramWorker wor
         }
     }
 
+    /// <summary>Enseña los programas de una lista guardada, para elegir cuáles instalar.</summary>
+    /// <param name="name">El nombre del archivo, para contarlo.</param>
+    /// <param name="read">Lee su contenido.</param>
+    /// <returns>Los que se pueden instalar, que son los que no están.</returns>
+    public async Task<IReadOnlyList<CatalogueRow>> ImportAsync(string name, Func<Task<string>> read)
+    {
+        if (worker.IsRunning) return [];
+
+        _search?.Cancel();
+        _search = null;
+        Clear();
+        IsSearching = true;
+        try
+        {
+            (IReadOnlyList<CatalogueProgram> programs, int skipped) = ProgramList.Read(await read());
+            await installed.EnsureLoadedAsync();
+            foreach (CatalogueProgram program in programs.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)) Rows.Add(new CatalogueRow(program));
+            MarkInstalled();
+            CatalogueRow[] missing = [.. Rows.Where(r => r.IsAvailable)];
+            if (Rows.Count == 0) EmptyText = $"En «{name}» no hay ningún programa que se pueda instalar.";
+            Summary = Describe(name, missing.Length, skipped);
+            return missing;
+        }
+        catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException)
+        {
+            EmptyText = ex is FormatException ? $"«{name}» no es una lista de programas de Timonel ni de winget." : $"No se pudo leer «{name}».";
+            return [];
+        }
+        finally
+        {
+            IsSearching = false;
+        }
+    }
+
+    /// <summary>Qué va a preguntar Windows al instalar unos programas.</summary>
+    public string DescribePermission(IReadOnlyList<CatalogueRow> rows) => permission.Describe(rows.Select(r => (r.Program.Id, r.Program.Source)));
+
     /// <summary>Instala unos programas y devuelve qué contar al terminar.</summary>
     public async Task<string> InstallAsync(IReadOnlyList<CatalogueRow> rows)
     {
         Error = "";
         try
         {
+            await using PermissionBatch batch = permission.Prepare(
+                ProgramVerb.Install, rows.Where(r => r.IsAvailable).Select(r => (r.Program.Id, r.Program.Source)));
             string summary = await worker.RunAsync(
                 rows, WorkWords.Install,
-                (row, progress, cancellation) => winget.InstallAsync(row.Program, settings.SilentUpdates, progress, cancellation),
+                (row, progress, cancellation) => batch.RunAsync(
+                    row.Program.Id, () => winget.InstallAsync(row.Program, settings.SilentUpdates, progress, cancellation), progress, cancellation),
                 (_, _) => { });
             if (summary.Length > 0) installed.Invalidate();
             return summary;
@@ -107,6 +150,34 @@ public sealed partial class CatalogueViewModel(IWinget winget, ProgramWorker wor
             Error = ex.Message;
             return "";
         }
+    }
+
+    private void Clear()
+    {
+        Error = "";
+        EmptyText = "";
+        Summary = "";
+        Rows.Clear();
+    }
+
+    private string Describe(string name, int missing, int skipped)
+    {
+        if (Rows.Count == 0) return "";
+
+        int present = Rows.Count - missing;
+        string there = present switch
+        {
+            0 => "",
+            1 => ", 1 ya instalado",
+            _ => $", {present} ya instalados",
+        };
+        string left = skipped switch
+        {
+            0 => "",
+            1 => ". Se descartó 1 que no está en un catálogo conocido",
+            _ => $". Se descartaron {skipped} que no están en un catálogo conocido",
+        };
+        return $"De «{name}»: {(Rows.Count == 1 ? "1 programa" : $"{Rows.Count} programas")}{there}{left}";
     }
 
     private void MarkInstalled()

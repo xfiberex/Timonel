@@ -44,9 +44,9 @@ internal sealed class DevelopmentWatch
     private string HotkeyName => SettingsViewModel.HotkeyNames[(int)_settings.HotkeyChoice];
 
     /// <summary>Se llama cuando ya existe la ventana, que es quien recibe el atajo.</summary>
-    public void Attach(nint window, string iconPath, DispatcherQueue queue)
+    public void Attach(nint window, Notifier notifier)
     {
-        _notifier = new Notifier(window, iconPath, queue);
+        _notifier = notifier;
         _hotkey = new GlobalHotkey(window, OnHotkey);
         Apply();
     }
@@ -55,7 +55,6 @@ internal sealed class DevelopmentWatch
     {
         _timer.Stop();
         _ = _hotkey?.Set(null);
-        _notifier?.Remove();
     }
 
     /// <summary>Pone en marcha o para cada cosa según los ajustes.</summary>

@@ -18,6 +18,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="100*" MaxWidth="360" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <AutoSuggestBox
@@ -34,6 +35,14 @@
                     Click="OnActionClick"
                     Content="Desinstalar"
                     IsEnabled="False" />
+                <Button
+                    x:Name="ExportButton"
+                    Grid.Column="2"
+                    AutomationProperties.AutomationId="ExportList"
+                    Click="OnExportClick"
+                    Content="Guardar la lista"
+                    IsEnabled="False"
+                    ToolTipService.ToolTip="Guarda qué programas tienes, para instalarlos en otro equipo" />
             </Grid>
             <TextBlock
                 AutomationProperties.AutomationId="Summary"

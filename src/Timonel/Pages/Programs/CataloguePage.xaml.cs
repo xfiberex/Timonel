@@ -47,6 +47,7 @@ public sealed partial class CataloguePage : Page
     {
         int count = Selected.Count;
         SearchBox.IsEnabled = !_worker.IsRunning;
+        ImportButton.IsEnabled = !_worker.IsRunning && !ViewModel.IsSearching;
         ActionButton.IsEnabled = !_worker.IsRunning && count > 0;
         ActionButton.Content = count > 1 ? $"Instalar {count}" : "Instalar";
     }
@@ -54,6 +55,18 @@ public sealed partial class CataloguePage : Page
     private async void OnQuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
     {
         await ViewModel.SearchAsync(args.QueryText);
+        UpdateButtons();
+    }
+
+    private async void OnImportClick(object sender, RoutedEventArgs e)
+    {
+        if (await ListFile.PickToOpenAsync() is not { } path) return;
+
+        _host?.ShowResult("", isFine: true);
+        IReadOnlyList<CatalogueRow> missing = await ViewModel.ImportAsync(Path.GetFileName(path), () => ListFile.ReadAsync(path));
+
+        // Vienen marcados: es lo que se quiere al importar, y todavía falta pulsar Instalar y confirmarlo.
+        foreach (CatalogueRow row in missing) List.SelectedItems.Add(row);
         UpdateButtons();
     }
 
@@ -65,7 +78,7 @@ public sealed partial class CataloguePage : Page
             XamlRoot,
             $"¿Instalar {what}?",
             string.Join("\n", rows.Select(r => $"    {r.Name}, de {r.SourceText} ({r.Program.Id})"))
-                + "\n\nAl instalar se aceptan sus licencias, y Windows puede pedirte permiso.",
+                + $"\n\nAl instalar se aceptan sus licencias. {ViewModel.DescribePermission(rows)}.",
             rows.Count == 1 ? "Instalar 1 programa" : $"Instalar {what}");
         if (!accepted) return;
 

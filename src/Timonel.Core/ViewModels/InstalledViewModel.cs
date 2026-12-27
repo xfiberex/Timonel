@@ -35,7 +35,7 @@ public sealed partial class InstalledViewModel(
     AppSettings settings, CultureInfo culture) : ObservableObject
 {
     private List<InstalledRow>? _all;
-    private int _components;
+    private HashSet<string> _components = [];
     private Task? _loading;
 
     /// <summary>Los que coinciden con el filtro, por nombre.</summary>
@@ -66,7 +66,15 @@ public sealed partial class InstalledViewModel(
     public void Invalidate() => _all = null;
 
     /// <summary>Si está instalado un programa del catálogo.</summary>
-    public bool Contains(string id) => _all?.Any(r => r.Status != ProgramStatus.Done && r.Program.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) == true;
+    public bool Contains(string id) => _components.Contains(id) || _all?.Any(r => r.Status != ProgramStatus.Done && r.Program.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) == true;
+
+    /// <summary>Lo que se puede llevar a otro equipo, y cuántos programas no están en ningún catálogo del que instalarlos.</summary>
+    public (IReadOnlyList<InstalledProgram> Programs, int Left) ToExport()
+    {
+        InstalledProgram[] present = [.. (_all ?? []).Where(r => r.Status != ProgramStatus.Done).Select(r => r.Program)];
+        InstalledProgram[] carried = [.. present.Where(ProgramList.CanCarry)];
+        return (carried, present.Length - carried.Length);
+    }
 
     /// <summary>Desinstala unos programas.</summary>
     /// <returns>Qué contar al terminar, y las carpetas que quizá quedaron.</returns>
@@ -115,7 +123,7 @@ public sealed partial class InstalledViewModel(
                 .. programs.Where(p => !p.IsComponent)
                     .OrderBy(p => p.Name, StringComparer.Create(culture, ignoreCase: true)).Select(p => new InstalledRow(p)),
             ];
-            _components = programs.Count - _all.Count;
+            _components = programs.Where(p => p.IsComponent).Select(p => p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
             Show();
         }
         catch (WingetException ex)
@@ -143,6 +151,6 @@ public sealed partial class InstalledViewModel(
 
         EmptyText = Rows.Count > 0 ? "" : filter.Length > 0 ? $"Nada instalado coincide con «{filter}»." : "winget no encuentra nada instalado.";
         Summary = $"{_all.Count.ToString("N0", culture)} instalados"
-            + (_components > 0 ? $", sin contar {_components.ToString("N0", culture)} componentes de Windows que no conviene quitar" : "");
+            + (_components.Count > 0 ? $", sin contar {_components.Count.ToString("N0", culture)} componentes de Windows que no conviene quitar" : "");
     }
 }

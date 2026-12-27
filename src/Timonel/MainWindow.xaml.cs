@@ -32,6 +32,7 @@ public sealed partial class MainWindow : Window
         ["settings"] = typeof(SettingsPage),
     };
 
+    private readonly Notifier _notifier;
     private bool _isClosingAnyway;
 
     public MainWindow()
@@ -49,13 +50,21 @@ public sealed partial class MainWindow : Window
         Navigation.SelectedItem = Navigation.MenuItems[0];
         Navigation.Loaded += OnLoaded;
         AppWindow.Closing += OnClosing;
+        App.Services.MainWindowHandle = Win32Interop.GetWindowFromWindowId(AppWindow.Id);
+        _notifier = new Notifier(App.Services.MainWindowHandle, IconPath, DispatcherQueue);
         Closed += (_, _) =>
         {
             App.Services.Heartbeat.Stop();
             App.Services.Watch.Detach();
+            App.Services.UpdateReminder.Detach();
+            _notifier.Remove();
         };
-        App.Services.MainWindowHandle = Win32Interop.GetWindowFromWindowId(AppWindow.Id);
-        App.Services.Watch.Attach(App.Services.MainWindowHandle, IconPath, DispatcherQueue);
+        App.Services.Watch.Attach(App.Services.MainWindowHandle, _notifier);
+        App.Services.UpdateReminder.Attach(_notifier);
+        App.Services.Updates.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(App.Services.Updates.PendingCount)) ShowPendingUpdates();
+        };
     }
 
     private static string IconPath => Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
@@ -70,6 +79,20 @@ public sealed partial class MainWindow : Window
         };
         AutomationProperties.SetAutomationId(item, $"Nav_{section.Id}");
         return item;
+    }
+
+    /// <summary>Cuántas actualizaciones hay, junto a Programas en el menú.</summary>
+    private void ShowPendingUpdates()
+    {
+        NavigationViewItem item = Navigation.MenuItems.OfType<NavigationViewItem>().First(i => (string)i.Tag == "programs");
+        int count = App.Services.Updates.PendingCount;
+        item.InfoBadge = count > 0 ? new InfoBadge { Value = count } : null;
+        AutomationProperties.SetName(item, count switch
+        {
+            0 => "Programas",
+            1 => "Programas, 1 actualización",
+            _ => $"Programas, {count} actualizaciones",
+        });
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)

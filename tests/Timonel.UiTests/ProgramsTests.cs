@@ -47,16 +47,23 @@ public sealed class ProgramsTests : IDisposable
         """;
 
     private readonly string _folder = Directory.CreateTempSubdirectory("timonel-winget").FullName;
-    private readonly AppSession _session;
+    private readonly string _launcher;
+    private AppSession _session;
 
     public ProgramsTests()
     {
         File.WriteAllText(Path.Combine(_folder, "winget.ps1"), Script, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-        string launcher = Path.Combine(_folder, "winget.cmd");
-        File.WriteAllText(launcher, "@powershell -NoProfile -ExecutionPolicy Bypass -File \"%~dp0winget.ps1\" %*\r\n@exit /b %ERRORLEVEL%\r\n");
-        _session = new AppSession(winget: launcher);
+        _launcher = Path.Combine(_folder, "winget.cmd");
+        File.WriteAllText(_launcher, "@powershell -NoProfile -ExecutionPolicy Bypass -File \"%~dp0winget.ps1\" %*\r\n@exit /b %ERRORLEVEL%\r\n");
+        _session = OpenApp();
+    }
+
+    private AppSession OpenApp(string? settings = null)
+    {
+        _session = new AppSession(settings, _launcher);
         _session.Open("programs");
         AppSession.Until(() => Rows.Length == 3, "La primera visita no consulta sola.");
+        return _session;
     }
 
     private AutomationElement[] Rows => _session.Find("ProgramList").FindAllChildren(cf => cf.ByControlType(ControlType.ListItem));
@@ -147,6 +154,64 @@ public sealed class ProgramsTests : IDisposable
         _session.Press("Dejarlo todo");
         AppSession.Until(() => _session.HasText("Se desinstaló 1 programa."), "No cuenta el resultado.");
         Assert.True(Directory.Exists(leftover));
+    }
+
+    /// <summary>El lote de verdad, con su proceso aparte. Solo falta la pregunta de Windows, que una prueba no puede contestar.</summary>
+    [Fact]
+    public void SinglePermission_UpdatesEverythingFromOneProcess()
+    {
+        _session.Dispose();
+        OpenApp("""{ "SinglePermission": true }""");
+        Assert.Equal("Programas, 3 actualizaciones", _session.Find("Nav_programs").Name);
+
+        _session.Find("UpdateAll").AsButton().Invoke();
+        AppSession.Until(() => _session.HasText("una sola vez"), "La pregunta no dice que el permiso será uno.");
+        _session.Press("Actualizar 2");
+        AppSession.Until(() => Rows[0].Name.Contains("Descargando, "), "No se ve el avance de la descarga.");
+        Assert.Contains(System.Diagnostics.Process.GetProcessesByName("Timonel"), p => p.Id != _session.Window.Properties.ProcessId.Value);
+        AppSession.Until(() => Rows[0].Name.EndsWith("Actualizado", StringComparison.Ordinal), "El primero no termina.");
+        AppSession.Until(() => Rows[1].Name.Contains("Está abierto"), "No explica por qué falló el segundo.");
+        Assert.Equal(["--id Prueba.Uno", "--id Prueba.Dos"], Asked.Select(a => string.Join(' ', a.Split(' ').SkipWhile(w => w != "--id").Take(2))));
+        AppSession.Until(() => _session.Find("Nav_programs").Name == "Programas, 2 actualizaciones", "La cuenta del menú no baja.");
+    }
+
+    [Fact]
+    public void List_IsSavedAndOpened()
+    {
+        string path = Path.Combine(_session.DataFolder, "Mis programas.json");
+        OpenTab("TabInstalled");
+        AppSession.Until(() => _session.Find("ExportList").IsEnabled, "No deja guardar la lista.");
+        _session.Find("ExportList").AsButton().Invoke();
+        AppSession.Accept(_session.FileDialog()).Invoke();
+        AppSession.Until(() => _session.HasText("con 1 programa"), "No cuenta que se guardó.");
+        string saved = File.ReadAllText(path);
+        Assert.Contains("Prueba.Bruma", saved);
+
+        // Encima de otro archivo, Windows pregunta antes.
+        File.WriteAllText(path, saved.Replace("\"PackageIdentifier\"", "\"PackageIdentifier\": \"Prueba.Darsena\" }, { \"PackageIdentifier\"", StringComparison.Ordinal));
+        _session.Find("ExportList").AsButton().Invoke();
+        AutomationElement dialog = _session.FileDialog();
+        AppSession.Accept(dialog).Invoke();
+        AutomationElement? question = null;
+        AppSession.Until(
+            () => (question = dialog.FindFirstDescendant(cf => cf.ByControlType(ControlType.Window))) is not null, "Guarda encima de otro archivo sin preguntar.");
+
+        // El 7 es «No» en los cuadros de Windows, y el 2, «Cancelar».
+        question!.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
+            .First(e => e.Properties.AutomationId.ValueOrDefault?.EndsWith('7') == true).Patterns.Invoke.Pattern.Invoke();
+        AppSession.Until(() => dialog.FindFirstDescendant(cf => cf.ByControlType(ControlType.Window)) is null, "La pregunta no se cierra.");
+        dialog.FindFirstChild(cf => cf.ByAutomationId("2"))!.Patterns.Invoke.Pattern.Invoke();
+        AppSession.Until(() => _session.Window.ModalWindows.Length == 0, "El cuadro no se cierra.");
+        Assert.Contains("Prueba.Darsena", File.ReadAllText(path));
+
+        OpenTab("TabCatalogue");
+        _session.Find("ImportList").AsButton().Invoke();
+        dialog = _session.FileDialog();
+        dialog.FindFirstDescendant(cf => cf.ByControlType(ControlType.Edit).And(cf.ByAutomationId("1148")))!.Patterns.Value.Pattern.SetValue("Mis programas.json");
+        AppSession.Accept(dialog).Invoke();
+        AppSession.Until(() => _session.HasText("2 programas, 1 ya instalado"), "No abre la lista.");
+        AppSession.Until(() => _session.Find("InstallSelected").IsEnabled, "Lo que falta no viene marcado.");
+        Assert.Empty(Asked);
     }
 
     [Fact]

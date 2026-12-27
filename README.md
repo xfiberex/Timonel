@@ -27,6 +27,10 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
 - **Instalar y desinstalar.** Busca en el catálogo de winget e instala uno o varios. La lista de instalados incluye lo que no
   se instaló con winget, sin los componentes de Windows. Al desinstalar, enseña las carpetas que quizá quedaron: nada viene
   marcado, y lo que elijas va a la papelera.
+- **Un solo permiso para todo el lote,** si lo enciendes en Ajustes. Vale para instalar y actualizar, no para desinstalar.
+- **Llevarte tus programas a otro equipo.** Guarda la lista de lo que tienes y ábrela allí: marca lo que falta para
+  instalarlo de una vez. Es el formato de `winget export`.
+- **Aviso de actualizaciones.** Una vez al día, y solo de lo que no hayas visto. Viene apagado.
 - **Rendimiento.** Gráficas de CPU, memoria, disco y red con los dos últimos minutos.
 
 En la lista: <kbd>Supr</kbd> finaliza, <kbd>←</kbd> y <kbd>→</kbd> pliegan y despliegan, <kbd>Ctrl</kbd>+<kbd>F</kbd> busca.

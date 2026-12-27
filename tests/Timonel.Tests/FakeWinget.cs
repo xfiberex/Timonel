@@ -46,3 +46,40 @@ internal sealed class FakeWinget : IWinget
         return Task.FromResult(Results.GetValueOrDefault(id, new WingetResult(0, "")));
     }
 }
+
+/// <summary>Un permiso de administrador de mentira.</summary>
+internal sealed class FakeElevatedWinget : IElevatedWinget, IElevatedBatch
+{
+    public bool IsAvailable { get; init; } = true;
+
+    /// <summary>Si el usuario contesta que no.</summary>
+    public bool IsDenied { get; set; }
+
+    public Dictionary<string, WingetResult> Results { get; } = [];
+
+    /// <summary>Con qué se abrió cada lote.</summary>
+    public List<string> Opened { get; } = [];
+
+    public List<string> Asked { get; } = [];
+
+    public int Released { get; private set; }
+
+    public Task<IElevatedBatch> OpenAsync(ProgramVerb verb, bool isSilent, IReadOnlyList<string> ids)
+    {
+        if (IsDenied) throw new PermissionDeniedException();
+        Opened.Add($"{verb} {string.Join(' ', ids)}");
+        return Task.FromResult<IElevatedBatch>(this);
+    }
+
+    public Task<WingetResult> RunAsync(string id, IProgress<UpdateProgress> progress, CancellationToken cancellation)
+    {
+        Asked.Add(id);
+        return Task.FromResult(Results.GetValueOrDefault(id, new WingetResult(0, "")));
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        Released++;
+        return ValueTask.CompletedTask;
+    }
+}

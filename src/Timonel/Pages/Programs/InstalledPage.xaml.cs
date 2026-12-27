@@ -48,8 +48,27 @@ public sealed partial class InstalledPage : Page
     private void UpdateButtons()
     {
         int count = Selected.Count;
+        ExportButton.IsEnabled = !_worker.IsRunning && !ViewModel.IsLoading && ViewModel.ToExport().Programs.Count > 0;
         ActionButton.IsEnabled = !_worker.IsRunning && !ViewModel.IsLoading && count > 0;
         ActionButton.Content = count > 1 ? $"Desinstalar {count}" : "Desinstalar";
+    }
+
+    private async void OnExportClick(object sender, RoutedEventArgs e)
+    {
+        (IReadOnlyList<InstalledProgram> programs, int left) = ViewModel.ToExport();
+        if (await ListFile.PickToSaveAsync() is not { } path) return;
+
+        bool saved = await ListFile.WriteAsync(path, ProgramList.Write(programs, DateTimeOffset.Now));
+        string others = left switch
+        {
+            0 => "",
+            1 => " Queda fuera 1 que no está en ningún catálogo: ese tendrás que instalarlo a mano.",
+            _ => $" Quedan fuera {left} que no están en ningún catálogo: esos tendrás que instalarlos a mano.",
+        };
+        _host?.ShowResult(
+            saved ? $"Lista guardada en {path} con {(programs.Count == 1 ? "1 programa" : $"{programs.Count} programas")}.{others}"
+                : $"No se pudo guardar en {path}.",
+            saved);
     }
 
     private async void OnActionClick(object sender, RoutedEventArgs e)

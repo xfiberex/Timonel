@@ -35,7 +35,8 @@ public sealed class ProgramsTests : IDisposable
     public ProgramsTests()
     {
         _history = new UpdateHistory(new JsonFile<List<UpdateRecord>>(Path.Combine(_folder, "updates.json")));
-        _viewModel = new UpdatesViewModel(_winget, _worker, _history, _settings, () => { }, TimeProvider.System, CultureInfo.GetCultureInfo("es-ES"));
+        _viewModel = new UpdatesViewModel(
+            _winget, _worker, new SinglePermission(new FakeElevatedWinget { IsAvailable = false }, _settings), _history, _settings, () => { }, TimeProvider.System, CultureInfo.GetCultureInfo("es-ES"));
         _winget.Updates = [new("Zeta", "a.zeta", "1.0", "2.0", "winget"), new("Beta", "a.beta", "1.0", "1.1", "winget"), new("Gama", "a.gama", "Unknown", "3.0", "winget")];
     }
 

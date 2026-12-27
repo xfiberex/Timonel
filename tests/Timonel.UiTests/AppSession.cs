@@ -76,6 +76,24 @@ public sealed class AppSession : IDisposable
         found!.Patterns.Invoke.Pattern.Invoke();
     }
 
+    /// <summary>
+    /// Espera el cuadro de Windows para elegir un archivo. Sus controles se buscan por número, que no cambia con el idioma.
+    /// </summary>
+    public AutomationElement FileDialog()
+    {
+        AutomationElement? dialog = null;
+        Until(
+            () => (dialog = Window.ModalWindows.FirstOrDefault(w => w.ClassName == "#32770")) is not null && Accept(dialog).IsEnabled,
+            "No se abre el cuadro de archivos.");
+
+        // Sigue preparándose un momento después de abrirse.
+        Thread.Sleep(1000);
+        return dialog!;
+    }
+
+    /// <summary>El botón que acepta un cuadro de archivos.</summary>
+    public static Button Accept(AutomationElement dialog) => dialog.FindFirstChild(cf => cf.ByAutomationId("1"))!.AsButton();
+
     /// <summary>Todo el texto a la vista. Algunos elementos de WinUI no tienen nombre, y preguntarlo sin más lanza.</summary>
     public IEnumerable<string> Texts => Window.FindAllDescendants(cf => cf.ByControlType(ControlType.Text)).Select(t => t.Properties.Name.ValueOrDefault ?? "");
 

@@ -40,12 +40,15 @@ public readonly record struct UpdateProgress(UpdatePhase Phase, double? Percent)
 /// <param name="Output">Todo lo que escribió.</param>
 public sealed record WingetResult(int ExitCode, string Output)
 {
-    private const int RestartToFinish = unchecked((int)0x8A150109);
+    private const int RestartToFinish = unchecked((int)0x8A150109), ProhibitsElevation = unchecked((int)0x8A150056);
 
     /// <summary>Se actualizó. Que falte reiniciar no es un fallo.</summary>
     public bool Succeeded => ExitCode is 0 or RestartToFinish;
 
     public bool NeedsRestart => ExitCode == RestartToFinish;
+
+    /// <summary>El instalador solo funciona sin permisos de administrador.</summary>
+    public bool RefusesAdministrator => ExitCode == ProhibitsElevation;
 }
 
 /// <summary>Habla con winget.</summary>
@@ -149,6 +152,7 @@ public static partial class WingetOutput
             0x8A150014 => "winget ya no lo encuentra.",
             0x8A150016 => "Hay varias instalaciones con el mismo identificador y winget no sabe cuál es.",
             0x8A150019 => "Este instalador necesita que winget se ejecute como administrador.",
+            0x8A150056 => "Este instalador se niega a ejecutarse como administrador.",
             0x8A15003A or 0x8A15010F => "Lo impide una directiva de tu organización.",
             0x8A150101 or 0x8A150103 or 0x8A150111 => "Está abierto. Ciérralo y vuelve a intentarlo.",
             0x8A150102 => "Hay otra instalación en marcha. Espera a que termine.",

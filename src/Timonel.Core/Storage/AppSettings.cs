@@ -57,6 +57,18 @@ public sealed class AppSettings
     /// <summary>Versiones que se omiten: el identificador y la versión. Cuando sale otra, el programa vuelve a la lista.</summary>
     public Dictionary<string, string> SkippedUpdates { get; set; } = [];
 
+    /// <summary>Si los lotes de winget piden permiso de administrador una sola vez. Apagado, lo pide cada instalador que lo necesite.</summary>
+    public bool SinglePermission { get; set; }
+
+    /// <summary>Si se consulta winget una vez al día para avisar de lo nuevo.</summary>
+    public bool NotifyUpdates { get; set; }
+
+    /// <summary>Cuándo se consultó winget por última vez, lo pidiera quien lo pidiera.</summary>
+    public DateTimeOffset? LastUpdateCheck { get; set; }
+
+    /// <summary>Las actualizaciones que el usuario ya ha visto: el identificador y la versión. De esas no se avisa.</summary>
+    public Dictionary<string, string> KnownUpdates { get; set; } = [];
+
     /// <summary>Cuánto tiene que llevar parado un proceso para señalarlo, o <c>null</c> con la función apagada.</summary>
     [JsonIgnore]
     public TimeSpan? ZombieThreshold => ZombieFinder ? TimeSpan.FromMinutes(ZombieMinutes) : null;

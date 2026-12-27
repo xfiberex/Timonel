@@ -39,7 +39,7 @@ public sealed class UpdateRow(ProgramUpdate update) : ProgramRow
 
 /// <summary>Estado de la pestaña Actualizaciones.</summary>
 public sealed partial class UpdatesViewModel(
-    IWinget winget, ProgramWorker worker, UpdateHistory history, AppSettings settings, Action save, TimeProvider time, CultureInfo culture)
+    IWinget winget, ProgramWorker worker, SinglePermission permission, UpdateHistory history, AppSettings settings, Action save, TimeProvider time, CultureInfo culture)
     : ObservableObject
 {
     private IReadOnlyList<ProgramUpdate> _all = [];
@@ -74,10 +74,15 @@ public sealed partial class UpdatesViewModel(
             .OrderBy(h => h.Id, StringComparer.OrdinalIgnoreCase),
     ];
 
+    /// <summary>Cuántas hay sin instalar, para la insignia del menú.</summary>
+    [ObservableProperty]
+    public partial int PendingCount { get; private set; }
+
     /// <summary>Pregunta a winget qué tiene versión nueva.</summary>
-    public async Task CheckAsync()
+    /// <returns>Las que no estaban en la consulta anterior, sin los programas ocultos.</returns>
+    public async Task<IReadOnlyList<ProgramUpdate>> CheckAsync()
     {
-        if (IsChecking || worker.IsRunning) return;
+        if (IsChecking || worker.IsRunning) return [];
 
         IsChecking = true;
         Error = "";
@@ -91,11 +96,18 @@ public sealed partial class UpdatesViewModel(
             Rows.Clear();
             Show();
             Summary = $"Consultado a las {time.GetLocalNow().ToString("t", culture)}";
+
+            IReadOnlyList<ProgramUpdate> news = [.. Rows.Select(r => r.Update).Where(u => settings.KnownUpdates.GetValueOrDefault(u.Id) != u.Available)];
+            settings.KnownUpdates = Rows.ToDictionary(r => r.Update.Id, r => r.Update.Available);
+            settings.LastUpdateCheck = time.GetUtcNow();
+            save();
+            return news;
         }
         catch (WingetException ex)
         {
             Error = ex.Message;
             Summary = "";
+            return [];
         }
         finally
         {
@@ -106,21 +118,31 @@ public sealed partial class UpdatesViewModel(
     /// <summary>Los que entran en «Actualizar todo».</summary>
     public IReadOnlyList<UpdateRow> ForAll() => [.. Rows.Where(r => r.IsAvailable && r.Update.IsForAll)];
 
+    /// <summary>Qué va a preguntar Windows al actualizar unos programas.</summary>
+    public string DescribePermission(IReadOnlyList<UpdateRow> rows) => permission.Describe(rows.Select(r => (r.Update.Id, r.Update.Source)));
+
     /// <summary>Actualiza unos programas y devuelve qué contar al terminar.</summary>
     public async Task<string> UpdateAsync(IReadOnlyList<UpdateRow> rows)
     {
         Error = "";
         try
         {
+            await using PermissionBatch batch = permission.Prepare(
+                ProgramVerb.Update, rows.Where(r => r.IsAvailable).Select(r => (r.Update.Id, r.Update.Source)));
             return await worker.RunAsync(
                 rows, WorkWords.Update,
-                (row, progress, cancellation) => winget.UpdateAsync(row.Update, settings.SilentUpdates, progress, cancellation),
+                (row, progress, cancellation) => batch.RunAsync(
+                    row.Update.Id, () => winget.UpdateAsync(row.Update, settings.SilentUpdates, progress, cancellation), progress, cancellation),
                 (row, problem) => history.Add(new UpdateRecord(time.GetLocalNow(), row.Name, row.InstalledText, row.Update.Available, problem)));
         }
         catch (WingetException ex)
         {
             Error = ex.Message;
             return "";
+        }
+        finally
+        {
+            CountPending();
         }
     }
 
@@ -175,7 +197,13 @@ public sealed partial class UpdatesViewModel(
         ShowEmptyText();
     }
 
-    private void ShowEmptyText() => EmptyText = Rows.Count > 0 || !HasChecked ? ""
-        : _all.Count > 0 ? "Las únicas actualizaciones que hay están ocultas."
-        : "Todo está al día.";
+    private void ShowEmptyText()
+    {
+        CountPending();
+        EmptyText = Rows.Count > 0 || !HasChecked ? ""
+            : _all.Count > 0 ? "Las únicas actualizaciones que hay están ocultas."
+            : "Todo está al día.";
+    }
+
+    private void CountPending() => PendingCount = Rows.Count(r => r.Status != ProgramStatus.Done);
 }
