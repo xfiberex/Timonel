@@ -17,6 +17,7 @@ public sealed class AppSession : IDisposable
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(20);
 
     private readonly UIA3Automation _automation = new();
+    private readonly ProcessStartInfo _start = new(AppPath) { UseShellExecute = false };
     private readonly FlaUI.Core.Application _app;
     private readonly string _data = Directory.CreateTempSubdirectory("timonel-ui").FullName;
 
@@ -30,12 +31,12 @@ public sealed class AppSession : IDisposable
         JsonObject json = JsonNode.Parse(settings ?? "{}")!.AsObject();
         json.TryAdd("Language", "Spanish");
         File.WriteAllText(SettingsPath, json.ToJsonString());
-        var start = new ProcessStartInfo(AppPath) { UseShellExecute = false };
-        start.Environment["TIMONEL_DATA"] = _data;
-        start.Environment["TIMONEL_WINGET"] = winget ?? Path.Combine(_data, "sin-winget.exe");
-        start.Environment["TIMONEL_REGISTRY"] = _registry;
+        _start.Environment["TIMONEL_DATA"] = _data;
+        _start.Environment["TIMONEL_WINGET"] = winget ?? Path.Combine(_data, "sin-winget.exe");
+        _start.Environment["TIMONEL_REGISTRY"] = _registry;
         Prepare(Registry.CurrentUser.CreateSubKey($@"{_registry}\user\Software\Microsoft\Windows\CurrentVersion\Run"));
-        _app = FlaUI.Core.Application.Launch(start);
+        _app = FlaUI.Core.Application.Launch(_start);
+        Process = Process.GetProcessById(_app.ProcessId);
         Window = Retry.WhileNull(FindWindow, Timeout, ignoreException: true).Result ?? throw new InvalidOperationException("La ventana no se abrió.");
     }
 
@@ -53,6 +54,14 @@ public sealed class AppSession : IDisposable
     }
 
     public Window Window { get; }
+
+    public Process Process { get; }
+
+    /// <summary>El menú de Windows que tenga abierto la app, que no cuelga de su ventana.</summary>
+    public AutomationElement? Menu => _automation.GetDesktop().FindFirstChild(cf => cf.ByProcessId(_app.ProcessId).And(cf.ByClassName("#32768")));
+
+    /// <summary>La abre otra vez, con la misma carpeta de datos.</summary>
+    public Process LaunchAgain() => Process.Start(_start)!;
 
     public string DataFolder => _data;
 
@@ -128,8 +137,11 @@ public sealed class AppSession : IDisposable
 
     public void Dispose()
     {
-        // Espera a que termine y, si no lo hace, lo mata.
-        _app.Close();
+        // Espera a que termine y, si no lo hace, lo mata. Con la bandeja encendida, la X no la cierra.
+        if (File.ReadAllText(SettingsPath).Contains("\"KeepInTray\":true") || File.ReadAllText(SettingsPath).Contains("\"KeepInTray\": true")) _app.Kill();
+        else _app.Close();
+        Process.WaitForExit();
+        Process.Dispose();
         _app.Dispose();
         _automation.Dispose();
         Directory.Delete(_data, recursive: true);

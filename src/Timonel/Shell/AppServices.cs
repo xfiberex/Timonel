@@ -83,6 +83,7 @@ internal sealed class AppServices
         {
             Watch.Apply();
             UpdateReminder.Apply();
+            ApplyTray();
             _ = SaveAsync();
         });
     }
@@ -179,6 +180,12 @@ internal sealed class AppServices
     public UpdateHistory UpdateHistory { get; }
 
     public SettingsViewModel Settings { get; }
+
+    /// <summary>El icono y los avisos. Lo pone la ventana cuando existe.</summary>
+    public Notifier? Notifier { get; set; }
+
+    /// <summary>Deja puesto el icono de la bandeja, o lo quita, según los ajustes.</summary>
+    public void ApplyTray() => Notifier?.Keep(_settings.KeepInTray);
 
     /// <summary>La ventana de la app, o 0 si todavía no existe.</summary>
     public nint MainWindowHandle { get; set; }

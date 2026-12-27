@@ -19,7 +19,7 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
   su proyecto y su script (`mi-web · vite`) y ordenados por puerto. Se cierran de uno en uno, varios a la vez o todos.
 - **Sin mirar la lista**, y apagado de fábrica: el **Zombie Finder** señala lo que lleva un rato parado y ocupa un puerto,
   el **Auto-Kill** cierra lo que pasa de un límite de memoria y un **atajo global** cierra todo lo de desarrollo con dos
-  pulsaciones. Se encienden en Ajustes y funcionan mientras Timonel esté abierto, también minimizado.
+  pulsaciones. Se encienden en Ajustes y funcionan mientras Timonel esté abierto, también minimizado o en la bandeja.
 - **Servicios de desarrollo.** SQL Server, PostgreSQL, MySQL, MongoDB, Redis, Docker e IIS, con su estado, puerto y
   memoria. Se arrancan, se detienen, se reinician y se les cambia el arranque; Windows pide permiso solo en ese momento, y
   los cambios de arranque se pueden deshacer. En «Todos» están también los demás de Windows; los que Windows necesita para
@@ -38,6 +38,7 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
 - **Arranque.** Qué se abre con Windows, cuánto ocupa ahora, y activarlo o desactivarlo. También las aplicaciones de Microsoft
   Store. No desinstala nada.
 - **Rendimiento.** Gráficas de CPU, memoria, disco y red con los dos últimos minutos.
+- **En la bandeja del sistema**, si lo enciendes en Ajustes: al cerrar la ventana, Timonel sigue junto al reloj.
 - **En español y en inglés.** Sigue el idioma de Windows, y se puede cambiar en Ajustes.
 
 En la lista: <kbd>Supr</kbd> finaliza, <kbd>←</kbd> y <kbd>→</kbd> pliegan y despliegan, <kbd>Ctrl</kbd>+<kbd>F</kbd> busca.

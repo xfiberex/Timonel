@@ -51,6 +51,28 @@
                         SelectedIndex="{x:Bind ViewModel.LanguageIndex, Mode=TwoWay}" />
                 </Grid>
             </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{controls:T Es='Seguir en la bandeja al cerrar la ventana', En='Keep running in the tray when I close the window'}" />
+                        <TextBlock
+                            Style="{StaticResource DetailStyle}"
+                            Text="{controls:T Es='Timonel se queda junto al reloj, y el Auto-Kill, el atajo y los avisos no paran. Para cerrarlo del todo, pulsa su icono con el botón derecho y elige Salir.', En='Timonel stays next to the clock, so Auto-Kill, the shortcut, and notifications don’t stop. To close it for good, right-click its icon and choose Exit.'}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ToggleSwitch
+                        Grid.Column="1"
+                        AutomationProperties.AutomationId="KeepInTray"
+                        AutomationProperties.Name="{controls:T Es='Seguir en la bandeja al cerrar la ventana', En='Keep running in the tray when I close the window'}"
+                        IsOn="{x:Bind ViewModel.KeepInTray, Mode=TwoWay}"
+                        Style="{StaticResource SwitchStyle}" />
+                </Grid>
+            </Border>
             <TextBlock
                 Margin="0,8,0,0"
                 AutomationProperties.HeadingLevel="Level2"
@@ -159,7 +181,7 @@
                         <TextBlock Text="Auto-Kill" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
-                            Text="{controls:T Es='Cierra sin preguntar los procesos de desarrollo que pasen de un límite de memoria, y te avisa. Funciona mientras Timonel esté abierto, también minimizado. Lo que protejas no se cierra.', En='Closes, without asking, any development process that goes over a memory limit, and lets you know. It works while Timonel is open, even when minimized. Anything you protect stays open.'}"
+                            Text="{controls:T Es='Cierra sin preguntar los procesos de desarrollo que pasen de un límite de memoria, y te avisa. Funciona mientras Timonel esté abierto, también minimizado o en la bandeja. Lo que protejas no se cierra.', En='Closes, without asking, any development process that goes over a memory limit, and lets you know. It works while Timonel is open, even when minimized or in the tray. Anything you protect stays open.'}"
                             TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch
@@ -281,7 +303,7 @@
                         <TextBlock Text="{controls:T Es='Avisar de las actualizaciones', En='Notify me about updates'}" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
-                            Text="{controls:T Es='Pregunta a winget una vez al día y te avisa de lo nuevo. Funciona mientras Timonel esté abierto, también minimizado.', En='Asks winget once a day and tells you what’s new. It works while Timonel is open, even when minimized.'}"
+                            Text="{controls:T Es='Pregunta a winget una vez al día y te avisa de lo nuevo. Funciona mientras Timonel esté abierto, también minimizado o en la bandeja.', En='Asks winget once a day and tells you what’s new. It works while Timonel is open, even when minimized or in the tray.'}"
                             TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch

@@ -14,6 +14,7 @@
 | **6a** | Todos los servicios de Windows, con búsqueda | ✅ Hecha |
 | **6b** | Procesos: detalles y usuarios | ✅ Hecha |
 | **7a** | Español e inglés | ✅ Hecha |
+| **7b** | Bandeja del sistema | ✅ Hecha |
 
 ## Límites de coste
 
@@ -38,8 +39,8 @@ El arranque es el de una copia recién publicada, y la primera vez varía mucho,
 | Limpieza | — | — | — | — | — | — | — | 121,9 MB, 0,10 % | 141,4 MB, 0,07 % | 92,2 MB, 0,05 % |
 | Minimizada | 60,6 MB, 0,01 % | 96,8 MB, 0,03 % | 104,7 MB, 0,01 % | 109,9 MB, 0,00 % | 113,4 MB, 0,03 % | 118,6 MB, 0,05 % | 111,8 MB, 0,05 % | 122,1 MB, 0,05 % | 141,5 MB, 0,10 % | 91,4 MB, 0,10 % |
 
-La fase 7a no está en la tabla porque se hizo en otro equipo. Comparada allí con la versión anterior, no cambian ni el
-tamaño, ni el arranque, ni la memoria.
+**Falta medir la fase 7 y .NET 11.** Se hicieron en otro equipo, y las cifras no se podrían comparar. La 7a se comparó allí
+con la versión anterior, y no cambiaban ni el tamaño, ni el arranque, ni la memoria.
 
 ## Fuera de alcance
 
@@ -56,4 +57,4 @@ tamaño, ni el arranque, ni la memoria.
 - **Cerrar procesos de otros usuarios o elevados.** Hoy se explica por qué no se puede; llegará con ese mismo proceso.
 - **GPU** en Rendimiento.
 - **Tareas programadas en Arranque.** Algunos programas se abren al iniciar sesión con una tarea, y esas no salen.
-- **Bandeja del sistema.** El Auto-Kill y el atajo funcionan con la ventana minimizada, no con la app cerrada.
+- **Abrirse con Windows, en la bandeja.** Hoy hay que abrir Timonel a mano para que el Auto-Kill y el atajo funcionen.

@@ -42,6 +42,9 @@ function Measure-Stretch($process, [string]$name) {
     [pscustomobject]@{ Estado = $name; MemoriaMB = Get-PrivateMB $process.Id; CpuPorciento = [Math]::Round($percent, 2) }
 }
 
+# Con otro abierto, el que se mide le cedería el sitio y terminaría al momento.
+if (Get-Process Timonel -ErrorAction SilentlyContinue) { Write-Host "[X] Cierra Timonel antes de medir; mira también en la bandeja." -ForegroundColor Red; exit 1 }
+
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 & dotnet publish (Join-Path $root "src\Timonel\Timonel.csproj") -c Release --nologo -v q -o $out
 if ($LASTEXITCODE -ne 0) { Write-Host "[X] No se pudo publicar." -ForegroundColor Red; exit 1 }
@@ -84,7 +87,10 @@ try {
         [void]$app.CloseMainWindow()
         if (-not $app.WaitForExit(5000)) { $app.Kill() }
     }
-    if (Test-Path $out) { Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue }
+    # Con otro abierto, el que se mide le cedería el sitio y terminaría al momento.
+if (Get-Process Timonel -ErrorAction SilentlyContinue) { Write-Host "[X] Cierra Timonel antes de medir; mira también en la bandeja." -ForegroundColor Red; exit 1 }
+
+if (Test-Path $out) { Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
 "Publicado: {0:N1} MB" -f $size

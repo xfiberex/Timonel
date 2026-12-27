@@ -36,7 +36,7 @@ public sealed partial class MainWindow : Window
     };
 
     private readonly Notifier _notifier;
-    private bool _isClosingAnyway;
+    private bool _isExiting;
 
     public MainWindow()
     {
@@ -55,8 +55,14 @@ public sealed partial class MainWindow : Window
         AppWindow.Closing += OnClosing;
         App.Services.MainWindowHandle = Win32Interop.GetWindowFromWindowId(AppWindow.Id);
         _notifier = new Notifier(App.Services.MainWindowHandle, IconPath, DispatcherQueue);
+        _notifier.Opened += BringToFront;
+        _notifier.ExitRequested += () => _ = ExitAsync();
+        App.Services.Notifier = _notifier;
+        App.Services.ApplyTray();
+        SingleInstance.Listen(() => DispatcherQueue.TryEnqueue(BringToFront));
         Closed += (_, _) =>
         {
+            SingleInstance.Release();
             App.Services.Heartbeat.Stop();
             App.Services.Watch.Detach();
             App.Services.UpdateReminder.Detach();
@@ -108,13 +114,47 @@ public sealed partial class MainWindow : Window
         App.Services.Heartbeat.Start();
     }
 
-    /// <summary>Cerrar la app a mitad de una instalación la dejaría sin nadie que cuente cómo acabó.</summary>
-    private async void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    /// <summary>La X esconde la ventana si el icono de la bandeja está puesto. Si no, cierra.</summary>
+    private void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
-        if (!App.Services.ProgramWorker.IsRunning || _isClosingAnyway) return;
+        if (_isExiting) return;
 
-        args.Cancel = true;
-        bool leave = await DialogGate.AskAsync(
+        if (_notifier.IsKept)
+        {
+            args.Cancel = true;
+            sender.Hide();
+            App.Services.Heartbeat.Stop();
+        }
+        else if (App.Services.ProgramWorker.IsRunning)
+        {
+            args.Cancel = true;
+            _ = ExitAsync();
+        }
+    }
+
+    /// <summary>Enseña la ventana, esté escondida, minimizada o detrás de otras.</summary>
+    private void BringToFront()
+    {
+        AppWindow.Show();
+        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter) presenter.Restore();
+        _ = SetForegroundWindow(App.Services.MainWindowHandle);
+        App.Services.Heartbeat.Start();
+    }
+
+    /// <summary>Cierra la app. A mitad de una instalación pregunta antes: se quedaría sin nadie que cuente cómo acabó.</summary>
+    private async Task ExitAsync()
+    {
+        if (App.Services.ProgramWorker.IsRunning && !await ConfirmExitAsync()) return;
+
+        _isExiting = true;
+        App.Services.ProgramWorker.Cancel();
+        Close();
+    }
+
+    private async Task<bool> ConfirmExitAsync()
+    {
+        BringToFront();
+        return await DialogGate.AskAsync(
             Navigation.XamlRoot,
             T("Hay una instalación en marcha", "An installation is in progress"),
             T(
@@ -123,11 +163,6 @@ public sealed partial class MainWindow : Window
             T("Cerrar igualmente", "Close anyway"),
             T("Seguir", "Keep going"),
             isActionDefault: false);
-        if (!leave) return;
-
-        _isClosingAnyway = true;
-        App.Services.ProgramWorker.Cancel();
-        Close();
     }
 
     private void OnPaneToggleRequested(TitleBar sender, object args) =>
@@ -162,4 +197,8 @@ public sealed partial class MainWindow : Window
 
     [LibraryImport("user32.dll")]
     private static partial uint GetDpiForWindow(nint window);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetForegroundWindow(nint window);
 }

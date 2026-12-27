@@ -30,6 +30,12 @@ public sealed partial class SettingsViewModel(AppSettings settings, DevPrograms 
     [ObservableProperty]
     public partial string HotkeyError { get; set; } = "";
 
+    public bool KeepInTray
+    {
+        get => settings.KeepInTray;
+        set => Change(settings.KeepInTray != value, () => settings.KeepInTray = value, nameof(KeepInTray));
+    }
+
     public bool ZombieFinder
     {
         get => settings.ZombieFinder;

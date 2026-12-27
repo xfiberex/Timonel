@@ -14,10 +14,11 @@ namespace Timonel.UiTests;
 public sealed partial class DevelopmentTests : IDisposable
 {
     private const string VictimName = "timonel-victima";
-    private const uint HotkeyMessage = 0x0312;
+    private const uint HotkeyMessage = 0x0312, CloseMessage = 0x10;
 
     private readonly string _folder = Directory.CreateTempSubdirectory("timonel-victimas").FullName;
     private readonly List<Process> _victims = [];
+    private readonly Taskbar _taskbar = new();
     private readonly AppSession _session;
 
     public DevelopmentTests()
@@ -41,6 +42,7 @@ public sealed partial class DevelopmentTests : IDisposable
             DevPrograms = new[] { VictimName },
             ProtectedPrograms = new[] { "node", "nodejs", "dotnet", "python", "pythonw", "java", "javaw", "deno", "bun", "bunx" }.Union(python),
             Hotkey = true,
+            KeepInTray = true,
         }));
         _session.Open("processes");
         _session.Find("ViewDevelopment").Patterns.SelectionItem.Pattern.Select();
@@ -54,6 +56,7 @@ public sealed partial class DevelopmentTests : IDisposable
     public void Dispose()
     {
         _session.Dispose();
+        _taskbar.Dispose();
         foreach (Process victim in _victims)
         {
             if (!victim.HasExited) victim.Kill();
@@ -102,21 +105,25 @@ public sealed partial class DevelopmentTests : IDisposable
         Assert.DoesNotContain("node.exe", File.ReadAllText(_session.HistoryPath));
     }
 
+    /// <summary>Para eso está la bandeja: el atajo sigue funcionando con la ventana cerrada.</summary>
     [Fact]
     public void Hotkey_WarnsFirst_AndClosesOnTheSecondPress()
     {
         AppSession.Until(() => VictimRows.Length == 2, "No salen los dos procesos.");
         nint window = _session.Window.Properties.NativeWindowHandle.Value;
 
+        AppSession.Until(() => _taskbar.HasIcon(window), "No pone el icono.");
+        Assert.True(PostMessage(window, CloseMessage, 0, 0));
+        AppSession.Until(() => !IsWindowVisible(window), "La X no la esconde.");
+
         // Directamente a la ventana: pulsar las teclas de verdad iría a parar a lo que tenga delante el usuario.
         Assert.True(PostMessage(window, HotkeyMessage, 1, 0));
         Thread.Sleep(1500);
         Assert.All(_victims, v => Assert.False(v.HasExited, "Se cerró con una sola pulsación."));
 
-        // El aviso cuelga de un icono de notificación, que Windows rechaza entero si algo de la petición no le gusta. En un
-        // escritorio aparte no hay barra de tareas, y no puede haber iconos.
-        var icon = new NotifyIconId { Size = (uint)Marshal.SizeOf<NotifyIconId>(), Window = window, Id = 1 };
-        if (FindWindow("Shell_TrayWnd", null) != 0) Assert.Equal(0, NotifyIconGetRect(in icon, out _));
+        // El aviso cuelga del icono de la bandeja, que Windows rechaza entero si algo de la petición no le gusta.
+        Assert.True(_taskbar.HasIcon(window));
+        if (!_taskbar.IsReal) Assert.StartsWith("Cerrar todo lo de desarrollo: Pulsa otra vez", _taskbar.NoticeOf(window));
 
         Assert.True(PostMessage(window, HotkeyMessage, 1, 0));
         AppSession.Until(() => _victims.All(v => v.HasExited), "No se cerraron con la segunda.");
@@ -137,33 +144,13 @@ public sealed partial class DevelopmentTests : IDisposable
         AppSession.Until(() => _session.Texts.Contains("miapi"), "No sale en la lista.");
     }
 
-    [LibraryImport("user32.dll", EntryPoint = "FindWindowW", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial nint FindWindow(string className, string? title);
-
     [LibraryImport("user32.dll", EntryPoint = "PostMessageW")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool PostMessage(nint window, uint message, nuint wParam, nint lParam);
 
-    [LibraryImport("shell32.dll", EntryPoint = "Shell_NotifyIconGetRect")]
-    private static partial int NotifyIconGetRect(in NotifyIconId icon, out IconRect rectangle);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct NotifyIconId
-    {
-        public uint Size;
-        public nint Window;
-        public uint Id;
-        public Guid Item;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct IconRect
-    {
-        public int Left;
-        public int Top;
-        public int Right;
-        public int Bottom;
-    }
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsWindowVisible(nint window);
 }
 
 /// <summary>El atajo ya ocupado por otro programa, que aquí es la propia prueba.</summary>

@@ -59,10 +59,14 @@ cambia la carpeta; la usan los UI tests.
   borrar: no sale de sus carpetas base, no sigue enlaces, no ofrece carpetas compartidas ni lo que use otro programa, y
   todo va a la papelera.
 - **Un solo diálogo a la vez**, con `DialogGate`. WinUI lanza si se abre un segundo.
-- **Los UI tests corren en un escritorio aparte**, con `tools\run-hidden.ps1`, para no molestar a quien los lanza.
+- **La ventana solo se esconde si el icono de la bandeja está puesto** (`Notifier.IsKept`). Sin él, la X cierra: no puede
+  quedar un Timonel al que no se pueda llegar.
+- **Un solo Timonel por carpeta de datos**, con `SingleInstance`. Dos se pisarían los ajustes.
+- **Los UI tests corren en un escritorio aparte**, con `tools\run-hidden.ps1`, para no molestar a quien los lanza. Allí no
+  hay barra de tareas, y `Taskbar` pone una de mentira.
 - **Los UI tests nunca hablan con el winget de verdad.** `TIMONEL_WINGET` les da uno de mentira, y solo existe en Debug.
 - **Un cambio de servicio se comprueba leyéndolo después.** Windows contesta al aceptar la orden, no al cumplirla.
-- **Minimizada no trabaja.** Ninguna página lee nada mientras la ventana no se ve. Las excepciones vienen apagadas:
+- **Minimizada o en la bandeja no trabaja.** Ninguna página lee nada mientras la ventana no se ve. Las excepciones vienen apagadas:
   `DevelopmentWatch` (Auto-Kill y Zombie Finder) y `UpdateReminder`, que pregunta a winget una vez al día.
 - **Los UI tests no pueden tocar los procesos de quien los lanza.** Los de cierre en lote arrancan la app con todos los
   ejecutables de fábrica protegidos y usan una copia de `ping.exe` con nombre propio.
@@ -118,3 +122,4 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | .NET 11 | El SDK 10 ya no está en el equipo de sobremesa, y mantener dos no aporta nada. En la laptop hay que instalar el 11 antes de compilar |
 | 2026-12-27 | Solo español e inglés, juntos en el código y no en `.resw` | Con dos idiomas, el compilador impide que falte uno y se revisan a la vez. `Timonel.Core` no puede leer `.resw`. Un tercero obligaría a cambiarlo |
 | 2026-12-27 | El idioma se aplica al volver a abrir | Los ViewModels guardan textos ya escritos: cambiarlo en marcha dejaría la app a medias |
+| 2026-12-27 | La bandeja viene apagada | Quien pulsa la X espera que el programa se cierre |

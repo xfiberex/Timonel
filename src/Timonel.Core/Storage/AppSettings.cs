@@ -26,6 +26,9 @@ public sealed class AppSettings
     /// <summary>En qué idioma habla. Se aplica al volver a abrir la app.</summary>
     public LanguageChoice Language { get; set; }
 
+    /// <summary>Si la X esconde la ventana y Timonel sigue en la bandeja del sistema.</summary>
+    public bool KeepInTray { get; set; }
+
     /// <summary>Lo que Timonel no deja cerrar: ejecutables, scripts o proyectos.</summary>
     public List<string> ProtectedPrograms { get; set; } = [];
 

@@ -22,6 +22,8 @@ internal static class Program
             if (StartupList.IsRequested(arguments)) return (int)StartupList.OfThisComputer(() => 0).Run(arguments);
             if (WingetWorker.IsRequested(arguments)) return WingetWorker.RunAsync(arguments, AppServices.ElevatedWingetPath).GetAwaiter().GetResult();
 
+            if (!SingleInstance.TryClaim()) return 0;
+
             WinRT.ComWrappersSupport.InitializeComWrappers();
             Application.Start(p =>
             {

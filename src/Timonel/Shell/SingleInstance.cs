@@ -1,0 +1,56 @@
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Timonel.Shell;
+
+/// <summary>
+/// Un solo Timonel por carpeta de datos: dos se pisarían los ajustes. Abrirlo otra vez enseña el que ya está en marcha, que
+/// puede estar escondido en la bandeja.
+/// </summary>
+internal static partial class SingleInstance
+{
+    private const int AnyProcess = -1;
+
+    private static EventWaitHandle? _call;
+    private static RegisteredWaitHandle? _wait;
+
+    /// <summary>Se queda el puesto. Si ya es de otro, le pide que se enseñe y devuelve <c>false</c>.</summary>
+    public static bool TryClaim()
+    {
+        string folder = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(AppServices.DataFolder.ToUpperInvariant())));
+        try
+        {
+            _call = new EventWaitHandle(false, EventResetMode.AutoReset, $@"Local\Timonel-{folder}", out bool isFirst);
+            if (isFirst) return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // El otro corre como administrador y no se le puede avisar: mejor dos que ninguno.
+            return true;
+        }
+
+        // Windows solo deja ponerse delante a quien el usuario acaba de abrir, y ese es este proceso.
+        _ = AllowSetForegroundWindow(AnyProcess);
+        _call.Set();
+        _call.Dispose();
+        return false;
+    }
+
+    /// <summary>Atiende a los que vengan después. Avisa desde otro hilo.</summary>
+    public static void Listen(Action show)
+    {
+        if (_call is not null) _wait = ThreadPool.RegisterWaitForSingleObject(_call, (_, _) => show(), null, Timeout.Infinite, executeOnlyOnce: false);
+    }
+
+    /// <summary>Deja el puesto libre al empezar a cerrar: quien se abra ahora no puede contar con esta ventana.</summary>
+    public static void Release()
+    {
+        _wait?.Unregister(null);
+        _call?.Dispose();
+    }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool AllowSetForegroundWindow(int process);
+}

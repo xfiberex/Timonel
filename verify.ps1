@@ -32,8 +32,21 @@ Step "Dependencias vulnerables" {
 if ($report -match '^\s*>\s') { $report; Write-Host "[X] Hay dependencias vulnerables." -ForegroundColor Red; exit 1 }
 
 if ($Full) {
+    # Por grupos y a la vez, cada uno en su escritorio: así no se quitan el foco. El último es todo lo que no está en los demás.
     Step "UI tests" {
-        & (Join-Path $PSScriptRoot "tools\run-hidden.ps1") "dotnet test `"$PSScriptRoot\tests\Timonel.UiTests`" --nologo --no-build"
+        $groups = @(@("DevelopmentTests", "ServicesTests"), @("ProcessesTests", "StartupTests"), @("ProgramsTests"))
+        $filters = @($groups | ForEach-Object { ($_ | ForEach-Object { "FullyQualifiedName~UiTests.$_" }) -join "|" })
+        $filters += ($groups | ForEach-Object { $_ } | ForEach-Object { "FullyQualifiedName!~UiTests.$_" }) -join "&"
+        $jobs = $filters | ForEach-Object {
+            Start-Job -ArgumentList $PSScriptRoot, $_ -ScriptBlock {
+                param($root, $filter)
+                & "$root\tools\run-hidden.ps1" "dotnet test `"$root\tests\Timonel.UiTests`" --nologo --no-build --filter `"$filter`""
+                if ($LASTEXITCODE -ne 0) { throw "UI tests: $filter" }
+            }
+        }
+        $jobs | Wait-Job | Receive-Job -ErrorAction Continue
+        $global:LASTEXITCODE = @($jobs | Where-Object State -ne "Completed").Count
+        $jobs | Remove-Job
     }
 } else {
     Write-Host "[!] UI tests no ejecutados (usa -Full)." -ForegroundColor Yellow
