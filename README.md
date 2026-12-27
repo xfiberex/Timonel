@@ -4,8 +4,8 @@ Un solo sitio para llevar el timón de un PC con Windows: procesos, rendimiento,
 servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos proyectos propios,
 [WingetUSoft](https://github.com/xfiberex/WingetUSoft) y [ProcessDevKill](https://github.com/xfiberex/ProcessDevKill).
 
-> 🚧 **En construcción.** Funcionan Inicio, Procesos, Rendimiento, Programas y Servicios. Limpieza y Arranque están en el
-> menú, pero vacías: ver la [hoja de ruta](ROADMAP.md).
+> 🚧 **En construcción.** Funcionan todas las secciones menos Limpieza, que está en el menú, pero vacía: ver la
+> [hoja de ruta](ROADMAP.md).
 
 ## Qué hace ya
 
@@ -31,6 +31,8 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
 - **Llevarte tus programas a otro equipo.** Guarda la lista de lo que tienes y ábrela allí: marca lo que falta para
   instalarlo de una vez. Es el formato de `winget export`.
 - **Aviso de actualizaciones.** Una vez al día, y solo de lo que no hayas visto. Viene apagado.
+- **Arranque.** Qué se abre con Windows, cuánto ocupa ahora, y activarlo o desactivarlo. También las aplicaciones de Microsoft
+  Store. No desinstala nada.
 - **Rendimiento.** Gráficas de CPU, memoria, disco y red con los dos últimos minutos.
 
 En la lista: <kbd>Supr</kbd> finaliza, <kbd>←</kbd> y <kbd>→</kbd> pliegan y despliegan, <kbd>Ctrl</kbd>+<kbd>F</kbd> busca.

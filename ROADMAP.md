@@ -9,7 +9,8 @@
 | **4a** | Programas: consultar y actualizar uno, varios o todos, con historial, versiones omitidas y programas ocultos | ✅ Hecha |
 | **4b** | Programas: buscar e instalar, desinstalar y limpiar lo que deja el desinstalador | ✅ Hecha |
 | **4c** | Programas: lote con un solo permiso de administrador, exportar e importar la lista, y aviso de novedades | ✅ Hecha |
-| **5** | Limpieza (temporales y archivos grandes) y Arranque | Pendiente |
+| **5a** | Arranque: ver, activar y desactivar lo que se abre con Windows | ✅ Hecha |
+| **5b** | Limpieza: temporales y archivos grandes | Pendiente |
 | **6** | Resto de servicios, usuarios y detalles | Pendiente |
 
 ## Límites de coste
@@ -42,6 +43,7 @@ Todas son del 2026-12-27. La CPU es del equipo entero, y el tamaño no cuenta el
   proceso elevado.
 - **Cerrar procesos de otros usuarios o elevados.** Hoy se explica por qué no se puede; llegará con ese mismo proceso.
 - **GPU** en Rendimiento.
+- **Tareas programadas en Arranque.** Algunos programas se abren al iniciar sesión con una tarea, y esas no salen.
 - **Bandeja del sistema.** El Auto-Kill y el atajo funcionan con la ventana minimizada, no con la app cerrada.
 
 ## Por decidir

@@ -34,6 +34,9 @@ cambia la carpeta; la usan los UI tests.
   mismo ejecutable abierto con `--service`, sin ventana, que cumple un encargo y termina.
 - **El proceso elevado no se fía de quien lo llama.** Vuelve a comprobar el encargo entero con `ServiceCommand.Parse`, y
   solo acepta los servicios del catálogo `DevServices`. No lee ajustes ni recibe listas: no se puede ampliar desde fuera.
+- **Desactivar algo del arranque no borra nada.** Se escribe la misma marca que el Administrador de tareas, así que los dos
+  dicen siempre lo mismo. El proceso elevado solo marca nombres que ya estén en la lista de todos los usuarios.
+- **Los UI tests no tocan el registro.** `TIMONEL_REGISTRY` les da una clave de prueba, y solo existe en Debug.
 - **Un lote con permiso no se puede ampliar.** La lista de programas va en la línea de comandos que se aprueba, y
   `WingetWorker` la vuelve a comprobar con `ProgramOrder.Parse`. Por la tubería solo le llegan un puesto de esa lista, una
   vez cada uno, y la orden de parar. Si Timonel se cierra, acaba el instalador en marcha y termina.
@@ -90,3 +93,4 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | El permiso único no se ofrece a cuentas sin administrador | El permiso lo daría otra persona, y los programas acabarían instalados para ella |
 | 2026-12-27 | Listas en el formato de `winget export`, con el nombre añadido | Sirven también con `winget import`, que ignora lo que no conoce. Sin el nombre, los de Microsoft Store serían ilegibles |
 | 2026-12-27 | Lo que se instaló con otro instalador sale de «Actualizar todo» | winget nunca podrá con ello (`0x8A15008E`), y su consejo de desinstalar no sirve con Edge, que no se puede quitar |
+| 2026-12-27 | Arranque usa botones y no un interruptor en cada fila | Al reciclar filas, un interruptor puede avisar de un cambio que nadie hizo, y aquí cambiaría otro programa |

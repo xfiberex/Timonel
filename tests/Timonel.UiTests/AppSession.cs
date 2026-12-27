@@ -3,6 +3,7 @@ using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
 using FlaUI.Core.Tools;
 using FlaUI.UIA3;
+using Microsoft.Win32;
 
 namespace Timonel.UiTests;
 
@@ -18,6 +19,8 @@ public sealed class AppSession : IDisposable
     private readonly FlaUI.Core.Application _app;
     private readonly string _data = Directory.CreateTempSubdirectory("timonel-ui").FullName;
 
+    private readonly string _registry = $@"Software\Timonel.Tests\{Guid.NewGuid():N}";
+
     /// <param name="settings">Contenido de <c>settings.json</c> con el que arranca la app, o <c>null</c> para los de fábrica.</param>
     /// <param name="winget">Un winget de mentira. Sin él, la página Programas preguntaría al de verdad.</param>
     public AppSession(string? settings = null, string? winget = null)
@@ -26,8 +29,16 @@ public sealed class AppSession : IDisposable
         var start = new ProcessStartInfo(AppPath) { UseShellExecute = false };
         start.Environment["TIMONEL_DATA"] = _data;
         start.Environment["TIMONEL_WINGET"] = winget ?? Path.Combine(_data, "sin-winget.exe");
+        start.Environment["TIMONEL_REGISTRY"] = _registry;
+        Prepare(Registry.CurrentUser.CreateSubKey($@"{_registry}\user\Software\Microsoft\Windows\CurrentVersion\Run"));
         _app = FlaUI.Core.Application.Launch(start);
         Window = _app.GetMainWindow(_automation, Timeout) ?? throw new InvalidOperationException("La ventana no se abrió.");
+    }
+
+    /// <summary>Un programa que se abriría con Windows, en una clave de prueba: la app no ve el registro de verdad.</summary>
+    private static void Prepare(RegistryKey run)
+    {
+        using (run) run.SetValue("Prueba", Path.Combine(Environment.SystemDirectory, "notepad.exe"));
     }
 
     public Window Window { get; }
@@ -111,5 +122,6 @@ public sealed class AppSession : IDisposable
         _app.Dispose();
         _automation.Dispose();
         Directory.Delete(_data, recursive: true);
+        Registry.CurrentUser.DeleteSubKeyTree(_registry, throwOnMissingSubKey: false);
     }
 }

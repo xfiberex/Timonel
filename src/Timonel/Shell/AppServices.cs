@@ -4,6 +4,7 @@ using Timonel.Core.Monitoring;
 using Timonel.Core.Processes;
 using Timonel.Core.Programs;
 using Timonel.Core.Services;
+using Timonel.Core.Startup;
 using Timonel.Core.Storage;
 using Timonel.Core.ViewModels;
 using Timonel.Native;
@@ -46,6 +47,8 @@ internal sealed class AppServices
             new JsonFile<List<ServiceChange>>(Path.Combine(DataFolder, "services.json")), TimeProvider.System);
         Services = new ServicesViewModel(services, manager, Monitor, culture);
 
+        Startup = new StartupViewModel(StartupList, Monitor, culture);
+
         UpdateHistory = new UpdateHistory(new JsonFile<List<UpdateRecord>>(Path.Combine(DataFolder, "updates.json")));
         var winget = new WingetClient(WingetPath);
         var permission = new SinglePermission(
@@ -71,6 +74,25 @@ internal sealed class AppServices
     public static string DataFolder { get; } = Environment.GetEnvironmentVariable("TIMONEL_DATA") is { Length: > 0 } folder
         ? folder
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Timonel");
+
+    /// <summary>
+    /// Lo que se abre con Windows. En los UI tests, <c>TIMONEL_REGISTRY</c> es una clave de prueba: así no cambian el
+    /// arranque de quien los lanza.
+    /// </summary>
+    private StartupList StartupList
+    {
+        get
+        {
+#if DEBUG
+            if (Environment.GetEnvironmentVariable("TIMONEL_REGISTRY") is { Length: > 0 } key)
+            {
+                Microsoft.Win32.RegistryKey root = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(key);
+                return new StartupList(root.CreateSubKey("user"), root.CreateSubKey("machine"), Path.Combine(DataFolder, "inicio"), "", _ => StartupExit.Cancelled);
+            }
+#endif
+            return StartupList.OfThisComputer(() => MainWindowHandle);
+        }
+    }
 
     /// <summary>El winget que usa el proceso elevado.</summary>
     public static string? ElevatedWingetPath => IsWingetFake ? WingetPath : PackagedWinget.Find();
@@ -114,6 +136,8 @@ internal sealed class AppServices
     public ProcessesViewModel Processes { get; }
 
     public ServicesViewModel Services { get; }
+
+    public StartupViewModel Startup { get; }
 
     /// <summary>Quien actualiza, instala y desinstala, de uno en uno.</summary>
     public ProgramWorker ProgramWorker { get; } = new();

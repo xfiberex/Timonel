@@ -15,6 +15,7 @@ internal static class Program
             // Lo primero, y sin tocar WinUI: este proceso es el elevado, y solo vive para un encargo.
             if (ServiceWorker.IsRequested(arguments)) return (int)ServiceWorker.Run(arguments);
 
+            if (StartupList.IsRequested(arguments)) return (int)StartupList.OfThisComputer(() => 0).Run(arguments);
             if (WingetWorker.IsRequested(arguments)) return WingetWorker.RunAsync(arguments, AppServices.ElevatedWingetPath).GetAwaiter().GetResult();
 
             WinRT.ComWrappersSupport.InitializeComWrappers();
@@ -29,7 +30,7 @@ internal static class Program
         catch (Exception ex)
         {
             CrashLog.Write("Program.Main", ex);
-            if (!ServiceWorker.IsRequested(arguments) && !WingetWorker.IsRequested(arguments)) CrashLog.Notify();
+            if (arguments.Length == 0) CrashLog.Notify();
             return 1;
         }
     }

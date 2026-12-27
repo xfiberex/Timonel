@@ -29,6 +29,7 @@ public sealed partial class MainWindow : Window
         ["performance"] = typeof(PerformancePage),
         ["programs"] = typeof(Pages.Programs.ProgramsPage),
         ["services"] = typeof(ServicesPage),
+        ["startup"] = typeof(StartupPage),
         ["settings"] = typeof(SettingsPage),
     };
 
