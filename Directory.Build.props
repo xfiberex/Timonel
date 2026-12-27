@@ -11,9 +11,9 @@
     <Authors>xfiberex</Authors>
   </PropertyGroup>
 
-  <!-- Los proyectos que tocan Windows usan este TFM; Timonel.Core se queda en net10.0 para no poder depender de él. -->
+  <!-- Los proyectos que tocan Windows usan este TFM; Timonel.Core se queda en net11.0 para no poder depender de él. -->
   <PropertyGroup>
-    <WindowsTfm>net10.0-windows10.0.22621.0</WindowsTfm>
+    <WindowsTfm>net11.0-windows10.0.22621.0</WindowsTfm>
     <WindowsMinVersion>10.0.19041.0</WindowsMinVersion>
   </PropertyGroup>
 

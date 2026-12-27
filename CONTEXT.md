@@ -3,7 +3,7 @@
 ## Arquitectura
 
 ```
-src/Timonel.Core     Lógica y ViewModels. net10.0 a secas: el compilador impide que dependa de Windows o de WinUI.
+src/Timonel.Core     Lógica y ViewModels. net11.0 a secas: el compilador impide que dependa de Windows o de WinUI.
 src/Timonel.Native   Llamadas a Windows. Implementa las interfaces de Core.
 src/Timonel          La app WinUI 3: ventana, páginas y arranque.
 tests/Timonel.Tests    Unitarias de Core, y de Native contra el Windows real.
@@ -74,7 +74,7 @@ cambia la carpeta; la usan los UI tests.
 | Fecha | Decisión | Motivo |
 |---|---|---|
 | 2026-12-27 | WinUI 3 y no Tauri | Reutiliza la lógica de WingetUSoft y evita WebView2: ProcessDevKill midió 440-480 MB contando sus procesos (en otro equipo) |
-| 2026-12-27 | .NET 10 y no .NET 11 | El soporte de ambos termina el 14/11/2028, y WingetUSoft ya está probado con .NET 10 |
+| 2026-12-27 | .NET 10 y no .NET 11 | El soporte de ambos termina el 14/11/2028, y WingetUSoft ya está probado con .NET 10. Sustituida por la de .NET 11 |
 | 2026-12-27 | `Microsoft.WindowsAppSDK.WinUI` y no el metapaquete | El metapaquete arrastra AI y ML. Con el componente, la 2.7.2 publica 94,4 MB; WingetUSoft midió 150 MB con la 2.4.0 completa |
 | 2026-12-27 | `CopyXamlResourcesToPublish` en el `.csproj` | Sin empaquetar, `publish` no copia los `.xbf` ni `Timonel.pri` |
 | 2026-12-27 | `Timonel.Native` y no `Timonel.Windows` | Un espacio de nombres `Timonel.Windows` taparía a los `Windows.*` de WinRT |
@@ -110,3 +110,4 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | La fila de un usuario no se puede cerrar | Serían todos sus programas de golpe, también Timonel |
 | 2026-12-27 | Licencia GPL-3.0 | La misma que ProcessDevKill. Lo que viene de WingetUSoft es MIT, que se puede incluir en un proyecto GPL |
 | 2026-12-27 | Recoger la memoria a propósito | .NET no ve lo que ocupan las páginas de WinUI y no pasaba nunca: la app llegaba a 141 MB. Los ajustes del recolector y precompilar se probaron y apenas cambian nada |
+| 2026-12-27 | .NET 11 | El SDK 10 ya no está en el equipo de sobremesa, y mantener dos no aporta nada. En la laptop hay que instalar el 11 antes de compilar |

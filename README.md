@@ -50,7 +50,7 @@ entera no se enseña ni se guarda, porque puede llevar claves. Una excepción qu
 
 ## Desarrollo
 
-Hacen falta Windows 10 (19041) u 11 y el SDK de .NET 10.
+Hacen falta Windows 10 (19041) u 11 y el SDK de .NET 11.
 
 ```powershell
 dotnet run --project src/Timonel

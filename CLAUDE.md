@@ -1,6 +1,6 @@
 # Timonel
 
-App WinUI 3 (C#, .NET 10) para gestionar un PC con Windows. Lee `CONTEXT.md` (arquitectura, reglas y decisiones) y
+App WinUI 3 (C#, .NET 11) para gestionar un PC con Windows. Lee `CONTEXT.md` (arquitectura, reglas y decisiones) y
 `ROADMAP.md` (fases y límites de coste) antes de cambiar nada.
 
 - Documentación, comentarios y textos de la interfaz, en español. Identificadores, en inglés.
