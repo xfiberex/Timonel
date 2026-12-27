@@ -65,6 +65,8 @@ cambia la carpeta; la usan los UI tests.
   `DevelopmentWatch` (Auto-Kill y Zombie Finder) y `UpdateReminder`, que pregunta a winget una vez al día.
 - **Los UI tests no pueden tocar los procesos de quien los lanza.** Los de cierre en lote arrancan la app con todos los
   ejecutables de fábrica protegidos y usan una copia de `ping.exe` con nombre propio.
+- **Lo que se deja de usar se devuelve.** `MemoryKeeper` recoge al cambiar de sección, al minimizar y después de recorrer
+  el disco. Las listas largas usan `ShortCachePanel`.
 - **Nada bloqueante en el hilo de la interfaz.** Las lecturas van en `Task.Run`.
 
 ## Decisiones
@@ -107,3 +109,4 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | «Windows y administrador» juntos en Usuarios | Sin permisos de administrador, Windows no dice de quién es un proceso elevado |
 | 2026-12-27 | La fila de un usuario no se puede cerrar | Serían todos sus programas de golpe, también Timonel |
 | 2026-12-27 | Licencia GPL-3.0 | La misma que ProcessDevKill. Lo que viene de WingetUSoft es MIT, que se puede incluir en un proyecto GPL |
+| 2026-12-27 | Recoger la memoria a propósito | .NET no ve lo que ocupan las páginas de WinUI y no pasaba nunca: la app llegaba a 141 MB. Los ajustes del recolector y precompilar se probaron y apenas cambian nada |

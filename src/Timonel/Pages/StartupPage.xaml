@@ -78,6 +78,7 @@
                     Padding="0,2,0,8"
                     AutomationProperties.AutomationId="StartupList"
                     AutomationProperties.Name="Programas que se abren con Windows"
+                    ItemsPanel="{StaticResource ShortCachePanel}"
                     ItemsSource="{x:Bind ViewModel.Rows}"
                     SelectionChanged="OnSelectionChanged"
                     SelectionMode="Single">

@@ -49,6 +49,7 @@ public sealed partial class TemporaryPage : Page
     private async Task AnalyzeAsync()
     {
         await ViewModel.AnalyzeAsync();
+        App.Services.Memory.ReleaseSoon();
         SelectSuggested();
     }
 
@@ -81,6 +82,7 @@ public sealed partial class TemporaryPage : Page
 
         _host?.ShowResult("", isFine: true);
         (string message, bool isFine) = await ViewModel.CleanAsync(rows);
+        App.Services.Memory.ReleaseSoon();
         _host?.ShowResult(message, isFine);
         UpdateButtons();
     }

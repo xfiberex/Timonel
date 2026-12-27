@@ -29,6 +29,8 @@ internal sealed class AppServices
         CultureInfo culture = CultureInfo.CurrentCulture;
         _settings = _settingsFile.Load();
         Heartbeat = new Heartbeat(queue);
+        Memory = new MemoryKeeper(queue);
+        Heartbeat.Paused += Memory.ReleaseSoon;
 #if DEBUG
         RecycleBin = TestFolder is { } data ? new TestRecycleBin(Path.Combine(data, "papelera")) : new RecycleBin(() => MainWindowHandle);
 #else
@@ -129,6 +131,8 @@ internal sealed class AppServices
         IsWingetFake ? new ProgramFolders(Path.Combine(DataFolder, "restos"), "", "", "", "", "") : ProgramFolders.OfThisComputer;
 
     public Heartbeat Heartbeat { get; }
+
+    public MemoryKeeper Memory { get; }
 
     public ProcessMonitor Monitor { get; }
 

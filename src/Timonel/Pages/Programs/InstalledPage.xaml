@@ -67,6 +67,7 @@
                     AutomationProperties.AutomationId="ProgramList"
                     AutomationProperties.Name="Programas instalados"
                     IsMultiSelectCheckBoxEnabled="True"
+                    ItemsPanel="{StaticResource ShortCachePanel}"
                     ItemsSource="{x:Bind ViewModel.Rows}"
                     SelectionChanged="OnSelectionChanged"
                     SelectionMode="Multiple">

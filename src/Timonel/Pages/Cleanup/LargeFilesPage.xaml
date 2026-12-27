@@ -71,6 +71,7 @@
                     AutomationProperties.AutomationId="LargeList"
                     AutomationProperties.Name="Archivos grandes"
                     IsMultiSelectCheckBoxEnabled="True"
+                    ItemsPanel="{StaticResource ShortCachePanel}"
                     ItemsSource="{x:Bind ViewModel.Rows}"
                     SelectionChanged="OnSelectionChanged"
                     SelectionMode="Multiple">

@@ -131,6 +131,7 @@
                     Padding="0,2,0,8"
                     AutomationProperties.AutomationId="ServiceList"
                     AutomationProperties.Name="Servicios"
+                    ItemsPanel="{StaticResource ShortCachePanel}"
                     ItemsSource="{x:Bind ViewModel.Rows}"
                     SelectionChanged="OnSelectionChanged"
                     SelectionMode="Single"

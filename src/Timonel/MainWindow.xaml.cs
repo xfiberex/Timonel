@@ -137,6 +137,7 @@ public sealed partial class MainWindow : Window
 
         // Sin botón Atrás, el historial solo serviría para retener páginas en memoria.
         ContentFrame.BackStack.Clear();
+        App.Services.Memory.ReleaseSoon();
     }
 
     private void SizeAndCenter()

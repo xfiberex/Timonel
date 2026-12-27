@@ -194,6 +194,7 @@
                     AutomationProperties.Name="Procesos"
                     ContextRequested="OnContextRequested"
                     GotFocus="OnListFocusChanged"
+                    ItemsPanel="{StaticResource ShortCachePanel}"
                     ItemsSource="{x:Bind ViewModel.Slots}"
                     LostFocus="OnListFocusChanged"
                     PointerEntered="OnListPointerEntered"

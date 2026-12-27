@@ -60,6 +60,7 @@ public sealed partial class LargeFilesPage : Page
     {
         _host?.ShowResult("", isFine: true);
         await ViewModel.FindAsync(folder);
+        App.Services.Memory.ReleaseSoon();
     }
 
     private void OnCancelClick(object sender, RoutedEventArgs e) => ViewModel.Cancel();
