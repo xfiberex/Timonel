@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Timonel.Pages.Programs.InstalledPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Timonel.Controls"
+    xmlns:local="using:Timonel.Pages.Programs"
+    xmlns:vm="using:Timonel.Core.ViewModels">
+
+    <Grid RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Spacing="12">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="100*" MaxWidth="360" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <AutoSuggestBox
+                    x:Name="SearchBox"
+                    AutomationProperties.AutomationId="Search"
+                    AutomationProperties.Name="Filtrar los programas instalados"
+                    PlaceholderText="Filtrar por nombre"
+                    QueryIcon="Find"
+                    Text="{x:Bind ViewModel.Filter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <Button
+                    x:Name="ActionButton"
+                    Grid.Column="1"
+                    AutomationProperties.AutomationId="UninstallSelected"
+                    Click="OnActionClick"
+                    Content="Desinstalar"
+                    IsEnabled="False" />
+            </Grid>
+            <TextBlock
+                AutomationProperties.AutomationId="Summary"
+                Style="{StaticResource DetailStyle}"
+                Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
+                TextWrapping="Wrap"
+                Visibility="{x:Bind local:UpdatesPage.HasText(ViewModel.Summary), Mode=OneWay}" />
+            <InfoBar
+                Title="winget no pudo contestar"
+                IsClosable="False"
+                IsOpen="True"
+                Message="{x:Bind ViewModel.Error, Mode=OneWay}"
+                Severity="Error"
+                Visibility="{x:Bind local:UpdatesPage.HasText(ViewModel.Error), Mode=OneWay}" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Padding="0" Style="{StaticResource CardStyle}">
+            <Grid>
+                <ListView
+                    x:Name="List"
+                    Padding="0,4,0,8"
+                    AutomationProperties.AutomationId="ProgramList"
+                    AutomationProperties.Name="Programas instalados"
+                    IsMultiSelectCheckBoxEnabled="True"
+                    ItemsSource="{x:Bind ViewModel.Rows}"
+                    SelectionChanged="OnSelectionChanged"
+                    SelectionMode="Multiple">
+                    <ListView.ItemContainerStyle>
+                        <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="12,0,16,0" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:InstalledRow">
+                            <Grid MinHeight="56" Padding="0,8" ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="3*" />
+                                    <ColumnDefinition Width="2*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Name}" />
+                                    <TextBlock
+                                        MaxLines="1"
+                                        Style="{StaticResource DetailStyle}"
+                                        Text="{x:Bind IdText}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <controls:ProgramProgress Row="{x:Bind}" />
+                                </StackPanel>
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind VersionText}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <ProgressBar
+                    VerticalAlignment="Top"
+                    AutomationProperties.Name="Consultando a winget"
+                    IsIndeterminate="True"
+                    Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
+                <TextBlock
+                    Margin="24"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="EmptyText"
+                    AutomationProperties.LiveSetting="Polite"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}"
+                    TextWrapping="Wrap" />
+            </Grid>
+        </Border>
+    </Grid>
+</Page>

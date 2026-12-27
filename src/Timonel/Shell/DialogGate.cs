@@ -1,0 +1,49 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+
+namespace Timonel.Shell;
+
+/// <summary>Un solo diálogo a la vez en toda la app: WinUI lanza si se abre un segundo.</summary>
+internal static class DialogGate
+{
+    /// <summary>Si hay uno abierto.</summary>
+    public static bool IsOpen { get; private set; }
+
+    /// <summary>Abre el diálogo, o contesta que se canceló si ya había otro.</summary>
+    public static async Task<ContentDialogResult> ShowAsync(ContentDialog dialog, XamlRoot root)
+    {
+        if (IsOpen) return ContentDialogResult.None;
+
+        IsOpen = true;
+        try
+        {
+            dialog.XamlRoot = root;
+            return await dialog.ShowAsync();
+        }
+        finally
+        {
+            IsOpen = false;
+        }
+    }
+
+    /// <summary>Una pregunta con un botón que actúa y otro que no hace nada.</summary>
+    /// <param name="root">Dónde se enseña.</param>
+    /// <param name="question">La pregunta.</param>
+    /// <param name="detail">Lo que hay que saber para contestar.</param>
+    /// <param name="action">El botón que actúa.</param>
+    /// <param name="cancel">El otro.</param>
+    /// <param name="isActionDefault">Si Intro actúa.</param>
+    public static async Task<bool> AskAsync(
+        XamlRoot root, string question, string detail, string action, string cancel = "Cancelar", bool isActionDefault = true)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = question,
+            Content = new ScrollViewer { Content = new TextBlock { Text = detail, TextWrapping = TextWrapping.Wrap } },
+            PrimaryButtonText = action,
+            CloseButtonText = cancel,
+            DefaultButton = isActionDefault ? ContentDialogButton.Primary : ContentDialogButton.Close,
+        };
+        return await ShowAsync(dialog, root) == ContentDialogResult.Primary;
+    }
+}

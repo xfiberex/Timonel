@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Media.Animation;
 using Timonel.Core.Navigation;
 using Timonel.Core.Windowing;
 using Timonel.Pages;
+using Timonel.Shell;
 using Windows.Graphics;
 
 namespace Timonel;
@@ -26,12 +27,11 @@ public sealed partial class MainWindow : Window
         ["home"] = typeof(HomePage),
         ["processes"] = typeof(ProcessesPage),
         ["performance"] = typeof(PerformancePage),
-        ["programs"] = typeof(ProgramsPage),
+        ["programs"] = typeof(Pages.Programs.ProgramsPage),
         ["services"] = typeof(ServicesPage),
         ["settings"] = typeof(SettingsPage),
     };
 
-    private bool _isAsking;
     private bool _isClosingAnyway;
 
     public MainWindow()
@@ -82,44 +82,24 @@ public sealed partial class MainWindow : Window
         App.Services.Heartbeat.Start();
     }
 
-    /// <summary>Cerrar la app a mitad de una actualización la dejaría sin nadie que cuente cómo acabó.</summary>
+    /// <summary>Cerrar la app a mitad de una instalación la dejaría sin nadie que cuente cómo acabó.</summary>
     private async void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
-        if (!App.Services.Programs.IsUpdating || _isClosingAnyway) return;
+        if (!App.Services.ProgramWorker.IsRunning || _isClosingAnyway) return;
 
         args.Cancel = true;
-        if (_isAsking) return;
+        bool leave = await DialogGate.AskAsync(
+            Navigation.XamlRoot,
+            "Hay una instalación en marcha",
+            "Si cierras Timonel, el instalador que ya haya empezado sigue por su cuenta, pero lo demás se queda sin hacer.",
+            "Cerrar igualmente",
+            "Seguir",
+            isActionDefault: false);
+        if (!leave) return;
 
-        _isAsking = true;
-        try
-        {
-            var dialog = new ContentDialog
-            {
-                XamlRoot = Navigation.XamlRoot,
-                Title = "Hay una actualización en marcha",
-                Content = new TextBlock
-                {
-                    Text = "Si cierras Timonel, el instalador que ya haya empezado sigue por su cuenta, pero los demás no se actualizan.",
-                    TextWrapping = TextWrapping.Wrap,
-                },
-                PrimaryButtonText = "Cerrar igualmente",
-                CloseButtonText = "Seguir actualizando",
-                DefaultButton = ContentDialogButton.Close,
-            };
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
-
-            _isClosingAnyway = true;
-            App.Services.Programs.Cancel();
-            Close();
-        }
-        catch (System.Runtime.InteropServices.COMException)
-        {
-            // Ya había otro diálogo abierto en la página: basta con no cerrar.
-        }
-        finally
-        {
-            _isAsking = false;
-        }
+        _isClosingAnyway = true;
+        App.Services.ProgramWorker.Cancel();
+        Close();
     }
 
     private void OnPaneToggleRequested(TitleBar sender, object args) =>

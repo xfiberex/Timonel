@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Timonel.Controls.ProgramProgress"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Timonel.Controls"
+    IsTabStop="False">
+
+    <StackPanel Margin="0,4,0,0" Spacing="4" Visibility="{x:Bind local:ProgramProgress.HasStatus(Row.Status), Mode=OneWay, FallbackValue=Collapsed}">
+        <TextBlock
+            Style="{StaticResource DetailStyle}"
+            Text="{x:Bind Row.StatusText, Mode=OneWay}"
+            Visibility="{x:Bind local:ProgramProgress.IsFine(Row.Status), Mode=OneWay}" />
+        <TextBlock
+            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+            Style="{StaticResource CaptionTextBlockStyle}"
+            Text="{x:Bind Row.StatusText, Mode=OneWay}"
+            TextWrapping="Wrap"
+            Visibility="{x:Bind local:ProgramProgress.HasFailed(Row.Status), Mode=OneWay}" />
+        <ProgressBar
+            AutomationProperties.Name="{x:Bind Row.Name, Mode=OneWay}"
+            IsIndeterminate="{x:Bind Row.IsIndeterminate, Mode=OneWay}"
+            Visibility="{x:Bind local:ProgramProgress.IsWorking(Row.Status), Mode=OneWay}"
+            Value="{x:Bind Row.Percent, Mode=OneWay}" />
+    </StackPanel>
+</UserControl>

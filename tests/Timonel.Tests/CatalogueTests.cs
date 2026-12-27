@@ -1,0 +1,237 @@
+using System.Globalization;
+using Timonel.Core.Programs;
+using Timonel.Core.Storage;
+using Timonel.Core.ViewModels;
+using Timonel.Native;
+
+namespace Timonel.Tests;
+
+/// <summary>Buscar, instalar, desinstalar y los restos.</summary>
+public sealed class CatalogueTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("timonel-catalogue").FullName;
+    private readonly ProgramFolders _folders;
+    private readonly FakeWinget _winget = new();
+    private readonly InstalledViewModel _installed;
+    private readonly CatalogueViewModel _catalogue;
+
+    public CatalogueTests()
+    {
+        string Create(string name) => Directory.CreateDirectory(Path.Combine(_folder, name)).FullName;
+        _folders = new(Create("Roaming"), Create("Local"), Create(@"Local\Programs"), Create("ProgramData"), Create("PF"), Create("PF86"));
+
+        var worker = new ProgramWorker();
+        var settings = new AppSettings();
+        _installed = new InstalledViewModel(
+            _winget, worker, (removed, remaining) => LeftoverFinder.Find(removed, remaining, [], _folders), settings, CultureInfo.GetCultureInfo("es-ES"));
+        _catalogue = new CatalogueViewModel(_winget, worker, _installed, settings);
+        _winget.Installed =
+        [
+            new("VLC media player", "VideoLAN.VLC", "3.0", "winget"),
+            new("Aplicación propia", @"ARP\Machine\X64\Mi App", "1.0", ""),
+            new("WinAppRuntime", @"MSIX\Microsoft.WinAppRuntime.DDLM.8000_x64", "8000.1", ""),
+        ];
+        _winget.Catalogue = [new("VLC media player", "VideoLAN.VLC", "3.0.24", "winget"), new("VLC", "XPDM1ZW6815MQM", "Unknown", "msstore")];
+    }
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    /// <summary>La columna del motivo aparece solo a veces, y el origen es siempre la última.</summary>
+    [Fact]
+    public void Search_ReadsTheTableWithAndWithoutTheMatchColumn()
+    {
+        const string With = """
+            Nombre           Id             Versión    Coincidencia Origen
+            ----------------------------------------------------------------
+            VLC              XPDM1ZW6815MQM Unknown                 msstore
+            VLC media player VideoLAN.VLC   3.0.24     Moniker: vlc winget
+            """;
+        const string Without = """
+            Nombre Id      Versión Origen
+            -------------------------------
+            Git    Git.Git 2.56.1  winget
+            """;
+
+        Assert.Equal([new("VLC", "XPDM1ZW6815MQM", "Unknown", "msstore"), new("VLC media player", "VideoLAN.VLC", "3.0.24", "winget")], WingetOutput.ParseSearch(With));
+        Assert.Equal([new("Git", "Git.Git", "2.56.1", "winget")], WingetOutput.ParseSearch(Without));
+        Assert.Empty(WingetOutput.ParseSearch("No se encontró ningún paquete coincidente con los criterios de busqueda."));
+    }
+
+    [Fact]
+    public void Installed_AcceptsIdsWithSpaces_AndAnEmptyAvailableColumn()
+    {
+        IReadOnlyList<InstalledProgram> programs = WingetOutput.ParseInstalled("""
+            Nombre       Id                                           Versión Disponible Origen
+            -----------------------------------------------------------------------------------
+            AMD Software ARP\Machine\X64\AMD Catalyst Install Manager 26.12.1
+            Git          Git.Git                                      2.56.0  2.56.1     winget
+            """);
+
+        Assert.Equal(["AMD Software", "Git"], programs.Select(p => p.Name));
+        Assert.Equal(("Git.Git", "2.56.0", "winget"), (programs[1].Id, programs[1].Version, programs[1].Source));
+    }
+
+    [Theory]
+    [InlineData(@"MSIX\Microsoft.VCLibs.140.00_14.0_x64__8wekyb3d8bbwe", true)]
+    [InlineData("Microsoft.WindowsAppRuntime.1.5", true)]
+    [InlineData(@"MSIX\Microsoft.WindowsNotepad_11.2_x64__8wekyb3d8bbwe", false)]
+    [InlineData(@"MSIX\Microsoft.Windows.Photos_2026.1_x64__8wekyb3d8bbwe", false)]
+    [InlineData(@"MSIX\Microsoft.Windows.ShellExperienceHost_10.0_neutral", true)]
+    [InlineData("Microsoft.Edge", false)]
+    public void Components_OfWindows_AreRecognised(string id, bool expected) => Assert.Equal(expected, new InstalledProgram("x", id, "1", "").IsComponent);
+
+    [Fact]
+    public async Task Search_MarksWhatIsInstalled_AndDoesNotOfferIt()
+    {
+        await _catalogue.SearchAsync("vlc");
+
+        Assert.Equal([true, false], _catalogue.Rows.Select(r => r.IsInstalled));
+        Assert.Equal("VLC media player, versión 3.0.24, de winget, ya instalado", _catalogue.Rows[0].ToString());
+        Assert.Equal("", await _catalogue.InstallAsync([_catalogue.Rows[0]]));
+        Assert.Empty(_winget.Asked);
+    }
+
+    [Fact]
+    public async Task Install_ReportsAndMakesTheInstalledListReadAgain()
+    {
+        await _catalogue.SearchAsync("vlc");
+        Assert.Equal("Se instaló 1 programa.", await _catalogue.InstallAsync([.. _catalogue.Rows]));
+        Assert.Equal(["XPDM1ZW6815MQM"], _winget.Asked);
+
+        _winget.Installed = [.. _winget.Installed, new("VLC", "XPDM1ZW6815MQM", "3.0", "msstore")];
+        await _installed.EnsureLoadedAsync();
+        Assert.True(_installed.Contains("XPDM1ZW6815MQM"));
+    }
+
+    [Fact]
+    public async Task InstalledList_LeavesOutComponents_AndCanBeFiltered()
+    {
+        await _installed.EnsureLoadedAsync();
+        Assert.Equal(["Aplicación propia", "VLC media player"], _installed.Rows.Select(r => r.Name));
+        Assert.StartsWith("2 instalados, sin contar 1", _installed.Summary);
+
+        _installed.Filter = "videolan";
+        Assert.Equal("VLC media player", Assert.Single(_installed.Rows).Name);
+        _installed.Filter = "nada";
+        Assert.Contains("nada", _installed.EmptyText);
+    }
+
+    [Fact]
+    public async Task Uninstall_NamesTheVersionOnlyWhenTheIdIsRepeated()
+    {
+        _winget.Installed = [new("SDK", "a.sdk", "1.0", "winget"), new("SDK", "a.sdk", "2.0", "winget"), new("Git", "Git.Git", "2.5", "winget")];
+        await _installed.EnsureLoadedAsync();
+        await _installed.UninstallAsync([.. _installed.Rows.Where(r => r.Program.Version != "1.0")]);
+
+        Assert.Equal(["Git.Git", "a.sdk 2.0"], _winget.Asked.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task Uninstall_OffersTheLeftoversOfWhatWasReallyRemoved()
+    {
+        string vlc = Leave(@"Roaming\vlc", 2048);
+        Leave(@"PF\Aplicación propia", 10);
+        _winget.Results[@"ARP\Machine\X64\Mi App"] = new(1, "no quiso");
+        await _installed.EnsureLoadedAsync();
+        (string summary, IReadOnlyList<Leftover> leftovers) = await _installed.UninstallAsync([.. _installed.Rows]);
+
+        Assert.Equal("Se desinstaló 1 programa. No se pudo con Aplicación propia: el motivo está en su fila.", summary);
+        Assert.Equal(new Leftover(vlc, 2048, "VLC media player"), Assert.Single(leftovers), LeftoverComparer);
+    }
+
+    [Theory]
+    [InlineData(@"Roaming\Bruma")]
+    [InlineData(@"Local\Programs\Bruma")]
+    [InlineData(@"PF86\Editorial\Bruma")]
+    [InlineData(@"ProgramData\Bruma Estudio")]
+    public void Leftovers_AreFoundByNameByIdAndUnderThePublisher(string path) =>
+        Assert.Equal(Leave(path, 1), Assert.Single(Find(new("Bruma Estudio (64-bit)", "Editorial.Bruma", "1", ""))).Path);
+
+    /// <summary>El nombre lo escribe el instalador de cualquiera. Con esto se borran carpetas.</summary>
+    [Theory]
+    [InlineData(@"..\Secreto", "x")]
+    [InlineData(@"C:\Windows", "x")]
+    [InlineData("..", "x")]
+    [InlineData("...", "x")]
+    [InlineData("Secreto/..", "x")]
+    [InlineData("x", @"..\..\Secreto.App")]
+    [InlineData("x", @"...Secreto")]
+    [InlineData("Secreto. ", "x")]
+    [InlineData("ab", "a.b")]
+    [InlineData("", "")]
+    public void Leftovers_NeverLeaveTheirFolders(string name, string id)
+    {
+        Leave("Secreto", 1);
+        Leave(@"Roaming\Secreto", 1);
+        Leave(@"Roaming\ab", 1);
+
+        Assert.Empty(Find(new(name, id, "1", "")));
+    }
+
+    [Theory]
+    [InlineData("Microsoft", "x")]
+    [InlineData("Windows Defender", "x")]
+    [InlineData("Common Files", "x")]
+    [InlineData("x", "Alguien.Packages")]
+    public void Leftovers_NeverOfferSharedFolders(string name, string id)
+    {
+        foreach (string folder in new[] { "Microsoft", "Windows Defender", "Common Files", "Packages" }) Leave($@"PF\{folder}", 1);
+
+        Assert.Empty(Find(new(name, id, "1", "")));
+    }
+
+    [Fact]
+    public void Leftovers_ThatAnotherProgramMayUse_AreNotOffered()
+    {
+        string path = Leave(@"Roaming\Bruma", 1);
+        InstalledProgram removed = new("Bruma", "Editorial.Bruma", "1", "");
+
+        Assert.Empty(LeftoverFinder.Find([removed], [new("Bruma", "Otra.Bruma", "2", "")], [], _folders));
+        Assert.Empty(LeftoverFinder.Find([removed], [], [Path.Combine(path, "bruma.exe")], _folders));
+        Assert.Single(LeftoverFinder.Find([removed], [], [path + @"2\otra.exe"], _folders));
+    }
+
+    /// <summary>Borrar a través de un enlace borraría lo que hay al otro lado.</summary>
+    [Fact]
+    public void Leftovers_ThatAreLinks_AreNotOffered()
+    {
+        string target = Leave("Datos", 1);
+        using System.Diagnostics.Process link = System.Diagnostics.Process.Start(
+            new System.Diagnostics.ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", Path.Combine(_folders.Roaming, "Bruma"), target]) { CreateNoWindow = true, RedirectStandardOutput = true })!;
+        link.WaitForExit();
+        Assert.True(Directory.Exists(Path.Combine(_folders.Roaming, "Bruma")));
+
+        Assert.Empty(Find(new("Bruma", "Editorial.Bruma", "1", "")));
+        Directory.Delete(Path.Combine(_folders.Roaming, "Bruma"));
+    }
+
+    [Fact]
+    public void RecycleBin_KeepsTheFolder()
+    {
+        string path = Leave("a la papelera", 7);
+
+        Assert.True(RecycleBin.Send(path, 0));
+        Assert.False(Directory.Exists(path));
+
+        // En la papelera, cada carpeta son dos cosas: $R, que es ella, y $I, que dice de dónde vino. Se quitan después: es
+        // la papelera de quien lanza las pruebas.
+        string bin = Path.Combine(Path.GetPathRoot(path)!, "$Recycle.Bin", System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value);
+        string origin = Assert.Single(Directory.GetFiles(bin, "$I*"), f => File.ReadAllText(f, System.Text.Encoding.Unicode).Contains(path));
+        string kept = Path.Combine(bin, "$R" + Path.GetFileName(origin)[2..]);
+        Assert.Equal(7, new FileInfo(Path.Combine(kept, "datos.bin")).Length);
+        Directory.Delete(kept, recursive: true);
+        File.Delete(origin);
+    }
+
+    private static IEqualityComparer<Leftover> LeftoverComparer { get; } = EqualityComparer<Leftover>.Create(
+        (a, b) => a is not null && b is not null && a.Path.Equals(b.Path, StringComparison.OrdinalIgnoreCase) && a.Bytes == b.Bytes && a.Program == b.Program);
+
+    private IReadOnlyList<Leftover> Find(InstalledProgram program) => LeftoverFinder.Find([program], [], [], _folders);
+
+    private string Leave(string relative, int bytes)
+    {
+        string path = Directory.CreateDirectory(Path.Combine(_folder, relative)).FullName;
+        File.WriteAllBytes(Path.Combine(path, "datos.bin"), new byte[bytes]);
+        return path;
+    }
+}

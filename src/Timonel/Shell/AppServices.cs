@@ -45,8 +45,13 @@ internal sealed class AppServices
             services, new ServiceElevator(() => MainWindowHandle),
             new JsonFile<List<ServiceChange>>(Path.Combine(DataFolder, "services.json")), TimeProvider.System);
         Services = new ServicesViewModel(services, manager, Monitor, culture);
-        Updates = new UpdateHistory(new JsonFile<List<UpdateRecord>>(Path.Combine(DataFolder, "updates.json")));
-        Programs = new ProgramsViewModel(new WingetClient(WingetPath), Updates, _settings, () => _ = SaveAsync(), TimeProvider.System, culture);
+
+        UpdateHistory = new UpdateHistory(new JsonFile<List<UpdateRecord>>(Path.Combine(DataFolder, "updates.json")));
+        var winget = new WingetClient(WingetPath);
+        Updates = new UpdatesViewModel(winget, ProgramWorker, UpdateHistory, _settings, () => _ = SaveAsync(), TimeProvider.System, culture);
+        Installed = new InstalledViewModel(winget, ProgramWorker, FindLeftovers, _settings, culture);
+        Catalogue = new CatalogueViewModel(winget, ProgramWorker, Installed, _settings);
+
         Watch = new DevelopmentWatch(this, _settings, killer, queue);
         Settings = new SettingsViewModel(_settings, programs, () =>
         {
@@ -73,6 +78,19 @@ internal sealed class AppServices
 #endif
         WingetClient.DefaultPath;
 
+    /// <summary>Dónde se buscan restos. Con un winget de mentira, en carpetas de mentira.</summary>
+    private static ProgramFolders LeftoverFolders
+    {
+        get
+        {
+#if DEBUG
+            if (Environment.GetEnvironmentVariable("TIMONEL_WINGET") is { Length: > 0 })
+                return new ProgramFolders(Path.Combine(DataFolder, "restos"), "", "", "", "", "");
+#endif
+            return ProgramFolders.OfThisComputer;
+        }
+    }
+
     public Heartbeat Heartbeat { get; }
 
     public ProcessMonitor Monitor { get; }
@@ -91,9 +109,16 @@ internal sealed class AppServices
 
     public ServicesViewModel Services { get; }
 
-    public ProgramsViewModel Programs { get; }
+    /// <summary>Quien actualiza, instala y desinstala, de uno en uno.</summary>
+    public ProgramWorker ProgramWorker { get; } = new();
 
-    public UpdateHistory Updates { get; }
+    public UpdatesViewModel Updates { get; }
+
+    public CatalogueViewModel Catalogue { get; }
+
+    public InstalledViewModel Installed { get; }
+
+    public UpdateHistory UpdateHistory { get; }
 
     public SettingsViewModel Settings { get; }
 
@@ -108,6 +133,9 @@ internal sealed class AppServices
         _settings.ProtectedPrograms = [.. Guard.ProtectedNames];
         return SaveAsync();
     }
+
+    private static IReadOnlyList<Leftover> FindLeftovers(IReadOnlyList<InstalledProgram> removed, IReadOnlyList<InstalledProgram> remaining) =>
+        LeftoverFinder.Find(removed, remaining, new ProcessReader().Read().Processes.Select(p => p.Path).OfType<string>(), LeftoverFolders);
 
     private Task<bool> SaveAsync()
     {

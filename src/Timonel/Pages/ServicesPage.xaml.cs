@@ -4,13 +4,12 @@ using Microsoft.UI.Xaml.Controls;
 using Timonel.Core.Services;
 using Timonel.Core.ViewModels;
 using Timonel.Dialogs;
+using Timonel.Shell;
 
 namespace Timonel.Pages;
 
 public sealed partial class ServicesPage : Page
 {
-    private bool _dialogOpen;
-
     public ServicesPage()
     {
         InitializeComponent();
@@ -91,19 +90,10 @@ public sealed partial class ServicesPage : Page
         }
 
         string port = row.PortText.Length > 0 ? $" Escucha en el puerto {row.PortText}." : "";
-        var dialog = new ContentDialog
-        {
-            Title = $"¿{action} {row.DisplayName}?",
-            Content = new TextBlock
-            {
-                Text = $"Lo que esté conectado a él perderá la conexión.{port} Después, Windows te pedirá permiso.",
-                TextWrapping = TextWrapping.Wrap,
-            },
-            PrimaryButtonText = action,
-            CloseButtonText = "Cancelar",
-            DefaultButton = ContentDialogButton.Primary,
-        };
-        if (await ShowAsync(dialog) == ContentDialogResult.Primary) await ControlAsync(row, verb);
+        bool accepted = await DialogGate.AskAsync(
+            XamlRoot, $"¿{action} {row.DisplayName}?",
+            $"Lo que esté conectado a él perderá la conexión.{port} Después, Windows te pedirá permiso.", action);
+        if (accepted) await ControlAsync(row, verb);
     }
 
     private async Task ControlAsync(ServiceRow row, ServiceVerb verb)
@@ -138,7 +128,7 @@ public sealed partial class ServicesPage : Page
     private async void OnChangesClick(object sender, RoutedEventArgs e)
     {
         var dialog = new ServiceChangesDialog(ViewModel.Changes);
-        await ShowAsync(dialog);
+        await DialogGate.ShowAsync(dialog, XamlRoot);
         if (dialog.Chosen is { } change) await SetStartModeAsync(change.Name, change.DisplayName, change.Original);
     }
 
@@ -156,22 +146,5 @@ public sealed partial class ServicesPage : Page
         Result.Message = message;
         Result.Severity = severity;
         Result.IsOpen = true;
-    }
-
-    private async Task<ContentDialogResult> ShowAsync(ContentDialog dialog)
-    {
-        // WinUI lanza si se abre un segundo diálogo.
-        if (_dialogOpen) return ContentDialogResult.None;
-
-        _dialogOpen = true;
-        try
-        {
-            dialog.XamlRoot = XamlRoot;
-            return await dialog.ShowAsync();
-        }
-        finally
-        {
-            _dialogOpen = false;
-        }
     }
 }

@@ -1,0 +1,181 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Timonel.Core.Programs;
+using Timonel.Core.Storage;
+
+namespace Timonel.Core.ViewModels;
+
+/// <summary>Un programa con una versión nueva.</summary>
+public sealed class UpdateRow(ProgramUpdate update) : ProgramRow
+{
+    public ProgramUpdate Update { get; } = update;
+
+    public override string Name => Update.Name;
+
+    /// <summary>La versión instalada, o por qué no se sabe.</summary>
+    public string InstalledText { get; } =
+        ProgramVersion.IsKnown(update.Installed) ? update.Installed
+        : update.Installed.TrimStart().StartsWith('<') ? $"anterior a {update.Installed.TrimStart(' ', '<')}"
+        : "desconocida";
+
+    public string VersionText => $"{InstalledText} → {Update.Available}";
+
+    public string JumpText { get; } = ProgramVersion.Jump(update.Installed, update.Available) switch
+    {
+        VersionJump.Major => "Mayor",
+        VersionJump.Minor => "Menor",
+        VersionJump.Patch => "Parche",
+        _ => "",
+    };
+
+    /// <summary>La fila leída de corrido: es lo que dice el lector de pantalla.</summary>
+    public override string ToString()
+    {
+        string jump = JumpText.Length > 0 ? $", cambio {JumpText.ToLowerInvariant()}" : "";
+        return $"{Name}, versión {InstalledText}, disponible {Update.Available}{jump}{SpokenStatus}";
+    }
+}
+
+/// <summary>Estado de la pestaña Actualizaciones.</summary>
+public sealed partial class UpdatesViewModel(
+    IWinget winget, ProgramWorker worker, UpdateHistory history, AppSettings settings, Action save, TimeProvider time, CultureInfo culture)
+    : ObservableObject
+{
+    private IReadOnlyList<ProgramUpdate> _all = [];
+
+    /// <summary>Los programas con versión nueva, por nombre y sin los ocultos.</summary>
+    public ObservableCollection<UpdateRow> Rows { get; } = [];
+
+    /// <summary>Si está preguntando a winget.</summary>
+    [ObservableProperty]
+    public partial bool IsChecking { get; private set; }
+
+    /// <summary>Cuándo se consultó.</summary>
+    [ObservableProperty]
+    public partial string Summary { get; private set; } = "";
+
+    /// <summary>Por qué falló winget; vacío si no falló.</summary>
+    [ObservableProperty]
+    public partial string Error { get; private set; } = "";
+
+    /// <summary>Qué decir cuando no hay filas; vacío si las hay.</summary>
+    [ObservableProperty]
+    public partial string EmptyText { get; private set; } = "";
+
+    /// <summary>Si ya se consultó alguna vez desde que se abrió la app.</summary>
+    public bool HasChecked { get; private set; }
+
+    /// <summary>Lo que el usuario no quiere ver, por orden alfabético: el identificador y, si es solo una versión, cuál.</summary>
+    public IReadOnlyList<(string Id, string? Version)> Hidden =>
+    [
+        .. settings.ExcludedUpdates.Select(id => (Id: id, Version: (string?)null))
+            .Concat(settings.SkippedUpdates.Select(s => (Id: s.Key, Version: (string?)s.Value)))
+            .OrderBy(h => h.Id, StringComparer.OrdinalIgnoreCase),
+    ];
+
+    /// <summary>Pregunta a winget qué tiene versión nueva.</summary>
+    public async Task CheckAsync()
+    {
+        if (IsChecking || worker.IsRunning) return;
+
+        IsChecking = true;
+        Error = "";
+        EmptyText = "";
+        Summary = "Consultando a winget…";
+        try
+        {
+            _all = await winget.GetUpdatesAsync(CancellationToken.None);
+            HasChecked = true;
+            ForgetOldSkips();
+            Rows.Clear();
+            Show();
+            Summary = $"Consultado a las {time.GetLocalNow().ToString("t", culture)}";
+        }
+        catch (WingetException ex)
+        {
+            Error = ex.Message;
+            Summary = "";
+        }
+        finally
+        {
+            IsChecking = false;
+        }
+    }
+
+    /// <summary>Los que entran en «Actualizar todo».</summary>
+    public IReadOnlyList<UpdateRow> ForAll() => [.. Rows.Where(r => r.IsAvailable && r.Update.IsForAll)];
+
+    /// <summary>Actualiza unos programas y devuelve qué contar al terminar.</summary>
+    public async Task<string> UpdateAsync(IReadOnlyList<UpdateRow> rows)
+    {
+        Error = "";
+        try
+        {
+            return await worker.RunAsync(
+                rows, WorkWords.Update,
+                (row, progress, cancellation) => winget.UpdateAsync(row.Update, settings.SilentUpdates, progress, cancellation),
+                (row, problem) => history.Add(new UpdateRecord(time.GetLocalNow(), row.Name, row.InstalledText, row.Update.Available, problem)));
+        }
+        catch (WingetException ex)
+        {
+            Error = ex.Message;
+            return "";
+        }
+    }
+
+    /// <summary>Quita un programa de la lista.</summary>
+    /// <param name="row">El programa.</param>
+    /// <param name="onlyThisVersion">Si vuelve a salir cuando haya otra versión, o no sale nunca más.</param>
+    public void Hide(UpdateRow row, bool onlyThisVersion)
+    {
+        Unhide(row.Update.Id, refresh: false);
+        if (onlyThisVersion) settings.SkippedUpdates[row.Update.Id] = row.Update.Available;
+        else settings.ExcludedUpdates.Add(row.Update.Id);
+        Rows.Remove(row);
+        ShowEmptyText();
+        save();
+    }
+
+    /// <summary>Vuelve a enseñar un programa oculto.</summary>
+    public void Unhide(string id) => Unhide(id, refresh: true);
+
+    private void Unhide(string id, bool refresh)
+    {
+        settings.ExcludedUpdates.RemoveAll(e => e.Equals(id, StringComparison.OrdinalIgnoreCase));
+        settings.SkippedUpdates.Remove(id);
+        if (!refresh) return;
+
+        Show();
+        save();
+    }
+
+    /// <summary>Una versión omitida caduca sola en cuanto sale otra.</summary>
+    private void ForgetOldSkips()
+    {
+        var stale = settings.SkippedUpdates.Where(s => !_all.Any(u => u.Id == s.Key && u.Available == s.Value)).Select(s => s.Key).ToList();
+        foreach (string id in stale) settings.SkippedUpdates.Remove(id);
+        if (stale.Count > 0) save();
+    }
+
+    /// <summary>Añade las filas que falten, sin tocar las que ya están: pueden estar elegidas o a medias.</summary>
+    private void Show()
+    {
+        IEnumerable<ProgramUpdate> visible = _all
+            .Where(u => !settings.ExcludedUpdates.Contains(u.Id, StringComparer.OrdinalIgnoreCase)
+                && !(settings.SkippedUpdates.TryGetValue(u.Id, out string? skipped) && skipped == u.Available))
+            .OrderBy(u => u.Name, StringComparer.Create(culture, ignoreCase: true));
+        int index = 0;
+        foreach (ProgramUpdate update in visible)
+        {
+            if (index >= Rows.Count || Rows[index].Update != update) Rows.Insert(index, new UpdateRow(update));
+            index++;
+        }
+
+        ShowEmptyText();
+    }
+
+    private void ShowEmptyText() => EmptyText = Rows.Count > 0 || !HasChecked ? ""
+        : _all.Count > 0 ? "Las únicas actualizaciones que hay están ocultas."
+        : "Todo está al día.";
+}

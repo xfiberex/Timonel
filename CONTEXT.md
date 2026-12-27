@@ -38,6 +38,11 @@ cambia la carpeta; la usan los UI tests.
   posición de las columnas, los fallos salen del código y la fase, de la forma de las líneas.
 - **Un instalador en marcha no se corta.** Cancelar detiene una descarga; si ya instala, termina ese programa y no empieza
   el siguiente.
+- **Un trabajo de winget a la vez en toda la app**, con `ProgramWorker`. Windows no admite dos instalaciones simultáneas.
+- **El nombre de un programa no es de fiar.** Lo escribe su instalador, y `LeftoverFinder` saca de él carpetas que se pueden
+  borrar: no sale de sus carpetas base, no sigue enlaces, no ofrece carpetas compartidas ni lo que use otro programa, y
+  todo va a la papelera.
+- **Un solo diálogo a la vez**, con `DialogGate`. WinUI lanza si se abre un segundo.
 - **Los UI tests nunca hablan con el winget de verdad.** `TIMONEL_WINGET` les da uno de mentira, y solo existe en Debug.
 - **Un cambio de servicio se comprueba leyéndolo después.** Windows contesta al aceptar la orden, no al cumplirla.
 - **Minimizada no trabaja.** Ninguna página lee nada mientras la ventana no se ve. La excepción es `DevelopmentWatch`, y
@@ -71,3 +76,5 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | winget por su línea de comandos y no por su API COM | Es lo que ya usa WingetUSoft y está probado; la API no aporta aquí nada que falte |
 | 2026-12-27 | «Actualizar todo» deja fuera las versiones desconocidas | winget las sigue ofreciendo después de instalarlas: se reinstalarían cada vez. Se pueden elegir a mano |
 | 2026-12-27 | `--exact` y `--source` al actualizar | Sin ellos, el identificador es una búsqueda y podría dar con otro programa |
+| 2026-12-27 | Los restos van a la papelera | WingetUSoft los borra sin vuelta atrás. Las carpetas salen de una coincidencia de nombres, que puede fallar |
+| 2026-12-27 | Los componentes de Windows no salen en Instalados | Quitar VCLibs o el Windows App Runtime rompe programas que no tienen nada que ver con ese nombre |

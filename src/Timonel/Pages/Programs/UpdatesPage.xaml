@@ -1,33 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Page
-    x:Class="Timonel.Pages.ProgramsPage"
+    x:Class="Timonel.Pages.Programs.UpdatesPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:Timonel.Pages"
+    xmlns:controls="using:Timonel.Controls"
+    xmlns:local="using:Timonel.Pages.Programs"
     xmlns:vm="using:Timonel.Core.ViewModels">
 
-    <Grid Padding="36,24,36,16" RowSpacing="12">
+    <Grid RowSpacing="12">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Spacing="4">
-            <TextBlock
-                AutomationProperties.AutomationId="PageTitle"
-                AutomationProperties.HeadingLevel="Level1"
-                Style="{ThemeResource TitleTextBlockStyle}"
-                Text="Programas" />
-            <TextBlock
-                AutomationProperties.AutomationId="Summary"
-                AutomationProperties.LiveSetting="Polite"
-                Style="{StaticResource DetailStyle}"
-                Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
-                TextTrimming="CharacterEllipsis" />
-        </StackPanel>
-
-        <StackPanel Grid.Row="1" Spacing="12">
+        <StackPanel Spacing="12">
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button
                     x:Name="CheckButton"
@@ -47,12 +33,6 @@
                     Content="Actualizar todo"
                     IsEnabled="False" />
                 <Button
-                    x:Name="CancelButton"
-                    AutomationProperties.AutomationId="CancelUpdate"
-                    Click="OnCancelClick"
-                    Content="Cancelar"
-                    Visibility="Collapsed" />
-                <Button
                     AutomationProperties.AutomationId="More"
                     AutomationProperties.Name="Más opciones"
                     ToolTipService.ToolTip="Más opciones">
@@ -65,21 +45,23 @@
                     </Button.Flyout>
                 </Button>
             </StackPanel>
+            <TextBlock
+                AutomationProperties.AutomationId="Summary"
+                AutomationProperties.LiveSetting="Polite"
+                Style="{StaticResource DetailStyle}"
+                Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
+                TextTrimming="CharacterEllipsis"
+                Visibility="{x:Bind local:UpdatesPage.HasText(ViewModel.Summary), Mode=OneWay}" />
             <InfoBar
                 Title="winget no pudo contestar"
                 IsClosable="False"
                 IsOpen="True"
                 Message="{x:Bind ViewModel.Error, Mode=OneWay}"
                 Severity="Error"
-                Visibility="{x:Bind local:ProgramsPage.HasText(ViewModel.Error), Mode=OneWay}" />
-            <InfoBar
-                x:Name="Result"
-                Title="Actualizaciones"
-                AutomationProperties.AutomationId="UpdateResult"
-                Visibility="{x:Bind Result.IsOpen, Mode=OneWay}" />
+                Visibility="{x:Bind local:UpdatesPage.HasText(ViewModel.Error), Mode=OneWay}" />
         </StackPanel>
 
-        <Border Grid.Row="2" Padding="0" Style="{StaticResource CardStyle}">
+        <Border Grid.Row="1" Padding="0" Style="{StaticResource CardStyle}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -109,7 +91,7 @@
                         </Style>
                     </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ProgramRow">
+                        <DataTemplate x:DataType="vm:UpdateRow">
                             <Grid MinHeight="56" Padding="0,8" ColumnSpacing="16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="3*" />
@@ -119,29 +101,14 @@
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{x:Bind Update.Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Update.Name}" />
                                     <TextBlock Style="{StaticResource DetailStyle}" Text="{x:Bind Update.Id}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock
-                                        Margin="0,4,0,0"
-                                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind StatusText, Mode=OneWay}"
-                                        TextWrapping="Wrap"
-                                        Visibility="{x:Bind local:ProgramsPage.HasFailed(Status), Mode=OneWay}" />
+                                    <controls:ProgramProgress Row="{x:Bind}" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                                    <TextBlock
-                                        Text="{x:Bind VersionText}"
-                                        TextTrimming="CharacterEllipsis"
-                                        ToolTipService.ToolTip="{x:Bind VersionText}" />
-                                    <TextBlock
-                                        Style="{StaticResource DetailStyle}"
-                                        Text="{x:Bind StatusText, Mode=OneWay}"
-                                        Visibility="{x:Bind local:ProgramsPage.IsInProgress(Status), Mode=OneWay}" />
-                                    <ProgressBar
-                                        AutomationProperties.Name="{x:Bind Update.Name}"
-                                        IsIndeterminate="{x:Bind IsIndeterminate, Mode=OneWay}"
-                                        Visibility="{x:Bind local:ProgramsPage.IsWorking(Status), Mode=OneWay}"
-                                        Value="{x:Bind Percent, Mode=OneWay}" />
-                                </StackPanel>
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind VersionText}"
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTipService.ToolTip="{x:Bind VersionText}" />
                                 <TextBlock
                                     Grid.Column="2"
                                     VerticalAlignment="Center"

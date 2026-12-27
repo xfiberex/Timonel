@@ -27,16 +27,50 @@ public sealed class WingetClient(string path) : IWinget
     }
 
     /// <inheritdoc />
-    public async Task<WingetResult> UpdateAsync(
-        ProgramUpdate program, bool silent, IProgress<UpdateProgress> progress, CancellationToken cancellation)
+    public Task<WingetResult> UpdateAsync(ProgramUpdate program, bool silent, IProgress<UpdateProgress> progress, CancellationToken cancellation) =>
+        DownloadAndRunAsync(["upgrade", "--include-unknown"], program.Id, program.Source, silent, progress, cancellation);
+
+    /// <inheritdoc />
+    public Task<WingetResult> InstallAsync(CatalogueProgram program, bool silent, IProgress<UpdateProgress> progress, CancellationToken cancellation) =>
+        DownloadAndRunAsync(["install"], program.Id, program.Source, silent, progress, cancellation);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<CatalogueProgram>> SearchAsync(string text, CancellationToken cancellation)
     {
-        // --exact: sin él, el Id es una búsqueda y podría actualizar otro programa que lo contenga.
+        WingetResult result = await RunAsync(
+            ["search", "--query", text, "--accept-source-agreements", "--disable-interactivity"], _ => { }, () => true, cancellation);
+        if (result.ExitCode is 0 or NoneFound) return WingetOutput.ParseSearch(result.Output);
+        throw new WingetException(WingetOutput.ExplainFailure(result));
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<InstalledProgram>> GetInstalledAsync(CancellationToken cancellation)
+    {
+        WingetResult result = await RunAsync(["list", "--accept-source-agreements", "--disable-interactivity"], _ => { }, () => true, cancellation);
+        if (result.ExitCode is 0 or NoneFound) return WingetOutput.ParseInstalled(result.Output);
+        throw new WingetException(WingetOutput.ExplainFailure(result));
+    }
+
+    /// <inheritdoc />
+    public Task<WingetResult> UninstallAsync(InstalledProgram program, string? version, bool silent)
+    {
         var arguments = new List<string>
         {
-            "upgrade", "--id", program.Id, "--exact", "--include-unknown", "--accept-source-agreements", "--accept-package-agreements",
-            silent ? "--silent" : "--interactive",
+            "uninstall", "--id", program.Id, "--exact", "--accept-source-agreements", silent ? "--silent" : "--interactive",
         };
-        if (program.Source.Length > 0) arguments.AddRange(["--source", program.Source]);
+        if (version is not null) arguments.AddRange(["--version", version]);
+        return RunAsync(arguments, _ => { }, () => false, CancellationToken.None);
+    }
+
+    private async Task<WingetResult> DownloadAndRunAsync(
+        IReadOnlyList<string> command, string id, string source, bool silent, IProgress<UpdateProgress> progress, CancellationToken cancellation)
+    {
+        // --exact: sin él, el Id es una búsqueda y podría dar con otro programa que lo contenga.
+        var arguments = new List<string>(command)
+        {
+            "--id", id, "--exact", "--accept-source-agreements", "--accept-package-agreements", silent ? "--silent" : "--interactive",
+        };
+        if (source.Length > 0) arguments.AddRange(["--source", source]);
 
         var tracker = new PhaseTracker();
         var last = new UpdateProgress(UpdatePhase.Preparing, null);

@@ -13,9 +13,9 @@ public sealed record HiddenUpdateLine(string Id, string Detail)
 /// <summary>Lo que el usuario no quiere ver en Programas.</summary>
 public sealed partial class HiddenUpdatesDialog : ContentDialog
 {
-    private readonly ProgramsViewModel _viewModel;
+    private readonly UpdatesViewModel _viewModel;
 
-    public HiddenUpdatesDialog(ProgramsViewModel viewModel)
+    public HiddenUpdatesDialog(UpdatesViewModel viewModel)
     {
         _viewModel = viewModel;
         InitializeComponent();

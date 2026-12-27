@@ -1,0 +1,48 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Animation;
+using Timonel.Core.ViewModels;
+
+namespace Timonel.Pages.Programs;
+
+/// <summary>Las tres pestañas de Programas y lo que comparten: el trabajo en marcha y su resultado.</summary>
+public sealed partial class ProgramsPage : Page
+{
+    /// <summary>La última pestaña abierta, para volver a ella.</summary>
+    private static int _lastTab;
+
+    public ProgramsPage()
+    {
+        InitializeComponent();
+        Tabs.SelectedItem = Tabs.Items[_lastTab];
+    }
+
+    public ProgramWorker Worker { get; } = App.Services.ProgramWorker;
+
+    public static bool Not(bool value) => !value;
+
+    /// <summary>Cuenta cómo acabó un trabajo.</summary>
+    /// <param name="summary">El texto; vacío si no hay nada que contar.</param>
+    /// <param name="isFine">Si salió todo bien.</param>
+    internal void ShowResult(string summary, bool isFine)
+    {
+        Result.IsOpen = false;
+        if (summary.Length == 0) return;
+
+        Result.Message = summary;
+        Result.Severity = isFine ? InfoBarSeverity.Success : InfoBarSeverity.Warning;
+        Result.IsOpen = true;
+    }
+
+    private void OnTabChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        _lastTab = sender.Items.IndexOf(sender.SelectedItem);
+        Type page = sender.SelectedItem == CatalogueTab ? typeof(CataloguePage)
+            : sender.SelectedItem == InstalledTab ? typeof(InstalledPage)
+            : typeof(UpdatesPage);
+        TabFrame.Navigate(page, this, new SuppressNavigationTransitionInfo());
+        TabFrame.BackStack.Clear();
+    }
+
+    private void OnCancelClick(object sender, RoutedEventArgs e) => Worker.Cancel();
+}

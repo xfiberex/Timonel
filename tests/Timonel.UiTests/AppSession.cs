@@ -32,6 +32,8 @@ public sealed class AppSession : IDisposable
 
     public Window Window { get; }
 
+    public string DataFolder => _data;
+
     public string HistoryPath => Path.Combine(_data, "history.json");
 
     public string SettingsPath => Path.Combine(_data, "settings.json");

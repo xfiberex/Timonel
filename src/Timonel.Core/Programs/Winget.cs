@@ -61,6 +61,26 @@ public interface IWinget
     /// <exception cref="OperationCanceledException">Se cortó a tiempo y el programa sigue como estaba.</exception>
     /// <exception cref="WingetException">winget no está.</exception>
     Task<WingetResult> UpdateAsync(ProgramUpdate program, bool silent, IProgress<UpdateProgress> progress, CancellationToken cancellation);
+
+    /// <summary>Busca en el catálogo. Sin coincidencias, la lista sale vacía.</summary>
+    /// <exception cref="WingetException">winget no está o falló.</exception>
+    Task<IReadOnlyList<CatalogueProgram>> SearchAsync(string text, CancellationToken cancellation);
+
+    /// <summary>Instala uno, con las mismas reglas para cancelar que <see cref="UpdateAsync"/>.</summary>
+    /// <exception cref="OperationCanceledException">Se cortó a tiempo.</exception>
+    /// <exception cref="WingetException">winget no está.</exception>
+    Task<WingetResult> InstallAsync(CatalogueProgram program, bool silent, IProgress<UpdateProgress> progress, CancellationToken cancellation);
+
+    /// <summary>Todo lo instalado, también lo que no se instaló con winget.</summary>
+    /// <exception cref="WingetException">winget no está o falló.</exception>
+    Task<IReadOnlyList<InstalledProgram>> GetInstalledAsync(CancellationToken cancellation);
+
+    /// <summary>Desinstala uno. Una vez empezado no se corta.</summary>
+    /// <param name="program">El programa.</param>
+    /// <param name="version">La versión, si hay varias con el mismo identificador.</param>
+    /// <param name="silent">Si el desinstalador no enseña sus ventanas.</param>
+    /// <exception cref="WingetException">winget no está.</exception>
+    Task<WingetResult> UninstallAsync(InstalledProgram program, string? version, bool silent);
 }
 
 /// <summary>Un fallo de winget, con un mensaje para el usuario.</summary>
@@ -83,6 +103,30 @@ public static partial class WingetOutput
         return updates;
     }
 
+    /// <summary>
+    /// Lee la tabla de <c>winget search</c>. Entre la versión y el origen aparece a veces una columna con el motivo de la
+    /// coincidencia, así que el origen es siempre la última.
+    /// </summary>
+    public static IReadOnlyList<CatalogueProgram> ParseSearch(string output) =>
+    [
+        .. WingetTable.Parse(output)
+            .Where(r => r.Cells.Length >= 4 && r.Cells[0].Length > 0 && r.Cells[1].Length > 0 && !r.Cells[1].Contains(' ') && r.Cells[^1].Length > 0)
+            .Select(r => new CatalogueProgram(r.Cells[0], r.Cells[1], r.Cells[2], r.Cells[^1]))
+            .DistinctBy(p => (p.Id, p.Source)),
+    ];
+
+    /// <summary>
+    /// Lee la tabla de <c>winget list</c>. Aquí el identificador sí puede llevar espacios, y la columna de la versión
+    /// disponible está vacía casi siempre.
+    /// </summary>
+    public static IReadOnlyList<InstalledProgram> ParseInstalled(string output) =>
+    [
+        .. WingetTable.Parse(output)
+            .Where(r => r.Cells.Length >= 3 && r.Cells.Take(3).All(c => c.Length > 0))
+            .Select(r => new InstalledProgram(r.Cells[0], r.Cells[1], r.Cells[2], r.Cells.Length > 4 ? r.Cells[4] : ""))
+            .Distinct(),
+    ];
+
     /// <summary>El porcentaje de una línea de progreso (<c>45,3 MB / 200 MB</c>), o <c>null</c> si no lo es.</summary>
     public static double? ParsePercent(string line)
     {
@@ -102,7 +146,8 @@ public static partial class WingetOutput
             0x8A15002B or 0x8A15004F => "winget no encuentra una versión más nueva que sirva para este equipo.",
             0x8A150010 or 0x8A150113 => "No hay un instalador compatible con este equipo.",
             0x8A150011 => "El instalador no coincide con el que publicó el fabricante, así que no se ha ejecutado.",
-            0x8A150014 => "Ya no está en el catálogo de winget.",
+            0x8A150014 => "winget ya no lo encuentra.",
+            0x8A150016 => "Hay varias instalaciones con el mismo identificador y winget no sabe cuál es.",
             0x8A150019 => "Este instalador necesita que winget se ejecute como administrador.",
             0x8A15003A or 0x8A15010F => "Lo impide una directiva de tu organización.",
             0x8A150101 or 0x8A150103 or 0x8A150111 => "Está abierto. Ciérralo y vuelve a intentarlo.",
@@ -112,6 +157,8 @@ public static partial class WingetOutput
             0x8A15010A => "Hay que reiniciar Windows antes de instalarlo.",
             0x8A15010B => "Windows se va a reiniciar para terminar.",
             0x8A15010C or 0x800704C7 => "Se canceló en el instalador o en la pregunta de permisos.",
+            0x8A15010D => "Ya hay otra versión instalada.",
+            0x8A15010E => "Ya hay una versión más nueva instalada.",
             0x8A150114 => "Su instalador no sabe actualizar: hay que desinstalarlo y volver a instalarlo.",
             _ => null,
         };

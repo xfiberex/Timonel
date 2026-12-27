@@ -29,12 +29,13 @@ public sealed class ProgramsTests : IDisposable
     private readonly FakeWinget _winget = new();
     private readonly AppSettings _settings = new();
     private readonly UpdateHistory _history;
-    private readonly ProgramsViewModel _viewModel;
+    private readonly ProgramWorker _worker = new();
+    private readonly UpdatesViewModel _viewModel;
 
     public ProgramsTests()
     {
         _history = new UpdateHistory(new JsonFile<List<UpdateRecord>>(Path.Combine(_folder, "updates.json")));
-        _viewModel = new ProgramsViewModel(_winget, _history, _settings, () => { }, TimeProvider.System, CultureInfo.GetCultureInfo("es-ES"));
+        _viewModel = new UpdatesViewModel(_winget, _worker, _history, _settings, () => { }, TimeProvider.System, CultureInfo.GetCultureInfo("es-ES"));
         _winget.Updates = [new("Zeta", "a.zeta", "1.0", "2.0", "winget"), new("Beta", "a.beta", "1.0", "1.1", "winget"), new("Gama", "a.gama", "Unknown", "3.0", "winget")];
     }
 
@@ -133,7 +134,7 @@ public sealed class ProgramsTests : IDisposable
 
         Assert.Equal(["Beta", "Gama", "Zeta"], Names);
         Assert.Equal("Beta, versión 1.0, disponible 1.1, cambio menor", _viewModel.Rows[0].ToString());
-        Assert.Equal(["Beta", "Zeta"], _viewModel.ForAll().Select(r => r.Update.Name));
+        Assert.Equal(["Beta", "Zeta"], _viewModel.ForAll().Select(r => r.Name));
     }
 
     [Fact]
@@ -161,20 +162,20 @@ public sealed class ProgramsTests : IDisposable
         Assert.Contains("abierto", _history.Records[^1].Problem);
 
         // Lo actualizado no se vuelve a pedir; lo que falló, sí.
-        Assert.Equal(["Beta"], _viewModel.ForAll().Select(r => r.Update.Name));
+        Assert.Equal(["Beta"], _viewModel.ForAll().Select(r => r.Name));
     }
 
     [Fact]
     public async Task Cancel_StopsBeforeTheNextProgram()
     {
         await _viewModel.CheckAsync();
-        _winget.During = _viewModel.Cancel;
+        _winget.During = _worker.Cancel;
         string summary = await _viewModel.UpdateAsync([.. _viewModel.Rows]);
 
         Assert.Equal(["a.beta"], _winget.Asked);
         Assert.Equal("Se actualizó 1 programa. Quedan 2 sin actualizar.", summary);
         Assert.Equal(ProgramStatus.None, _viewModel.Rows[1].Status);
-        Assert.False(_viewModel.IsBusy);
+        Assert.False(_worker.IsRunning);
     }
 
     [Fact]
@@ -268,7 +269,7 @@ public sealed class ProgramsTests : IDisposable
         Assert.Contains("Microsoft Store", error.Message);
     }
 
-    private string[] Names => [.. _viewModel.Rows.Select(r => r.Update.Name)];
+    private string[] Names => [.. _viewModel.Rows.Select(r => r.Name)];
 
     private string Script(string body)
     {
@@ -289,29 +290,6 @@ public sealed class ProgramsTests : IDisposable
         {
             Seen.Add(value);
             OnReport?.Invoke(value);
-        }
-    }
-
-    private sealed class FakeWinget : IWinget
-    {
-        public IReadOnlyList<ProgramUpdate> Updates { get; set; } = [];
-
-        public string? Problem { get; set; }
-
-        public Dictionary<string, WingetResult> Results { get; } = [];
-
-        public List<string> Asked { get; } = [];
-
-        public Action? During { get; set; }
-
-        public Task<IReadOnlyList<ProgramUpdate>> GetUpdatesAsync(CancellationToken cancellation) =>
-            Problem is null ? Task.FromResult(Updates) : throw new WingetException(Problem);
-
-        public Task<WingetResult> UpdateAsync(ProgramUpdate program, bool silent, IProgress<UpdateProgress> progress, CancellationToken cancellation)
-        {
-            Asked.Add(program.Id);
-            During?.Invoke();
-            return Task.FromResult(Results.GetValueOrDefault(program.Id, new WingetResult(0, "")));
         }
     }
 }

@@ -211,16 +211,16 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Actualizar en silencio" />
+                        <TextBlock Text="Instalar en silencio" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
-                            Text="Los instaladores no enseñan sus ventanas. Apágalo si quieres elegir opciones en cada uno."
+                            Text="Al instalar, actualizar o desinstalar no salen las ventanas de cada programa. Apágalo si quieres elegir sus opciones."
                             TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch
                         Grid.Column="1"
                         AutomationProperties.AutomationId="SilentUpdates"
-                        AutomationProperties.Name="Actualizar en silencio"
+                        AutomationProperties.Name="Instalar en silencio"
                         IsOn="{x:Bind ViewModel.SilentUpdates, Mode=TwoWay}"
                         Style="{StaticResource SwitchStyle}" />
                 </Grid>

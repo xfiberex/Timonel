@@ -20,7 +20,6 @@ public sealed partial class ProcessesPage : Page
     private bool _rowsChanging;
     private bool _pointerInList;
     private bool _menuOpen;
-    private bool _dialogOpen;
 
     public ProcessesPage()
     {
@@ -85,7 +84,7 @@ public sealed partial class ProcessesPage : Page
     private async void OnBeat()
     {
         // Con una pregunta abierta, la lista de detrás se queda quieta.
-        if (_dialogOpen) return;
+        if (DialogGate.IsOpen) return;
 
         UpdateHold();
         await ViewModel.RefreshAsync();
@@ -323,7 +322,7 @@ public sealed partial class ProcessesPage : Page
             return;
         }
 
-        if (!await AskAsync($"¿Finalizar {_selected[0].PlainName}?", CloseMessages.Confirm(processes), "Finalizar")) return;
+        if (!await DialogGate.AskAsync(XamlRoot, $"¿Finalizar {_selected[0].PlainName}?", CloseMessages.Confirm(processes), "Finalizar")) return;
 
         CloseReport report = await ViewModel.CloseAsync(processes);
         ShowResult(report.Name, CloseMessages.Describe(report), SeverityOf(report.Problem));
@@ -335,23 +334,10 @@ public sealed partial class ProcessesPage : Page
 
         string detail = processes.Count == 1 ? CloseMessages.Confirm(processes) : CloseMessages.ConfirmMany(processes);
         string action = processes.Count == 1 ? "Cerrar 1 proceso" : $"Cerrar {processes.Count} procesos";
-        if (!await AskAsync(question, detail, action)) return;
+        if (!await DialogGate.AskAsync(XamlRoot, question, detail, action)) return;
 
         BatchReport report = await ViewModel.CloseManyAsync(processes);
         ShowResult("Desarrollo", CloseMessages.Describe(report), SeverityOf(report.Problem));
-    }
-
-    private async Task<bool> AskAsync(string question, string detail, string action)
-    {
-        var dialog = new ContentDialog
-        {
-            Title = question,
-            Content = new ScrollViewer { Content = new TextBlock { Text = detail, TextWrapping = TextWrapping.Wrap } },
-            PrimaryButtonText = action,
-            CloseButtonText = "Cancelar",
-            DefaultButton = ContentDialogButton.Primary,
-        };
-        return await ShowAsync(dialog) == ContentDialogResult.Primary;
     }
 
     private static InfoBarSeverity SeverityOf(CloseResult? problem) => problem switch
@@ -377,25 +363,8 @@ public sealed partial class ProcessesPage : Page
     }
 
     private async void OnHistoryClick(object sender, RoutedEventArgs e) =>
-        await ShowAsync(new HistoryDialog("Historial de cierres", "Todavía no has cerrado nada desde Timonel.",
-            () => [.. App.Services.History.Records.Select(HistoryLine.From)], App.Services.History.Clear));
+        await DialogGate.ShowAsync(new HistoryDialog("Historial de cierres", "Todavía no has cerrado nada desde Timonel.",
+            () => [.. App.Services.History.Records.Select(HistoryLine.From)], App.Services.History.Clear), XamlRoot);
 
-    private async void OnProtectedClick(object sender, RoutedEventArgs e) => await ShowAsync(new ProtectedDialog(App.Services));
-
-    /// <summary>WinUI lanza si se abre un segundo diálogo: pasa con una pulsación doble de Supr.</summary>
-    private async Task<ContentDialogResult> ShowAsync(ContentDialog dialog)
-    {
-        if (_dialogOpen) return ContentDialogResult.None;
-
-        _dialogOpen = true;
-        try
-        {
-            dialog.XamlRoot = XamlRoot;
-            return await dialog.ShowAsync();
-        }
-        finally
-        {
-            _dialogOpen = false;
-        }
-    }
+    private async void OnProtectedClick(object sender, RoutedEventArgs e) => await DialogGate.ShowAsync(new ProtectedDialog(App.Services), XamlRoot);
 }

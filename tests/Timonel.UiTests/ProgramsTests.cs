@@ -13,6 +13,21 @@ public sealed class ProgramsTests : IDisposable
     private const string Script = """
         [Console]::OutputEncoding = [Text.Encoding]::UTF8
         Add-Content "$PSScriptRoot\pedido.txt" ($args -join ' ') -Encoding UTF8
+        if ($args[0] -eq 'search') {
+            Write-Host 'Nombre  Id             Versión Coincidencia Origen'
+            Write-Host '--------------------------------------------------'
+            Write-Host 'Bruma   Prueba.Bruma   1.0.0   Tag: bruma   winget'
+            Write-Host 'Dársena Prueba.Darsena 2.0.0                winget'
+            exit 0
+        }
+        if ($args[0] -eq 'list') {
+            Write-Host 'Nombre      Id                                    Versión Disponible Origen'
+            Write-Host '---------------------------------------------------------------------------'
+            Write-Host 'Bruma       Prueba.Bruma                          1.0.0              winget'
+            Write-Host 'Componente  MSIX\Microsoft.VCLibs.140_14.0_x64   14.0'
+            exit 0
+        }
+        if ($args[0] -eq 'uninstall') { exit 0 }
         if ($args -notcontains '--id') {
             Write-Host 'Nombre     Id           Versión Disponible Origen'
             Write-Host '--------------------------------------------------'
@@ -45,6 +60,8 @@ public sealed class ProgramsTests : IDisposable
     }
 
     private AutomationElement[] Rows => _session.Find("ProgramList").FindAllChildren(cf => cf.ByControlType(ControlType.ListItem));
+
+    private void OpenTab(string id) => _session.Find(id).Patterns.SelectionItem.Pattern.Select();
 
     private string[] Asked => [.. File.ReadAllLines(Path.Combine(_folder, "pedido.txt")).Where(l => l.Contains("--id"))];
 
@@ -82,10 +99,54 @@ public sealed class ProgramsTests : IDisposable
         _session.Press("Actualizar 2");
 
         AppSession.Until(() => Rows[0].Name.Contains("Descargando, "), "No empieza.");
-        _session.Find("CancelUpdate").AsButton().Invoke();
+        _session.Find("CancelWork").AsButton().Invoke();
         AppSession.Until(() => _session.HasText("sin actualizar."), "No termina de cancelar.");
         Assert.True(_session.HasText("Quedan 2 sin actualizar."), "Cancelar a mitad de la descarga no la corta.");
         Assert.Single(Asked);
+    }
+
+    [Fact]
+    public void Install_SearchesAsksAndMarksWhatIsAlreadyThere()
+    {
+        OpenTab("TabCatalogue");
+        _session.SearchFor("bruma");
+        _session.Find("Search").Patterns.Invoke.Pattern.Invoke();
+        AppSession.Until(() => Rows.Length == 2 && Rows[0].Name.Contains("ya instalado"), "No busca, o no marca lo que ya está instalado.");
+
+        foreach (AutomationElement row in Rows) row.Patterns.SelectionItem.Pattern.AddToSelection();
+        AppSession.Until(() => _session.Find("InstallSelected").IsEnabled, "No deja instalar.");
+        Assert.Equal("Instalar", _session.Find("InstallSelected").Name);
+        _session.Find("InstallSelected").AsButton().Invoke();
+        AppSession.Until(() => _session.HasText("Prueba.Darsena"), "La pregunta no dice qué se instala.");
+        _session.Press("Instalar 1 programa");
+        AppSession.Until(() => _session.HasText("Se instaló 1 programa."), "No cuenta el resultado.");
+        Assert.StartsWith("install --id Prueba.Darsena --exact", Assert.Single(Asked));
+    }
+
+    [Fact]
+    public void Uninstall_AsksFirst_AndOffersTheLeftoversUnchecked()
+    {
+        string leftover = Directory.CreateDirectory(Path.Combine(_session.DataFolder, "restos", "Bruma")).FullName;
+        OpenTab("TabInstalled");
+        AppSession.Until(() => Rows.Length == 1 && _session.HasText("sin contar 1"), "La lista no se llena, o enseña componentes de Windows.");
+
+        Rows[0].Patterns.SelectionItem.Pattern.AddToSelection();
+        AppSession.Until(() => _session.Find("UninstallSelected").IsEnabled, "No deja desinstalar.");
+        _session.Find("UninstallSelected").AsButton().Invoke();
+        _session.Press("Cancelar");
+        Thread.Sleep(500);
+        Assert.Empty(Asked);
+
+        _session.Find("UninstallSelected").AsButton().Invoke();
+        _session.Press("Desinstalar 1 programa");
+        AppSession.Until(() => _session.HasText("Puede que haya quedado algo"), "No ofrece los restos.");
+        AutomationElement[] folders = _session.Find("LeftoverList").FindAllChildren(cf => cf.ByControlType(ControlType.ListItem));
+        Assert.Contains(leftover, Assert.Single(folders).Name);
+        Assert.False(folders[0].Patterns.SelectionItem.Pattern.IsSelected.Value, "Los restos vienen marcados.");
+
+        _session.Press("Dejarlo todo");
+        AppSession.Until(() => _session.HasText("Se desinstaló 1 programa."), "No cuenta el resultado.");
+        Assert.True(Directory.Exists(leftover));
     }
 
     [Fact]
@@ -97,7 +158,7 @@ public sealed class ProgramsTests : IDisposable
         AppSession.Until(() => Rows[0].Name.Contains("Descargando"), "No empieza.");
 
         _session.Window.Close();
-        _session.Press("Seguir actualizando");
+        _session.Press("Seguir");
         AppSession.Until(() => Rows[0].Name.EndsWith("Actualizado", StringComparison.Ordinal), "La actualización no siguió.");
     }
 }
