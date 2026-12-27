@@ -122,6 +122,7 @@ public sealed class ProgramsTests : IDisposable
     [Theory]
     [InlineData(0x8A150011, "", "no se ha ejecutado")]
     [InlineData(0x8A150101, "", "Está abierto")]
+    [InlineData(0x8A15008E, "Desinstale el paquete", "desde el propio programa")]
     [InlineData(0x8A150006, "Error del instalador, código de salida: 1223", "Se canceló")]
     [InlineData(0x8A150006, "Error del instalador, código de salida: 1603", "1603")]
     [InlineData(0x8A150006, "", "0x8A150006")]
@@ -205,6 +206,25 @@ public sealed class ProgramsTests : IDisposable
         _viewModel.Unhide("a.gama");
         Assert.Equal(["Beta", "Gama"], Names);
         Assert.Empty(_viewModel.Hidden);
+    }
+
+    /// <summary>Como Edge: winget siempre va a fallar, así que se cuenta una vez y «Actualizar todo» no lo vuelve a intentar.</summary>
+    [Fact]
+    public async Task ProgramsWithAnotherInstaller_LeaveUpdateAll_UntilWingetCanWithThem()
+    {
+        await _viewModel.CheckAsync();
+        _winget.Results["a.beta"] = new(unchecked((int)0x8A15008E), "");
+        await _viewModel.UpdateAsync([_viewModel.Rows[0]]);
+        Assert.Equal(["Zeta"], _viewModel.ForAll().Select(r => r.Name));
+
+        await _viewModel.CheckAsync();
+        Assert.Equal(["Zeta"], _viewModel.ForAll().Select(r => r.Name));
+        Assert.Equal(WingetOutput.OtherInstaller, _viewModel.Rows[0].StatusText);
+
+        _winget.Results.Clear();
+        await _viewModel.UpdateAsync([_viewModel.Rows[0]]);
+        Assert.Empty(_settings.OtherInstallerUpdates);
+        Assert.Equal(ProgramStatus.Done, _viewModel.Rows[0].Status);
     }
 
     [Fact]

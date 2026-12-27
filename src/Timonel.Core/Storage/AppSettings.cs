@@ -57,6 +57,9 @@ public sealed class AppSettings
     /// <summary>Versiones que se omiten: el identificador y la versión. Cuando sale otra, el programa vuelve a la lista.</summary>
     public Dictionary<string, string> SkippedUpdates { get; set; } = [];
 
+    /// <summary>Programas que winget no sabe actualizar, porque se instalaron de otra forma. No entran en «Actualizar todo».</summary>
+    public List<string> OtherInstallerUpdates { get; set; } = [];
+
     /// <summary>Si los lotes de winget piden permiso de administrador una sola vez. Apagado, lo pide cada instalador que lo necesite.</summary>
     public bool SinglePermission { get; set; }
 

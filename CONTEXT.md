@@ -89,3 +89,4 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | El permiso único no vale para desinstalar | La orden de desinstalar de un programa de usuario está en una parte del registro que cualquiera puede escribir |
 | 2026-12-27 | El permiso único no se ofrece a cuentas sin administrador | El permiso lo daría otra persona, y los programas acabarían instalados para ella |
 | 2026-12-27 | Listas en el formato de `winget export`, con el nombre añadido | Sirven también con `winget import`, que ignora lo que no conoce. Sin el nombre, los de Microsoft Store serían ilegibles |
+| 2026-12-27 | Lo que se instaló con otro instalador sale de «Actualizar todo» | winget nunca podrá con ello (`0x8A15008E`), y su consejo de desinstalar no sirve con Edge, que no se puede quitar |

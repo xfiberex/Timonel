@@ -116,7 +116,7 @@ public sealed partial class UpdatesViewModel(
     }
 
     /// <summary>Los que entran en «Actualizar todo».</summary>
-    public IReadOnlyList<UpdateRow> ForAll() => [.. Rows.Where(r => r.IsAvailable && r.Update.IsForAll)];
+    public IReadOnlyList<UpdateRow> ForAll() => [.. Rows.Where(r => r.IsAvailable && r.Update.IsForAll && !HasOtherInstaller(r.Update.Id))];
 
     /// <summary>Qué va a preguntar Windows al actualizar unos programas.</summary>
     public string DescribePermission(IReadOnlyList<UpdateRow> rows) => permission.Describe(rows.Select(r => (r.Update.Id, r.Update.Source)));
@@ -131,8 +131,13 @@ public sealed partial class UpdatesViewModel(
                 ProgramVerb.Update, rows.Where(r => r.IsAvailable).Select(r => (r.Update.Id, r.Update.Source)));
             return await worker.RunAsync(
                 rows, WorkWords.Update,
-                (row, progress, cancellation) => batch.RunAsync(
-                    row.Update.Id, () => winget.UpdateAsync(row.Update, settings.SilentUpdates, progress, cancellation), progress, cancellation),
+                async (row, progress, cancellation) =>
+                {
+                    WingetResult result = await batch.RunAsync(
+                        row.Update.Id, () => winget.UpdateAsync(row.Update, settings.SilentUpdates, progress, cancellation), progress, cancellation);
+                    if (result.HasOtherInstaller || result.Succeeded) RememberOtherInstaller(row.Update.Id, result.HasOtherInstaller);
+                    return result;
+                },
                 (row, problem) => history.Add(new UpdateRecord(time.GetLocalNow(), row.Name, row.InstalledText, row.Update.Available, problem)));
         }
         catch (WingetException ex)
@@ -172,6 +177,18 @@ public sealed partial class UpdatesViewModel(
         save();
     }
 
+    private bool HasOtherInstaller(string id) => settings.OtherInstallerUpdates.Contains(id, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Anota si winget puede con un programa. Si a mano acaba pudiendo, vuelve a entrar en «Actualizar todo».</summary>
+    private void RememberOtherInstaller(string id, bool isOther)
+    {
+        if (HasOtherInstaller(id) == isOther) return;
+
+        if (isOther) settings.OtherInstallerUpdates.Add(id);
+        else settings.OtherInstallerUpdates.RemoveAll(e => e.Equals(id, StringComparison.OrdinalIgnoreCase));
+        save();
+    }
+
     /// <summary>Una versión omitida caduca sola en cuanto sale otra.</summary>
     private void ForgetOldSkips()
     {
@@ -190,7 +207,13 @@ public sealed partial class UpdatesViewModel(
         int index = 0;
         foreach (ProgramUpdate update in visible)
         {
-            if (index >= Rows.Count || Rows[index].Update != update) Rows.Insert(index, new UpdateRow(update));
+            if (index >= Rows.Count || Rows[index].Update != update)
+            {
+                var row = new UpdateRow(update);
+                if (HasOtherInstaller(update.Id)) row.Set(ProgramStatus.Failed, WingetOutput.OtherInstaller);
+                Rows.Insert(index, row);
+            }
+
             index++;
         }
 

@@ -74,8 +74,8 @@ public sealed partial class UpdatesPage : Page
         string others = left switch
         {
             0 => "",
-            1 => "\n\nQueda fuera 1 cuya versión instalada no se conoce, o que winget pide elegir a mano.",
-            _ => $"\n\nQuedan fuera {left} cuya versión instalada no se conoce, o que winget pide elegir a mano.",
+            1 => "\n\nQueda fuera 1: no se conoce su versión, winget pide elegirlo a mano o no puede actualizarlo.",
+            _ => $"\n\nQuedan fuera {left}: no se conoce su versión, winget pide elegirlos a mano o no puede actualizarlos.",
         };
         bool accepted = await DialogGate.AskAsync(
             XamlRoot,

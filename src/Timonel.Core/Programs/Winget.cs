@@ -40,7 +40,8 @@ public readonly record struct UpdateProgress(UpdatePhase Phase, double? Percent)
 /// <param name="Output">Todo lo que escribió.</param>
 public sealed record WingetResult(int ExitCode, string Output)
 {
-    private const int RestartToFinish = unchecked((int)0x8A150109), ProhibitsElevation = unchecked((int)0x8A150056);
+    private const int RestartToFinish = unchecked((int)0x8A150109), ProhibitsElevation = unchecked((int)0x8A150056),
+        TechnologyMismatch = unchecked((int)0x8A15008E);
 
     /// <summary>Se actualizó. Que falte reiniciar no es un fallo.</summary>
     public bool Succeeded => ExitCode is 0 or RestartToFinish;
@@ -49,6 +50,11 @@ public sealed record WingetResult(int ExitCode, string Output)
 
     /// <summary>El instalador solo funciona sin permisos de administrador.</summary>
     public bool RefusesAdministrator => ExitCode == ProhibitsElevation;
+
+    /// <summary>
+    /// El programa se instaló con otro tipo de instalador que el que ofrece winget, como Edge: volver a intentarlo no sirve.
+    /// </summary>
+    public bool HasOtherInstaller => ExitCode == TechnologyMismatch;
 }
 
 /// <summary>Habla con winget.</summary>
@@ -92,6 +98,13 @@ public sealed class WingetException(string message) : Exception(message);
 /// <summary>Entiende lo que escribe winget.</summary>
 public static partial class WingetOutput
 {
+    /// <summary>
+    /// Lo que se dice con <see cref="WingetResult.HasOtherInstaller"/>. winget aconseja desinstalar, y eso se lleva por delante
+    /// datos o ni siquiera se puede, como con Edge.
+    /// </summary>
+    public const string OtherInstaller =
+        "Se instaló con otro instalador que el que ofrece winget, así que winget no puede actualizarlo. Hazlo desde el propio programa; en un navegador, abre «Acerca de».";
+
     /// <summary>Lee la tabla de <c>winget upgrade</c>.</summary>
     public static IReadOnlyList<ProgramUpdate> ParseUpdates(string output)
     {
@@ -153,6 +166,7 @@ public static partial class WingetOutput
             0x8A150016 => "Hay varias instalaciones con el mismo identificador y winget no sabe cuál es.",
             0x8A150019 => "Este instalador necesita que winget se ejecute como administrador.",
             0x8A150056 => "Este instalador se niega a ejecutarse como administrador.",
+            0x8A15008E => OtherInstaller,
             0x8A15003A or 0x8A15010F => "Lo impide una directiva de tu organización.",
             0x8A150101 or 0x8A150103 or 0x8A150111 => "Está abierto. Ciérralo y vuelve a intentarlo.",
             0x8A150102 => "Hay otra instalación en marcha. Espera a que termine.",
