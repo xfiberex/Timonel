@@ -3,6 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Timonel.Core.Programs;
 using Timonel.Core.Storage;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.ViewModels;
 
@@ -16,24 +17,27 @@ public sealed class UpdateRow(ProgramUpdate update) : ProgramRow
     /// <summary>La versión instalada, o por qué no se sabe.</summary>
     public string InstalledText { get; } =
         ProgramVersion.IsKnown(update.Installed) ? update.Installed
-        : update.Installed.TrimStart().StartsWith('<') ? $"anterior a {update.Installed.TrimStart(' ', '<')}"
-        : "desconocida";
+        : update.Installed.TrimStart().StartsWith('<') ? T("anterior a", "earlier than") + $" {update.Installed.TrimStart(' ', '<')}"
+        : T("desconocida", "unknown");
 
     public string VersionText => $"{InstalledText} → {Update.Available}";
 
     public string JumpText { get; } = ProgramVersion.Jump(update.Installed, update.Available) switch
     {
-        VersionJump.Major => "Mayor",
-        VersionJump.Minor => "Menor",
-        VersionJump.Patch => "Parche",
+        VersionJump.Major => T("Mayor", "Major"),
+        VersionJump.Minor => T("Menor", "Minor"),
+        VersionJump.Patch => T("Parche", "Patch"),
         _ => "",
     };
 
     /// <summary>La fila leída de corrido: es lo que dice el lector de pantalla.</summary>
     public override string ToString()
     {
-        string jump = JumpText.Length > 0 ? $", cambio {JumpText.ToLowerInvariant()}" : "";
-        return $"{Name}, versión {InstalledText}, disponible {Update.Available}{jump}{SpokenStatus}";
+        string kind = JumpText.ToLowerInvariant();
+        string jump = kind.Length == 0 ? ""
+            : ProgramVersion.Jump(Update.Installed, Update.Available) == VersionJump.Patch ? T(", cambio de parche", ", patch change")
+            : T($", cambio {kind}", $", {kind} change");
+        return $"{Name}, {T("versión", "version")} {InstalledText}, {T("disponible", "available")} {Update.Available}{jump}{SpokenStatus}";
     }
 }
 
@@ -87,7 +91,7 @@ public sealed partial class UpdatesViewModel(
         IsChecking = true;
         Error = "";
         EmptyText = "";
-        Summary = "Consultando a winget…";
+        Summary = T("Consultando a winget…", "Asking winget…");
         try
         {
             _all = await winget.GetUpdatesAsync(CancellationToken.None);
@@ -95,7 +99,7 @@ public sealed partial class UpdatesViewModel(
             ForgetOldSkips();
             Rows.Clear();
             Show();
-            Summary = $"Consultado a las {time.GetLocalNow().ToString("t", culture)}";
+            Summary = T("Última consulta:", "Last checked:") + $" {time.GetLocalNow().ToString("t", culture)}";
 
             IReadOnlyList<ProgramUpdate> news = [.. Rows.Select(r => r.Update).Where(u => settings.KnownUpdates.GetValueOrDefault(u.Id) != u.Available)];
             settings.KnownUpdates = Rows.ToDictionary(r => r.Update.Id, r => r.Update.Available);
@@ -224,8 +228,8 @@ public sealed partial class UpdatesViewModel(
     {
         CountPending();
         EmptyText = Rows.Count > 0 || !HasChecked ? ""
-            : _all.Count > 0 ? "Las únicas actualizaciones que hay están ocultas."
-            : "Todo está al día.";
+            : _all.Count > 0 ? T("Las únicas actualizaciones que hay están ocultas.", "The only updates available are hidden.")
+            : T("Todo está al día.", "Everything is up to date.");
     }
 
     private void CountPending() => PendingCount = Rows.Count(r => r.Status != ProgramStatus.Done);

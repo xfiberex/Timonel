@@ -30,7 +30,7 @@
                     AutomationProperties.AutomationId="PageTitle"
                     AutomationProperties.HeadingLevel="Level1"
                     Style="{ThemeResource TitleTextBlockStyle}"
-                    Text="Rendimiento" />
+                    Text="{controls:T Es='Rendimiento', En='Performance'}" />
                 <TextBlock Style="{StaticResource DetailStyle}" Text="{x:Bind ViewModel.ProcessorName}" />
             </StackPanel>
 
@@ -53,7 +53,7 @@
                     <controls:LineChart
                         Grid.Row="2"
                         AutomationProperties.AutomationId="ChartCpu"
-                        AutomationProperties.Name="Gráfica de CPU, últimos dos minutos"
+                        AutomationProperties.Name="{controls:T Es='Gráfica de CPU, últimos dos minutos', En='CPU chart, last two minutes'}"
                         Values="{x:Bind ViewModel.Cpu, Mode=OneWay}" />
                 </Grid>
             </Border>
@@ -65,7 +65,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <Grid>
-                        <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="Memoria" />
+                        <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{controls:T Es='Memoria', En='Memory'}" />
                         <TextBlock
                             HorizontalAlignment="Right"
                             AutomationProperties.AutomationId="MemoryNow"
@@ -76,7 +76,7 @@
                     <controls:LineChart
                         Grid.Row="2"
                         AutomationProperties.AutomationId="ChartMemory"
-                        AutomationProperties.Name="Gráfica de memoria, últimos dos minutos"
+                        AutomationProperties.Name="{controls:T Es='Gráfica de memoria, últimos dos minutos', En='Memory chart, last two minutes'}"
                         Values="{x:Bind ViewModel.Memory, Mode=OneWay}" />
                 </Grid>
             </Border>
@@ -99,7 +99,7 @@
                     <controls:LineChart
                         Grid.Row="2"
                         AutomationProperties.AutomationId="ChartDisk"
-                        AutomationProperties.Name="Gráfica de actividad del disco, últimos dos minutos"
+                        AutomationProperties.Name="{controls:T Es='Gráfica de actividad del disco, últimos dos minutos', En='Disk activity chart, last two minutes'}"
                         Values="{x:Bind ViewModel.Disk, Mode=OneWay}" />
                 </Grid>
             </Border>
@@ -111,7 +111,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <Grid>
-                        <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="Red" />
+                        <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{controls:T Es='Red', En='Network'}" />
                     </Grid>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="16">
                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -121,7 +121,7 @@
                                 StrokeThickness="2"
                                 X2="16" />
                             <TextBlock Style="{StaticResource DetailStyle}">
-                                <Run Text="Recibe" /> <Run Text="{x:Bind ViewModel.ReceivedText, Mode=OneWay}" />
+                                <Run Text="{controls:T Es='Recibe', En='Receive'}" /> <Run Text="{x:Bind ViewModel.ReceivedText, Mode=OneWay}" />
                             </TextBlock>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -132,18 +132,18 @@
                                 StrokeThickness="1.5"
                                 X2="16" />
                             <TextBlock Style="{StaticResource DetailStyle}">
-                                <Run Text="Envía" /> <Run Text="{x:Bind ViewModel.SentText, Mode=OneWay}" />
+                                <Run Text="{controls:T Es='Envía', En='Send'}" /> <Run Text="{x:Bind ViewModel.SentText, Mode=OneWay}" />
                             </TextBlock>
                         </StackPanel>
                     </StackPanel>
                     <controls:LineChart
                         Grid.Row="2"
                         AutomationProperties.AutomationId="ChartNetwork"
-                        AutomationProperties.Name="Gráfica de red, últimos dos minutos"
+                        AutomationProperties.Name="{controls:T Es='Gráfica de red, últimos dos minutos', En='Network chart, last two minutes'}"
                         IsRate="True"
                         Maximum="{x:Bind ViewModel.NetworkMaximum, Mode=OneWay}"
-                        PrimaryName="Recibe"
-                        SecondaryName="Envía"
+                        PrimaryName="{controls:T Es='Recibe', En='Receive'}"
+                        SecondaryName="{controls:T Es='Envía', En='Send'}"
                         SecondaryValues="{x:Bind ViewModel.Sent, Mode=OneWay}"
                         Values="{x:Bind ViewModel.Received, Mode=OneWay}" />
                 </Grid>

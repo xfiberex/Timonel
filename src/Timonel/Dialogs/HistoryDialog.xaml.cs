@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Timonel.Core.Processes;
 using Timonel.Core.Programs;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Dialogs;
 
@@ -11,13 +12,19 @@ public sealed record HistoryLine(string Title, string Detail)
 {
     public static HistoryLine From(CloseRecord record)
     {
-        string count = record.Count == 1 ? "1 proceso" : $"{record.Count} procesos";
-        string ports = record.Ports.Count > 0 ? $", puerto {string.Join(", ", record.Ports)}" : "";
+        string count = record.Count == 1 ? T("1 proceso", "1 process") : T($"{record.Count} procesos", $"{record.Count} processes");
+        string numbers = string.Join(", ", record.Ports);
+        string ports = record.Ports.Count switch
+        {
+            0 => "",
+            1 => T($", puerto {numbers}", $", port {numbers}"),
+            _ => T($", puertos {numbers}", $", ports {numbers}"),
+        };
         string origin = record.Origin switch
         {
-            CloseOrigin.Batch => ", en lote",
-            CloseOrigin.Hotkey => ", con el atajo",
-            CloseOrigin.AutoKill => ", por el Auto-Kill",
+            CloseOrigin.Batch => T(", en lote", ", in bulk"),
+            CloseOrigin.Hotkey => T(", con el atajo", ", with the shortcut"),
+            CloseOrigin.AutoKill => T(", por el Auto-Kill", ", by Auto-Kill"),
             _ => "",
         };
         return new HistoryLine(
@@ -26,9 +33,9 @@ public sealed record HistoryLine(string Title, string Detail)
 
     public static HistoryLine From(UpdateRecord record)
     {
-        string result = record.Problem is null ? "" : $". Falló: {record.Problem}";
+        string result = record.Problem is null ? "" : $". {T("Falló:", "Failed:")} {record.Problem}";
         return new HistoryLine(
-            record.Name, $"{record.When.ToString("g", CultureInfo.CurrentCulture)}: de {record.From} a {record.To}{result}");
+            record.Name, $"{record.When.ToString("g", CultureInfo.CurrentCulture)}: {T($"de {record.From} a {record.To}", $"from {record.From} to {record.To}")}{result}");
     }
 
     public override string ToString() => $"{Title}, {Detail}";

@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Shell;
 
@@ -31,17 +32,17 @@ internal static class DialogGate
     /// <param name="question">La pregunta.</param>
     /// <param name="detail">Lo que hay que saber para contestar.</param>
     /// <param name="action">El botón que actúa.</param>
-    /// <param name="cancel">El otro.</param>
+    /// <param name="cancel">El otro; sin decirlo, «Cancelar».</param>
     /// <param name="isActionDefault">Si Intro actúa.</param>
     public static async Task<bool> AskAsync(
-        XamlRoot root, string question, string detail, string action, string cancel = "Cancelar", bool isActionDefault = true)
+        XamlRoot root, string question, string detail, string action, string? cancel = null, bool isActionDefault = true)
     {
         var dialog = new ContentDialog
         {
             Title = question,
             Content = new ScrollViewer { Content = new TextBlock { Text = detail, TextWrapping = TextWrapping.Wrap } },
             PrimaryButtonText = action,
-            CloseButtonText = cancel,
+            CloseButtonText = cancel ?? T("Cancelar", "Cancel"),
             DefaultButton = isActionDefault ? ContentDialogButton.Primary : ContentDialogButton.Close,
         };
         return await ShowAsync(dialog, root) == ContentDialogResult.Primary;

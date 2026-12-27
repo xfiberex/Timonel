@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Timonel.Core.Monitoring;
 using Timonel.Core.Text;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.ViewModels;
 
@@ -41,7 +42,7 @@ public sealed partial class PerformanceViewModel : ObservableObject
     public partial string MemoryDetail { get; private set; } = "";
 
     [ObservableProperty]
-    public partial string DiskTitle { get; private set; } = "Disco";
+    public partial string DiskTitle { get; private set; } = T("Disco", "Disk");
 
     [ObservableProperty]
     public partial IReadOnlyList<double?> Disk { get; private set; } = [];
@@ -94,17 +95,17 @@ public sealed partial class PerformanceViewModel : ObservableObject
 
         Cpu = [.. history.Select(s => s.Cpu)];
         CpuText = Percent(last.Cpu);
-        CpuDetail = $"{reading.ProcessCount.ToString("N0", _culture)} procesos, "
-            + $"{reading.ThreadCount.ToString("N0", _culture)} subprocesos";
+        CpuDetail = $"{reading.ProcessCount.ToString("N0", _culture)} {T("procesos", "processes")}, "
+            + $"{reading.ThreadCount.ToString("N0", _culture)} {T("subprocesos", "threads")}";
 
         Memory = [.. history.Select(s => s.Memory)];
         MemoryText = Percent(last.Memory);
         MemoryDetail = HomeViewModel.Describe(reading.Memory, _culture);
 
-        DiskTitle = $"Disco {reading.SystemDriveName}";
+        DiskTitle = T($"Disco {reading.SystemDriveName}", $"Disk {reading.SystemDriveName}");
         Disk = [.. history.Select(s => s.DiskActive)];
         DiskText = Percent(last.DiskActive);
-        DiskDetail = $"Lee {Rate(last.DiskRead)}, escribe {Rate(last.DiskWrite)}";
+        DiskDetail = T($"Lee {Rate(last.DiskRead)}, escribe {Rate(last.DiskWrite)}", $"Reads {Rate(last.DiskRead)}, writes {Rate(last.DiskWrite)}");
 
         Received = [.. history.Select(s => s.Received)];
         Sent = [.. history.Select(s => s.Sent)];

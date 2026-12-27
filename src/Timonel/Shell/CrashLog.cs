@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Shell;
 
@@ -37,7 +38,7 @@ internal static partial class CrashLog
     /// <summary>Aviso con Win32 y no con WinUI: tiene que funcionar aunque la interfaz esté rota.</summary>
     internal static void Notify() => _ = MessageBox(
         0,
-        $"Timonel ha tenido un fallo y se va a cerrar.\n\nEl detalle está en:\n{FilePath}",
+        T("Timonel ha tenido un fallo y se va a cerrar.\n\nEl detalle está en:", "Timonel has crashed and is about to close.\n\nThe details are in:") + $"\n{FilePath}",
         "Timonel",
         IconError | SetForeground);
 

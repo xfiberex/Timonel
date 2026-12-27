@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Media;
 using Timonel.Core.Monitoring;
 using Timonel.Core.Text;
 using Windows.Foundation;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Controls;
 
@@ -149,7 +150,7 @@ public sealed partial class LineChart : UserControl
         if (!visible) return;
 
         int seconds = (count - 1 - index) * SecondsPerSample;
-        string when = seconds == 0 ? "Ahora" : $"Hace {seconds} s";
+        string when = seconds == 0 ? T("Ahora", "Now") : T($"Hace {seconds} s", $"{seconds} s ago");
         TipText.Text = SecondaryValues is { } second && index < second.Count && second[index] is { } other
             ? $"{when}\n{PrimaryName}: {Describe(Values![index]!.Value)}\n{SecondaryName}: {Describe(other)}"
             : $"{when}: {Describe(Values![index]!.Value)}";

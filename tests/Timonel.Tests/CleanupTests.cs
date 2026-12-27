@@ -198,7 +198,7 @@ public sealed class CleanupTests : IDisposable
         Assert.StartsWith("3 archivos en ", viewModel.Summary);
 
         (string message, bool isFine) = await viewModel.RecycleAsync([.. viewModel.Rows]);
-        Assert.Equal("1 archivo está en la papelera. Vacíala para recuperar 300,0 MB. 1 no se pudo mover: está en uso o hace falta ser administrador.", message);
+        Assert.Equal("1 archivo está en la papelera. Vacíala para liberar 300,0 MB. 1 no se pudo mover: está en uso o hace falta ser administrador.", message);
         Assert.False(isFine);
         Assert.Equal(["boda.mp4", "atascado.iso"], _bin.Sent);
         Assert.Equal(["atascado.iso", "disco.vhdx"], viewModel.Rows.Select(r => r.Name));

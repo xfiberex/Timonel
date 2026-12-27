@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Navigation;
 using Microsoft.Windows.Storage.Pickers;
 using Timonel.Core.ViewModels;
 using Timonel.Shell;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Pages.Cleanup;
 
@@ -77,13 +78,15 @@ public sealed partial class LargeFilesPage : Page
     private async void OnRecycleClick(object sender, RoutedEventArgs e)
     {
         IReadOnlyList<LargeFileRow> rows = Selected;
-        string what = rows.Count == 1 ? rows[0].Name : $"{rows.Count} archivos";
+        string what = rows.Count == 1 ? rows[0].Name : T($"{rows.Count} archivos", $"{rows.Count} files");
         bool accepted = await DialogGate.AskAsync(
             XamlRoot,
-            $"¿Enviar {what} a la papelera?",
+            T($"¿Enviar {what} a la papelera?", $"Move {what} to the Recycle Bin?"),
             string.Join("\n", rows.Select(r => $"    {r.Name}, {r.SizeText}"))
-                + "\n\nSe puede recuperar mientras no vacíes la papelera. Si algo no cabe en ella, Windows te avisará antes de borrarlo.",
-            "Enviar a la papelera",
+                + "\n\n" + T(
+                    "Se puede recuperar mientras no vacíes la papelera. Si algo no cabe en ella, Windows te avisará antes de borrarlo.",
+                    "You can get it back until you empty the Recycle Bin. If something doesn’t fit, Windows will warn you before deleting it."),
+            T("Enviar a la papelera", "Move to Recycle Bin"),
             isActionDefault: false);
         if (!accepted) return;
 

@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using Timonel.Core.Programs;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Native;
 
@@ -45,7 +46,7 @@ public sealed partial class ElevatedWinget(Func<IReadOnlyList<string>, Task> lau
             Task connected = pipe.WaitForConnectionAsync(patience.Token);
             await Task.WhenAny(connected, exited);
             if (!connected.IsCompletedSuccessfully)
-                throw new WingetException("Se dio permiso, pero el proceso con permiso de administrador no contesta. Vuelve a intentarlo.");
+                throw new WingetException(T("Se dio permiso, pero el proceso con permiso de administrador no contesta. Vuelve a intentarlo.", "Permission was given, but the administrator process isn’t answering. Try again."));
             return new Batch(pipe, ids);
         }
         catch
@@ -76,7 +77,9 @@ public sealed partial class ElevatedWinget(Func<IReadOnlyList<string>, Task> lau
         }
         catch (Win32Exception ex)
         {
-            throw new WingetException($"Windows no dejó abrir el proceso con permiso de administrador: {ex.Message}");
+            throw new WingetException(T(
+                $"Windows no dejó abrir el proceso con permiso de administrador: {ex.Message}",
+                $"Windows didn’t allow the administrator process to open: {ex.Message}"));
         }
     }
 
@@ -99,14 +102,17 @@ public sealed partial class ElevatedWinget(Func<IReadOnlyList<string>, Task> lau
 
     private sealed class Batch(NamedPipeServerStream pipe, IReadOnlyList<string> ids) : IElevatedBatch
     {
-        private static readonly WingetResult _gone = new(-1, "El proceso con permiso de administrador se cerró antes de terminar.");
+        private static WingetResult Gone => new(-1, T(
+            "El proceso con permiso de administrador se cerró antes de terminar.",
+            "The administrator process closed before it finished."));
+
         private readonly StreamReader _reader = new(pipe, Encoding.UTF8);
 
         public async Task<WingetResult> RunAsync(string id, IProgress<UpdateProgress> progress, CancellationToken cancellation)
         {
             cancellation.ThrowIfCancellationRequested();
             int index = ids.Index().First(p => p.Item.Equals(id, StringComparison.OrdinalIgnoreCase)).Index;
-            if (!Send($"{index}")) return _gone;
+            if (!Send($"{index}")) return Gone;
 
             await using CancellationTokenRegistration registration = cancellation.Register(() => Send(WingetWorker.Stop));
             while (await WingetWorker.ReadAsync(_reader) is { } line)
@@ -117,7 +123,7 @@ public sealed partial class ElevatedWinget(Func<IReadOnlyList<string>, Task> lau
                 if (message.Phase is { } phase) progress.Report(new UpdateProgress(phase, message.Percent));
             }
 
-            return _gone;
+            return Gone;
         }
 
         public ValueTask DisposeAsync()

@@ -3,6 +3,7 @@
     x:Class="Timonel.Pages.Cleanup.LargeFilesPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Timonel.Controls"
     xmlns:local="using:Timonel.Pages.Cleanup"
     xmlns:vm="using:Timonel.Core.ViewModels">
 
@@ -18,23 +19,23 @@
                     x:Name="FindButton"
                     AutomationProperties.AutomationId="FindLarge"
                     Click="OnFindClick"
-                    Content="Buscar en mi carpeta" />
+                    Content="{controls:T Es='Buscar en mi carpeta', En='Search my folder'}" />
                 <Button
                     x:Name="ChooseButton"
                     AutomationProperties.AutomationId="ChooseFolder"
                     Click="OnChooseClick"
-                    Content="Buscar en otra" />
+                    Content="{controls:T Es='Buscar en otra', En='Search another folder'}" />
                 <Button
                     x:Name="OpenButton"
                     AutomationProperties.AutomationId="OpenFolder"
                     Click="OnOpenClick"
-                    Content="Abrir su carpeta"
+                    Content="{controls:T Es='Abrir su carpeta', En='Open its folder'}"
                     IsEnabled="False" />
                 <Button
                     x:Name="RecycleButton"
                     AutomationProperties.AutomationId="Recycle"
                     Click="OnRecycleClick"
-                    Content="Enviar a la papelera"
+                    Content="{controls:T Es='Enviar a la papelera', En='Move to Recycle Bin'}"
                     IsEnabled="False" />
             </StackPanel>
             <Grid ColumnSpacing="12" Visibility="{x:Bind local:TemporaryPage.HasText(ViewModel.Working), Mode=OneWay}">
@@ -52,7 +53,7 @@
                     Grid.Column="1"
                     AutomationProperties.AutomationId="CancelFind"
                     Click="OnCancelClick"
-                    Content="Cancelar" />
+                    Content="{controls:T Es='Cancelar', En='Cancel'}" />
             </Grid>
             <TextBlock
                 AutomationProperties.AutomationId="Summary"
@@ -69,7 +70,7 @@
                     x:Name="List"
                     Padding="0,4,0,8"
                     AutomationProperties.AutomationId="LargeList"
-                    AutomationProperties.Name="Archivos grandes"
+                    AutomationProperties.Name="{controls:T Es='Archivos grandes', En='Large files'}"
                     IsMultiSelectCheckBoxEnabled="True"
                     ItemsPanel="{StaticResource ShortCachePanel}"
                     ItemsSource="{x:Bind ViewModel.Rows}"
@@ -118,7 +119,7 @@
                 </ListView>
                 <ProgressBar
                     VerticalAlignment="Top"
-                    AutomationProperties.Name="Trabajando"
+                    AutomationProperties.Name="{controls:T Es='Trabajando', En='Working'}"
                     IsIndeterminate="True"
                     Visibility="{x:Bind local:TemporaryPage.HasText(ViewModel.Working), Mode=OneWay}" />
                 <TextBlock

@@ -4,6 +4,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Timonel.Core.Cleanup;
 using Timonel.Core.Text;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.ViewModels;
 
@@ -21,10 +22,10 @@ public sealed class LargeFileRow(LargeFile file, CultureInfo culture)
     public string ChangedText { get; } = file.Changed.ToLocalTime().ToString("d", culture);
 
     /// <summary>Por qué no se puede borrar desde aquí; vacío si se puede.</summary>
-    public string Note => File.IsFromProgram ? "De Windows, de un programa o de un proyecto: no se borra desde aquí" : "";
+    public string Note => File.IsFromProgram ? T("De Windows, de un programa o de un proyecto: no se borra desde aquí", "Belongs to Windows, a program, or a project: it can’t be deleted from here") : "";
 
     /// <summary>La fila leída de corrido: es lo que dice el lector de pantalla.</summary>
-    public override string ToString() => $"{Name}, {SizeText}, del {ChangedText}, en {Folder}{(Note.Length > 0 ? $", {Note}" : "")}";
+    public override string ToString() => $"{Name}, {SizeText}, {T("del", "from")} {ChangedText}, {T("en", "in")} {Folder}{(Note.Length > 0 ? $", {Note}" : "")}";
 }
 
 /// <summary>Estado de la pestaña Archivos grandes.</summary>
@@ -46,7 +47,9 @@ public sealed partial class LargeFilesViewModel(LargeFileFinder finder, IRecycle
     public partial string Summary { get; private set; } = "";
 
     [ObservableProperty]
-    public partial string EmptyText { get; private set; } = "Busca los archivos de más de 100 MB en tu carpeta o en la que elijas.";
+    public partial string EmptyText { get; private set; } = T(
+        "Busca los archivos de más de 100 MB en tu carpeta o en la que elijas.",
+        "Find files over 100 MB in your folder or in one you choose.");
 
     /// <summary>La carpeta del usuario.</summary>
     public string UserFolder => finder.UserFolder;
@@ -59,7 +62,7 @@ public sealed partial class LargeFilesViewModel(LargeFileFinder finder, IRecycle
     {
         if (Working.Length > 0) return;
 
-        Working = $"Buscando en {folder}…";
+        Working = T($"Buscando en {folder}…", $"Searching {folder}…");
         Summary = "";
         EmptyText = "";
         Rows.Clear();
@@ -79,12 +82,12 @@ public sealed partial class LargeFilesViewModel(LargeFileFinder finder, IRecycle
         }
         catch (OperationCanceledException)
         {
-            if (Rows.Count == 0) EmptyText = "Búsqueda cancelada.";
-            else Summary = $"Búsqueda cancelada. Lo encontrado hasta entonces: {Total(Rows)}";
+            if (Rows.Count == 0) EmptyText = T("Búsqueda cancelada.", "Search canceled.");
+            else Summary = T($"Búsqueda cancelada. Lo encontrado hasta entonces: {Total(Rows)}", $"Search canceled. Found until then: {Total(Rows)}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            EmptyText = $"No se puede leer {folder}.";
+            EmptyText = T($"No se puede leer {folder}.", $"Can’t read {folder}.");
         }
         finally
         {
@@ -102,7 +105,7 @@ public sealed partial class LargeFilesViewModel(LargeFileFinder finder, IRecycle
         rows = [.. rows.Where(r => !r.File.IsFromProgram)];
         if (Working.Length > 0 || rows.Count == 0) return ("", true);
 
-        Working = "Enviando a la papelera…";
+        Working = T("Enviando a la papelera…", "Moving to the Recycle Bin…");
         try
         {
             bool[] gone = await Task.Run(() => rows.Select(r => bin.Send(r.File.Path)).ToArray());
@@ -111,15 +114,21 @@ public sealed partial class LargeFilesViewModel(LargeFileFinder finder, IRecycle
             string done = sent.Length switch
             {
                 0 => "",
-                1 => $"1 archivo está en la papelera. Vacíala para recuperar {Total(sent)}.",
-                _ => $"{sent.Length} archivos están en la papelera. Vacíala para recuperar {Total(sent)}.",
+                1 => T($"1 archivo está en la papelera. Vacíala para liberar {Total(sent)}.", $"1 file is in the Recycle Bin. Empty it to free {Total(sent)}."),
+                _ => T(
+                    $"{sent.Length} archivos están en la papelera. Vacíala para liberar {Total(sent)}.",
+                    $"{sent.Length} files are in the Recycle Bin. Empty it to free {Total(sent)}."),
             };
             int left = rows.Count - sent.Length;
             string failed = left switch
             {
                 0 => "",
-                1 => " 1 no se pudo mover: está en uso o hace falta ser administrador.",
-                _ => $" {left} no se pudieron mover: están en uso o hace falta ser administrador.",
+                1 => T(
+                    " 1 no se pudo mover: está en uso o hace falta ser administrador.",
+                    " 1 couldn’t be moved: it’s in use, or you need to be an administrator."),
+                _ => T(
+                    $" {left} no se pudieron mover: están en uso o hace falta ser administrador.",
+                    $" {left} couldn’t be moved: they’re in use, or you need to be an administrator."),
             };
             return ((done + failed).Trim(), left == 0);
         }
@@ -148,13 +157,13 @@ public sealed partial class LargeFilesViewModel(LargeFileFinder finder, IRecycle
     {
         if (Rows.Count == 0)
         {
-            EmptyText = $"No hay archivos de más de 100 MB en {folder}.";
+            EmptyText = T($"No hay archivos de más de 100 MB en {folder}.", $"There are no files over 100 MB in {folder}.");
             return;
         }
 
-        string count = Rows.Count == LargeFileFinder.Capacity ? $"Los {Rows.Count} más grandes"
-            : Rows.Count == 1 ? "1 archivo"
-            : $"{Rows.Count} archivos";
-        Summary = $"{count} en {folder}: {Total(Rows)}";
+        string count = Rows.Count == LargeFileFinder.Capacity ? T($"Los {Rows.Count} más grandes", $"The {Rows.Count} largest")
+            : Rows.Count == 1 ? T("1 archivo", "1 file")
+            : T($"{Rows.Count} archivos", $"{Rows.Count} files");
+        Summary = $"{count} {T("en", "in")} {folder}: {Total(Rows)}";
     }
 }

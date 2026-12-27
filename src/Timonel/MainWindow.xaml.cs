@@ -10,6 +10,7 @@ using Timonel.Core.Windowing;
 using Timonel.Pages;
 using Timonel.Shell;
 using Windows.Graphics;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel;
 
@@ -91,9 +92,9 @@ public sealed partial class MainWindow : Window
         item.InfoBadge = count > 0 ? new InfoBadge { Value = count } : null;
         AutomationProperties.SetName(item, count switch
         {
-            0 => "Programas",
-            1 => "Programas, 1 actualización",
-            _ => $"Programas, {count} actualizaciones",
+            0 => T("Programas", "Programs"),
+            1 => T("Programas, 1 actualización", "Programs, 1 update"),
+            _ => T($"Programas, {count} actualizaciones", $"Programs, {count} updates"),
         });
     }
 
@@ -115,10 +116,12 @@ public sealed partial class MainWindow : Window
         args.Cancel = true;
         bool leave = await DialogGate.AskAsync(
             Navigation.XamlRoot,
-            "Hay una instalación en marcha",
-            "Si cierras Timonel, el instalador que ya haya empezado sigue por su cuenta, pero lo demás se queda sin hacer.",
-            "Cerrar igualmente",
-            "Seguir",
+            T("Hay una instalación en marcha", "An installation is in progress"),
+            T(
+                "Si cierras Timonel, el instalador que ya haya empezado sigue por su cuenta, pero lo demás se queda sin hacer.",
+                "If you close Timonel, an installer that has already started carries on by itself, but the rest won’t be done."),
+            T("Cerrar igualmente", "Close anyway"),
+            T("Seguir", "Keep going"),
             isActionDefault: false);
         if (!leave) return;
 

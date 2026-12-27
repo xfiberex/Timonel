@@ -1,4 +1,5 @@
 using Timonel.Core.Services;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.ViewModels;
 
@@ -11,11 +12,11 @@ public static class ServiceMessages
 
     public static string NameOf(StartMode mode) => mode switch
     {
-        StartMode.Automatic => "Con Windows",
-        StartMode.AutomaticDelayed => "Con Windows, retrasado",
-        StartMode.Manual => "Manual",
-        StartMode.Disabled => "Deshabilitado",
-        _ => "Desconocido",
+        StartMode.Automatic => T("Con Windows", "With Windows"),
+        StartMode.AutomaticDelayed => T("Con Windows, retrasado", "With Windows, delayed"),
+        StartMode.Manual => T("Manual", "Manual"),
+        StartMode.Disabled => T("Deshabilitado", "Disabled"),
+        _ => T("Desconocido", "Unknown"),
     };
 
     /// <summary>Qué pasó al arrancar, detener o reiniciar.</summary>
@@ -23,15 +24,19 @@ public static class ServiceMessages
     {
         ServiceOutcome.Done => verb switch
         {
-            ServiceVerb.Start => "Está en marcha.",
-            ServiceVerb.Stop => "Está detenido.",
-            _ => "Se reinició y está en marcha.",
+            ServiceVerb.Start => T("Está en marcha.", "It’s running."),
+            ServiceVerb.Stop => T("Está detenido.", "It’s stopped."),
+            _ => T("Se reinició y está en marcha.", "It restarted and is running."),
         },
-        ServiceOutcome.StillChanging => "Windows aceptó la orden, pero el servicio sigue cambiando. Puede tardar un poco más.",
+        ServiceOutcome.StillChanging => T(
+            "Windows aceptó la orden, pero el servicio sigue cambiando. Puede tardar un poco más.",
+            "Windows accepted the request, but the service is still changing. It may take a little longer."),
         ServiceOutcome.Blocked => Blocked(report.Dependents),
-        ServiceOutcome.Disabled => "Está deshabilitado, y así no puede arrancar. Cambia antes su arranque a Manual.",
-        ServiceOutcome.Cancelled => "No se hizo nada: Windows no recibió tu permiso.",
-        _ => "Windows no lo permitió.",
+        ServiceOutcome.Disabled => T(
+            "Está deshabilitado, y así no puede arrancar. Cambia antes su arranque a Manual.",
+            "It’s disabled, so it can’t start. Change its startup to Manual first."),
+        ServiceOutcome.Cancelled => T("No se hizo nada: Windows no recibió tu permiso.", "Nothing was done: Windows didn’t get your permission."),
+        _ => T("Windows no lo permitió.", "Windows didn’t allow it."),
     };
 
     /// <summary>Qué pasó al cambiar el arranque.</summary>
@@ -39,15 +44,17 @@ public static class ServiceMessages
     {
         ServiceOutcome.Done => mode switch
         {
-            StartMode.Automatic => "Arrancará con Windows.",
-            StartMode.AutomaticDelayed => "Arrancará con Windows, un par de minutos después.",
-            StartMode.Manual => "Solo arrancará cuando algo lo pida. Ahora sigue como estaba.",
-            _ => "No podrá arrancar hasta que lo cambies. Ahora sigue como estaba.",
+            StartMode.Automatic => T("Arrancará con Windows.", "It will start with Windows."),
+            StartMode.AutomaticDelayed => T("Arrancará con Windows, un par de minutos después.", "It will start with Windows, a couple of minutes later."),
+            StartMode.Manual => T("Solo arrancará cuando algo lo pida. Ahora sigue como estaba.", "It will only start when something asks for it. For now, it stays as it was."),
+            _ => T("No podrá arrancar hasta que lo cambies. Ahora sigue como estaba.", "It won’t be able to start until you change this. For now, it stays as it was."),
         },
-        ServiceOutcome.Cancelled => "No se hizo nada: Windows no recibió tu permiso.",
-        _ => "Windows no lo permitió.",
+        ServiceOutcome.Cancelled => T("No se hizo nada: Windows no recibió tu permiso.", "Nothing was done: Windows didn’t get your permission."),
+        _ => T("Windows no lo permitió.", "Windows didn’t allow it."),
     };
 
     public static string Blocked(IReadOnlyList<string> dependents) =>
-        $"Hay servicios en marcha que dependen de él. Detén antes: {string.Join(", ", dependents)}.";
+        T(
+            $"Hay servicios en marcha que dependen de él. Detén antes: {string.Join(", ", dependents)}.",
+            $"Other running services depend on it. Stop these first: {string.Join(", ", dependents)}.");
 }

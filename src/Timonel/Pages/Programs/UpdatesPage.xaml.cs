@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Navigation;
 using Timonel.Core.ViewModels;
 using Timonel.Dialogs;
 using Timonel.Shell;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Pages.Programs;
 
@@ -58,7 +59,7 @@ public sealed partial class UpdatesPage : Page
         int count = Selected.Count;
         CheckButton.IsEnabled = IsFree;
         UpdateButton.IsEnabled = IsFree && count > 0;
-        UpdateButton.Content = count > 1 ? $"Actualizar {count}" : "Actualizar";
+        UpdateButton.Content = T("Actualizar", "Update") + (count > 1 ? $" {count}" : "");
         UpdateAllButton.IsEnabled = IsFree && ViewModel.ForAll().Count > 0;
     }
 
@@ -74,14 +75,23 @@ public sealed partial class UpdatesPage : Page
         string others = left switch
         {
             0 => "",
-            1 => "\n\nQueda fuera 1: no se conoce su versión, winget pide elegirlo a mano o no puede actualizarlo.",
-            _ => $"\n\nQuedan fuera {left}: no se conoce su versión, winget pide elegirlos a mano o no puede actualizarlos.",
+            1 => "\n\n" + T(
+                "Queda fuera 1: no se conoce su versión, winget pide elegirlo a mano o no puede actualizarlo.",
+                "1 is left out: its version is unknown, winget wants it chosen by hand, or winget can’t update it."),
+            _ => "\n\n" + T(
+                $"Quedan fuera {left}: no se conoce su versión, winget pide elegirlos a mano o no puede actualizarlos.",
+                $"{left} are left out: their version is unknown, winget wants them chosen by hand, or winget can’t update them."),
         };
         bool accepted = await DialogGate.AskAsync(
             XamlRoot,
-            rows.Count == 1 ? "¿Actualizar 1 programa?" : $"¿Actualizar {rows.Count} programas?",
-            $"Se instalan de uno en uno y se aceptan sus licencias. {ViewModel.DescribePermission(rows)}. Alguno puede cerrar el programa que actualiza.{others}",
-            $"Actualizar {rows.Count}");
+            rows.Count == 1
+                ? T("¿Actualizar 1 programa?", "Update 1 program?")
+                : T($"¿Actualizar {rows.Count} programas?", $"Update {rows.Count} programs?"),
+            T("Se instalan de uno en uno y se aceptan sus licencias.", "They are installed one at a time, and their licenses are accepted.")
+                + $" {ViewModel.DescribePermission(rows)}. "
+                + T("Alguno puede cerrar el programa que actualiza.", "Some may close the program they update.")
+                + others,
+            T($"Actualizar {rows.Count}", $"Update {rows.Count}"));
         if (accepted) await UpdateAsync(rows);
     }
 
@@ -102,12 +112,12 @@ public sealed partial class UpdatesPage : Page
         if (element is not ListViewItem container || List.ItemFromContainer(container) is not UpdateRow row) return;
 
         var menu = new MenuFlyout();
-        Add("Actualizar", async () => await UpdateAsync([row]), IsFree && row.IsAvailable);
+        Add(T("Actualizar", "Update"), async () => await UpdateAsync([row]), IsFree && row.IsAvailable);
         menu.Items.Add(new MenuFlyoutSeparator());
-        Add($"Omitir la versión {row.Update.Available}", () => ViewModel.Hide(row, onlyThisVersion: true), IsFree);
-        Add("No volver a mostrar este programa", () => ViewModel.Hide(row, onlyThisVersion: false), IsFree);
+        Add(T($"Omitir la versión {row.Update.Available}", $"Skip version {row.Update.Available}"), () => ViewModel.Hide(row, onlyThisVersion: true), IsFree);
+        Add(T("No volver a mostrar este programa", "Don’t show this program again"), () => ViewModel.Hide(row, onlyThisVersion: false), IsFree);
         menu.Items.Add(new MenuFlyoutSeparator());
-        Add("Ver en el catálogo de winget", () => OpenCatalogue(row.Update.Id), row.Update.Source == "winget");
+        Add(T("Ver en el catálogo de winget", "View in the winget catalog"), () => OpenCatalogue(row.Update.Id), row.Update.Source == "winget");
 
         if (args.TryGetPosition(container, out Windows.Foundation.Point position)) menu.ShowAt(container, position);
         else menu.ShowAt(container);
@@ -127,7 +137,7 @@ public sealed partial class UpdatesPage : Page
     { UseShellExecute = true })?.Dispose();
 
     private async void OnHistoryClick(object sender, RoutedEventArgs e) => await DialogGate.ShowAsync(
-        new HistoryDialog("Historial de actualizaciones", "Todavía no has actualizado nada desde Timonel.",
+        new HistoryDialog(T("Historial de actualizaciones", "Update history"), T("Todavía no has actualizado nada desde Timonel.", "You haven’t updated anything from Timonel yet."),
             () => [.. App.Services.UpdateHistory.Records.Select(HistoryLine.From)], App.Services.UpdateHistory.Clear),
         XamlRoot);
 

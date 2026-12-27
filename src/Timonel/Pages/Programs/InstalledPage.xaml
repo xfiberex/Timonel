@@ -24,8 +24,8 @@
                 <AutoSuggestBox
                     x:Name="SearchBox"
                     AutomationProperties.AutomationId="Search"
-                    AutomationProperties.Name="Filtrar los programas instalados"
-                    PlaceholderText="Filtrar por nombre"
+                    AutomationProperties.Name="{controls:T Es='Filtrar los programas instalados', En='Filter installed programs'}"
+                    PlaceholderText="{controls:T Es='Filtrar por nombre', En='Filter by name'}"
                     QueryIcon="Find"
                     Text="{x:Bind ViewModel.Filter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <Button
@@ -33,16 +33,16 @@
                     Grid.Column="1"
                     AutomationProperties.AutomationId="UninstallSelected"
                     Click="OnActionClick"
-                    Content="Desinstalar"
+                    Content="{controls:T Es='Desinstalar', En='Uninstall'}"
                     IsEnabled="False" />
                 <Button
                     x:Name="ExportButton"
                     Grid.Column="2"
                     AutomationProperties.AutomationId="ExportList"
                     Click="OnExportClick"
-                    Content="Guardar la lista"
+                    Content="{controls:T Es='Guardar la lista', En='Save the list'}"
                     IsEnabled="False"
-                    ToolTipService.ToolTip="Guarda qué programas tienes, para instalarlos en otro equipo" />
+                    ToolTipService.ToolTip="{controls:T Es='Guarda qué programas tienes, para instalarlos en otro equipo', En='Saves which programs you have, so you can install them on another PC'}" />
             </Grid>
             <TextBlock
                 AutomationProperties.AutomationId="Summary"
@@ -51,7 +51,7 @@
                 TextWrapping="Wrap"
                 Visibility="{x:Bind local:UpdatesPage.HasText(ViewModel.Summary), Mode=OneWay}" />
             <InfoBar
-                Title="winget no pudo contestar"
+                Title="{controls:T Es='winget no pudo contestar', En='winget couldn’t answer'}"
                 IsClosable="False"
                 IsOpen="True"
                 Message="{x:Bind ViewModel.Error, Mode=OneWay}"
@@ -65,7 +65,7 @@
                     x:Name="List"
                     Padding="0,4,0,8"
                     AutomationProperties.AutomationId="ProgramList"
-                    AutomationProperties.Name="Programas instalados"
+                    AutomationProperties.Name="{controls:T Es='Programas instalados', En='Installed programs'}"
                     IsMultiSelectCheckBoxEnabled="True"
                     ItemsPanel="{StaticResource ShortCachePanel}"
                     ItemsSource="{x:Bind ViewModel.Rows}"
@@ -104,7 +104,7 @@
                 </ListView>
                 <ProgressBar
                     VerticalAlignment="Top"
-                    AutomationProperties.Name="Consultando a winget"
+                    AutomationProperties.Name="{controls:T Es='Consultando a winget', En='Asking winget'}"
                     IsIndeterminate="True"
                     Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
                 <TextBlock

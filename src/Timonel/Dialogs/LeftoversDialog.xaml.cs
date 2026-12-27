@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Timonel.Core.Programs;
 using Timonel.Core.Text;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Dialogs;
 
@@ -21,7 +22,7 @@ public sealed partial class LeftoversDialog : ContentDialog
     public LeftoversDialog(IReadOnlyList<Leftover> leftovers)
     {
         InitializeComponent();
-        _lines = [.. leftovers.Select(l => new LeftoverLine(l.Path, $"{Format.Bytes(l.Bytes, CultureInfo.CurrentCulture)}, por {l.Program}"))];
+        _lines = [.. leftovers.Select(l => new LeftoverLine(l.Path, $"{Format.Bytes(l.Bytes, CultureInfo.CurrentCulture)}, {T("por", "from")} {l.Program}"))];
         List.ItemsSource = _lines;
     }
 

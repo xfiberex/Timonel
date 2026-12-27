@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Timonel.Core.Services;
 using Timonel.Core.ViewModels;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Dialogs;
 
@@ -12,7 +13,9 @@ public sealed record ServiceChangeLine(ServiceChange Change)
     public string Title => Change.DisplayName;
 
     public string Detail => $"{Change.When.ToString("g", CultureInfo.CurrentCulture)}: "
-        + $"de «{ServiceMessages.NameOf(Change.Original)}» a «{ServiceMessages.NameOf(Change.Current)}»";
+        + T(
+            $"de «{ServiceMessages.NameOf(Change.Original)}» a «{ServiceMessages.NameOf(Change.Current)}»",
+            $"from “{ServiceMessages.NameOf(Change.Original)}” to “{ServiceMessages.NameOf(Change.Current)}”");
 
     public override string ToString() => $"{Title}, {Detail}";
 }

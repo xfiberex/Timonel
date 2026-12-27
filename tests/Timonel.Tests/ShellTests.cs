@@ -19,7 +19,7 @@ public class ShellTests
     [Theory]
     [InlineData(null)]
     [InlineData("no-existe")]
-    public void Find_UnknownSection_FallsBackToHome(string? id) => Assert.Same(Sections.Home, Sections.Find(id));
+    public void Find_UnknownSection_FallsBackToHome(string? id) => Assert.Equal(Sections.Home, Sections.Find(id));
 
     [Fact]
     public void Window_LargerThanTheScreen_IsShrunkAndCentered()

@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using Timonel.Core.ViewModels;
 using Timonel.Shell;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Pages.Programs;
 
@@ -49,7 +50,7 @@ public sealed partial class CataloguePage : Page
         SearchBox.IsEnabled = !_worker.IsRunning;
         ImportButton.IsEnabled = !_worker.IsRunning && !ViewModel.IsSearching;
         ActionButton.IsEnabled = !_worker.IsRunning && count > 0;
-        ActionButton.Content = count > 1 ? $"Instalar {count}" : "Instalar";
+        ActionButton.Content = T("Instalar", "Install") + (count > 1 ? $" {count}" : "");
     }
 
     private async void OnQuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
@@ -73,13 +74,13 @@ public sealed partial class CataloguePage : Page
     private async void OnActionClick(object sender, RoutedEventArgs e)
     {
         IReadOnlyList<CatalogueRow> rows = Selected;
-        string what = rows.Count == 1 ? rows[0].Name : $"{rows.Count} programas";
+        string what = rows.Count == 1 ? rows[0].Name : T($"{rows.Count} programas", $"{rows.Count} programs");
         bool accepted = await DialogGate.AskAsync(
             XamlRoot,
-            $"¿Instalar {what}?",
-            string.Join("\n", rows.Select(r => $"    {r.Name}, de {r.SourceText} ({r.Program.Id})"))
-                + $"\n\nAl instalar se aceptan sus licencias. {ViewModel.DescribePermission(rows)}.",
-            rows.Count == 1 ? "Instalar 1 programa" : $"Instalar {what}");
+            T($"¿Instalar {what}?", $"Install {what}?"),
+            string.Join("\n", rows.Select(r => $"    {r.Name}, {T("de", "from")} {r.SourceText} ({r.Program.Id})"))
+                + $"\n\n{T("Al instalar, se aceptan sus licencias.", "Installing accepts their licenses.")} {ViewModel.DescribePermission(rows)}.",
+            rows.Count == 1 ? T("Instalar 1 programa", "Install 1 program") : T($"Instalar {what}", $"Install {what}"));
         if (!accepted) return;
 
         List.SelectedItems.Clear();

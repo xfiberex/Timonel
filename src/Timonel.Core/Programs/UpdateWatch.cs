@@ -1,5 +1,6 @@
 using Timonel.Core.Storage;
 using Timonel.Core.ViewModels;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.Programs;
 
@@ -32,16 +33,17 @@ public sealed class UpdateWatch(UpdatesViewModel updates, AppSettings settings, 
         if (!settings.NotifyUpdates || !IsDue) return;
 
         IReadOnlyList<ProgramUpdate> news = await updates.CheckAsync();
-        if (news.Count > 0) Found?.Invoke(news.Count == 1 ? "Hay 1 actualización nueva" : $"Hay {news.Count} actualizaciones nuevas", Describe(news));
+        if (news.Count > 0) Found?.Invoke(
+            news.Count == 1
+                ? T("Hay 1 actualización nueva", "1 new update")
+                : T($"Hay {news.Count} actualizaciones nuevas", $"{news.Count} new updates"),
+            Describe(news));
     }
 
     private static string Describe(IReadOnlyList<ProgramUpdate> news)
     {
-        if (news.Count == 1) return $"{news[0].Name} {news[0].Available}. Está en Programas.";
+        if (news.Count == 1) return $"{news[0].Name} {news[0].Available}. {T("Está en Programas.", "It’s in Programs.")}";
 
-        string names = news.Count <= 3
-            ? $"{string.Join(", ", news.Take(news.Count - 1).Select(u => u.Name))} y {news[^1].Name}"
-            : $"{string.Join(", ", news.Take(3).Select(u => u.Name))} y {news.Count - 3} más";
-        return $"{names}. Están en Programas.";
+        return $"{List([.. news.Select(u => u.Name)], shown: 3)}. {T("Están en Programas.", "They’re in Programs.")}";
     }
 }

@@ -3,6 +3,7 @@
     x:Class="Timonel.Pages.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Timonel.Controls"
     xmlns:local="using:Timonel.Pages"
     xmlns:vm="using:Timonel.Core.ViewModels">
 
@@ -14,8 +15,8 @@
         <Style x:Key="SwitchStyle" BasedOn="{StaticResource DefaultToggleSwitchStyle}" TargetType="ToggleSwitch">
             <Setter Property="HorizontalAlignment" Value="Right" />
             <Setter Property="MinWidth" Value="0" />
-            <Setter Property="OffContent" Value="No" />
-            <Setter Property="OnContent" Value="Sí" />
+            <Setter Property="OffContent" Value="{controls:T Es='No', En='Off'}" />
+            <Setter Property="OnContent" Value="{controls:T Es='Sí', En='On'}" />
         </Style>
     </Page.Resources>
 
@@ -25,20 +26,44 @@
                 AutomationProperties.AutomationId="PageTitle"
                 AutomationProperties.HeadingLevel="Level1"
                 Style="{ThemeResource TitleTextBlockStyle}"
-                Text="Ajustes" />
+                Text="{controls:T Es='Ajustes', En='Settings'}" />
+
+            <Border Style="{StaticResource CardStyle}">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{controls:T Es='Idioma', En='Language'}" />
+                        <TextBlock
+                            Style="{StaticResource DetailStyle}"
+                            Text="{controls:T Es='El cambio se aplica al volver a abrir Timonel.', En='The change applies the next time you open Timonel.'}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ComboBox
+                        Grid.Column="1"
+                        MinWidth="200"
+                        VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="Language"
+                        AutomationProperties.Name="{controls:T Es='Idioma', En='Language'}"
+                        ItemsSource="{x:Bind vm:SettingsViewModel.LanguageNames}"
+                        SelectedIndex="{x:Bind ViewModel.LanguageIndex, Mode=TwoWay}" />
+                </Grid>
+            </Border>
             <TextBlock
                 Margin="0,8,0,0"
                 AutomationProperties.HeadingLevel="Level2"
                 Style="{ThemeResource BodyStrongTextBlockStyle}"
-                Text="Desarrollo" />
+                Text="{controls:T Es='Desarrollo', En='Development'}" />
 
             <Border Style="{StaticResource CardStyle}">
                 <StackPanel Spacing="12">
                     <StackPanel>
-                        <TextBlock Text="Programas de desarrollo" />
+                        <TextBlock Text="{controls:T Es='Programas de desarrollo', En='Development programs'}" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
-                            Text="De fábrica: Node, Python, .NET, Java, Deno y Bun. Añade aquí otros, como el ejecutable de tu propia API."
+                            Text="{controls:T Es='De fábrica: Node, Python, .NET, Java, Deno y Bun. Añade aquí otros, como el ejecutable de tu propia API.', En='Built in: Node, Python, .NET, Java, Deno, and Bun. Add others here, such as the executable of your own API.'}"
                             TextWrapping="Wrap" />
                     </StackPanel>
                     <Grid ColumnSpacing="8">
@@ -50,14 +75,14 @@
                         <TextBox
                             x:Name="ProgramBox"
                             AutomationProperties.AutomationId="ProgramBox"
-                            AutomationProperties.Name="Ejecutable que añadir"
+                            AutomationProperties.Name="{controls:T Es='Ejecutable que añadir', En='Executable to add'}"
                             KeyDown="OnProgramKeyDown"
-                            PlaceholderText="miapi.exe" />
+                            PlaceholderText="{controls:T Es='miapi.exe', En='myapi.exe'}" />
                         <Button
                             Grid.Column="1"
                             AutomationProperties.AutomationId="AddProgram"
                             Click="OnAddProgramClick"
-                            Content="Añadir" />
+                            Content="{controls:T Es='Añadir', En='Add'}" />
                     </Grid>
                     <TextBlock
                         Style="{StaticResource ErrorStyle}"
@@ -75,7 +100,7 @@
                                     <HyperlinkButton
                                         Grid.Column="1"
                                         Click="OnRemoveProgramClick"
-                                        Content="Quitar"
+                                        Content="{controls:T Es='Quitar', En='Remove'}"
                                         Tag="{x:Bind}" />
                                 </Grid>
                             </DataTemplate>
@@ -98,7 +123,7 @@
                         <TextBlock Text="Zombie Finder" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
-                            Text="Señala en la lista los procesos que llevan un rato sin hacer nada y siguen ocupando un puerto. No cierra nada."
+                            Text="{controls:T Es='Señala en la lista los procesos que llevan un rato sin hacer nada y siguen ocupando un puerto. No cierra nada.', En='Flags the processes in the list that have been idle for a while and still hold a port. It doesn’t close anything.'}"
                             TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch
@@ -111,7 +136,7 @@
                         Grid.Row="1"
                         Width="200"
                         HorizontalAlignment="Left"
-                        Header="Minutos sin actividad"
+                        Header="{controls:T Es='Minutos sin actividad', En='Minutes idle'}"
                         IsEnabled="{x:Bind ViewModel.ZombieFinder, Mode=OneWay}"
                         Maximum="1440"
                         Minimum="1"
@@ -134,7 +159,7 @@
                         <TextBlock Text="Auto-Kill" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
-                            Text="Cierra sin preguntar los procesos de desarrollo que pasen de un límite de memoria, y te avisa. Funciona mientras Timonel esté abierto, también minimizado. Lo que protejas no se cierra."
+                            Text="{controls:T Es='Cierra sin preguntar los procesos de desarrollo que pasen de un límite de memoria, y te avisa. Funciona mientras Timonel esté abierto, también minimizado. Lo que protejas no se cierra.', En='Closes, without asking, any development process that goes over a memory limit, and lets you know. It works while Timonel is open, even when minimized. Anything you protect stays open.'}"
                             TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch
@@ -148,7 +173,7 @@
                         Width="200"
                         HorizontalAlignment="Left"
                         AutomationProperties.AutomationId="AutoKillMegabytes"
-                        Header="Límite por proceso, en MB"
+                        Header="{controls:T Es='Límite por proceso, en MB', En='Limit per process, in MB'}"
                         IsEnabled="{x:Bind ViewModel.AutoKill, Mode=OneWay}"
                         LargeChange="1024"
                         Maximum="1048576"
@@ -171,22 +196,22 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Atajo global para cerrar todo lo de desarrollo" />
+                        <TextBlock Text="{controls:T Es='Atajo global para cerrar todo lo de desarrollo', En='Global shortcut to close everything in Development'}" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
-                            Text="Funciona desde cualquier programa mientras Timonel esté abierto. Hay que pulsarlo dos veces en tres segundos: la primera solo avisa."
+                            Text="{controls:T Es='Funciona desde cualquier programa mientras Timonel esté abierto. Hay que pulsarlo dos veces en tres segundos: la primera solo avisa.', En='Works from any program while Timonel is open. Press it twice within three seconds: the first press only warns you.'}"
                             TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch
                         Grid.Column="1"
                         AutomationProperties.AutomationId="Hotkey"
-                        AutomationProperties.Name="Atajo global"
+                        AutomationProperties.Name="{controls:T Es='Atajo global', En='Global shortcut'}"
                         IsOn="{x:Bind ViewModel.Hotkey, Mode=TwoWay}"
                         Style="{StaticResource SwitchStyle}" />
                     <ComboBox
                         Grid.Row="1"
                         Width="200"
-                        Header="Combinación"
+                        Header="{controls:T Es='Combinación', En='Keys'}"
                         IsEnabled="{x:Bind ViewModel.Hotkey, Mode=OneWay}"
                         ItemsSource="{x:Bind vm:SettingsViewModel.HotkeyNames}"
                         SelectedIndex="{x:Bind ViewModel.HotkeyIndex, Mode=TwoWay}" />
@@ -203,7 +228,7 @@
                 Margin="0,8,0,0"
                 AutomationProperties.HeadingLevel="Level2"
                 Style="{ThemeResource BodyStrongTextBlockStyle}"
-                Text="Programas" />
+                Text="{controls:T Es='Programas', En='Programs'}" />
             <Border Style="{StaticResource CardStyle}">
                 <Grid ColumnSpacing="16">
                     <Grid.ColumnDefinitions>
@@ -211,16 +236,16 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Instalar en silencio" />
+                        <TextBlock Text="{controls:T Es='Instalar en silencio', En='Install silently'}" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
-                            Text="Al instalar, actualizar o desinstalar no salen las ventanas de cada programa. Apágalo si quieres elegir sus opciones."
+                            Text="{controls:T Es='Al instalar, actualizar o desinstalar, no salen las ventanas de cada programa. Apágalo si quieres elegir sus opciones.', En='Each program’s own windows don’t appear when installing, updating, or uninstalling. Turn this off if you want to choose their options.'}"
                             TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch
                         Grid.Column="1"
                         AutomationProperties.AutomationId="SilentUpdates"
-                        AutomationProperties.Name="Instalar en silencio"
+                        AutomationProperties.Name="{controls:T Es='Instalar en silencio', En='Install silently'}"
                         IsOn="{x:Bind ViewModel.SilentUpdates, Mode=TwoWay}"
                         Style="{StaticResource SwitchStyle}" />
                 </Grid>
@@ -232,16 +257,16 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Pedir permiso una sola vez" />
+                        <TextBlock Text="{controls:T Es='Pedir permiso una sola vez', En='Ask for permission only once'}" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
-                            Text="Al instalar o actualizar varios programas, Windows pregunta una vez y no con cada uno. A cambio, corren como administrador también los instaladores que no lo necesitan. Solo funciona si tu cuenta es de administrador."
+                            Text="{controls:T Es='Al instalar o actualizar varios programas, Windows pregunta una vez y no con cada uno. A cambio, corren como administrador también los instaladores que no lo necesitan. Solo funciona si tu cuenta es de administrador.', En='When you install or update several programs, Windows asks once instead of once per program. In exchange, installers that don’t need it also run as administrator. It only works if yours is an administrator account.'}"
                             TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch
                         Grid.Column="1"
                         AutomationProperties.AutomationId="SinglePermission"
-                        AutomationProperties.Name="Pedir permiso una sola vez"
+                        AutomationProperties.Name="{controls:T Es='Pedir permiso una sola vez', En='Ask for permission only once'}"
                         IsOn="{x:Bind ViewModel.SinglePermission, Mode=TwoWay}"
                         Style="{StaticResource SwitchStyle}" />
                 </Grid>
@@ -253,16 +278,16 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Avisar de las actualizaciones" />
+                        <TextBlock Text="{controls:T Es='Avisar de las actualizaciones', En='Notify me about updates'}" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
-                            Text="Pregunta a winget una vez al día y te avisa de lo nuevo. Funciona mientras Timonel esté abierto, también minimizado."
+                            Text="{controls:T Es='Pregunta a winget una vez al día y te avisa de lo nuevo. Funciona mientras Timonel esté abierto, también minimizado.', En='Asks winget once a day and tells you what’s new. It works while Timonel is open, even when minimized.'}"
                             TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch
                         Grid.Column="1"
                         AutomationProperties.AutomationId="NotifyUpdates"
-                        AutomationProperties.Name="Avisar de las actualizaciones"
+                        AutomationProperties.Name="{controls:T Es='Avisar de las actualizaciones', En='Notify me about updates'}"
                         IsOn="{x:Bind ViewModel.NotifyUpdates, Mode=TwoWay}"
                         Style="{StaticResource SwitchStyle}" />
                 </Grid>

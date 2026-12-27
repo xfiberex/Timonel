@@ -2,7 +2,8 @@
 <Page
     x:Class="Timonel.Pages.Cleanup.CleanupPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Timonel.Controls">
 
     <Grid Padding="36,24,36,16" RowSpacing="12">
         <Grid.RowDefinitions>
@@ -15,14 +16,14 @@
                 AutomationProperties.AutomationId="PageTitle"
                 AutomationProperties.HeadingLevel="Level1"
                 Style="{ThemeResource TitleTextBlockStyle}"
-                Text="Limpieza" />
+                Text="{controls:T Es='Limpieza', En='Cleanup'}" />
             <SelectorBar x:Name="Tabs" Margin="-12,0,0,0" SelectionChanged="OnTabChanged">
-                <SelectorBarItem AutomationProperties.AutomationId="TabTemporary" Text="Temporales" />
-                <SelectorBarItem x:Name="LargeTab" AutomationProperties.AutomationId="TabLarge" Text="Archivos grandes" />
+                <SelectorBarItem AutomationProperties.AutomationId="TabTemporary" Text="{controls:T Es='Temporales', En='Temporary files'}" />
+                <SelectorBarItem x:Name="LargeTab" AutomationProperties.AutomationId="TabLarge" Text="{controls:T Es='Archivos grandes', En='Large files'}" />
             </SelectorBar>
             <InfoBar
                 x:Name="Result"
-                Title="Limpieza"
+                Title="{controls:T Es='Limpieza', En='Cleanup'}"
                 AutomationProperties.AutomationId="CleanupResult"
                 Visibility="{x:Bind Result.IsOpen, Mode=OneWay}" />
         </StackPanel>

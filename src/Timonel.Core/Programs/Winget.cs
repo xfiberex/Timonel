@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.Programs;
 
@@ -102,8 +103,9 @@ public static partial class WingetOutput
     /// Lo que se dice con <see cref="WingetResult.HasOtherInstaller"/>. winget aconseja desinstalar, y eso se lleva por delante
     /// datos o ni siquiera se puede, como con Edge.
     /// </summary>
-    public const string OtherInstaller =
-        "Se instaló con otro instalador que el que ofrece winget, así que winget no puede actualizarlo. Hazlo desde el propio programa; en un navegador, abre «Acerca de».";
+    public static string OtherInstaller => T(
+        "Se instaló con un instalador distinto del que ofrece winget, así que winget no puede actualizarlo. Hazlo desde el propio programa; en un navegador, abre «Acerca de».",
+        "It was installed with a different installer from the one winget offers, so winget can’t update it. Do it from the program itself; in a browser, open “About”.");
 
     /// <summary>Lee la tabla de <c>winget upgrade</c>.</summary>
     public static IReadOnlyList<ProgramUpdate> ParseUpdates(string output)
@@ -159,34 +161,34 @@ public static partial class WingetOutput
     {
         string? known = unchecked((uint)result.ExitCode) switch
         {
-            0x8A15002B or 0x8A15004F => "winget no encuentra una versión más nueva que sirva para este equipo.",
-            0x8A150010 or 0x8A150113 => "No hay un instalador compatible con este equipo.",
-            0x8A150011 => "El instalador no coincide con el que publicó el fabricante, así que no se ha ejecutado.",
-            0x8A150014 => "winget ya no lo encuentra.",
-            0x8A150016 => "Hay varias instalaciones con el mismo identificador y winget no sabe cuál es.",
-            0x8A150019 => "Este instalador necesita que winget se ejecute como administrador.",
-            0x8A150056 => "Este instalador se niega a ejecutarse como administrador.",
+            0x8A15002B or 0x8A15004F => T("winget no encuentra una versión más nueva que sirva para este equipo.", "winget can’t find a newer version that works on this PC."),
+            0x8A150010 or 0x8A150113 => T("No hay un instalador compatible con este equipo.", "There is no installer that works on this PC."),
+            0x8A150011 => T("El instalador no coincide con el que publicó el fabricante, así que no se ha ejecutado.", "The installer doesn’t match the one its publisher released, so it wasn’t run."),
+            0x8A150014 => T("winget ya no lo encuentra.", "winget can’t find it anymore."),
+            0x8A150016 => T("Hay varias instalaciones con el mismo identificador y winget no sabe cuál es.", "Several installations share the same identifier, and winget can’t tell which one it is."),
+            0x8A150019 => T("Este instalador necesita que winget se ejecute como administrador.", "This installer needs winget to run as administrator."),
+            0x8A150056 => T("Este instalador se niega a ejecutarse como administrador.", "This installer refuses to run as administrator."),
             0x8A15008E => OtherInstaller,
-            0x8A15003A or 0x8A15010F => "Lo impide una directiva de tu organización.",
-            0x8A150101 or 0x8A150103 or 0x8A150111 => "Está abierto. Ciérralo y vuelve a intentarlo.",
-            0x8A150102 => "Hay otra instalación en marcha. Espera a que termine.",
-            0x8A150105 => "No queda espacio en el disco.",
-            0x8A150008 or 0x8A150086 or 0x8A150107 => "No se pudo descargar. Comprueba la conexión.",
-            0x8A15010A => "Hay que reiniciar Windows antes de instalarlo.",
-            0x8A15010B => "Windows se va a reiniciar para terminar.",
-            0x8A15010C or 0x800704C7 => "Se canceló en el instalador o en la pregunta de permisos.",
-            0x8A15010D => "Ya hay otra versión instalada.",
-            0x8A15010E => "Ya hay una versión más nueva instalada.",
-            0x8A150114 => "Su instalador no sabe actualizar: hay que desinstalarlo y volver a instalarlo.",
+            0x8A15003A or 0x8A15010F => T("Lo impide una directiva de tu organización.", "A policy from your organization prevents it."),
+            0x8A150101 or 0x8A150103 or 0x8A150111 => T("Está abierto. Ciérralo y vuelve a intentarlo.", "It’s open. Close it and try again."),
+            0x8A150102 => T("Hay otra instalación en marcha. Espera a que termine.", "Another installation is in progress. Wait for it to finish."),
+            0x8A150105 => T("No queda espacio en el disco.", "There is no space left on the disk."),
+            0x8A150008 or 0x8A150086 or 0x8A150107 => T("No se pudo descargar. Comprueba la conexión.", "Couldn’t download it. Check your connection."),
+            0x8A15010A => T("Hay que reiniciar Windows antes de instalarlo.", "Windows has to restart before it can be installed."),
+            0x8A15010B => T("Windows se va a reiniciar para terminar.", "Windows is about to restart to finish."),
+            0x8A15010C or 0x800704C7 => T("Se canceló en el instalador o en la pregunta de permisos.", "It was canceled in the installer or at the permission prompt."),
+            0x8A15010D => T("Ya hay otra versión instalada.", "Another version is already installed."),
+            0x8A15010E => T("Ya hay una versión más nueva instalada.", "A newer version is already installed."),
+            0x8A150114 => T("Su instalador no sabe actualizar: hay que desinstalarlo y volver a instalarlo.", "Its installer can’t update it: uninstall it and install it again."),
             _ => null,
         };
         if (known is not null) return known;
 
         // 1223 es el código con el que un instalador dice que no se le dio permiso.
-        if (PermissionDenied().IsMatch(result.Output)) return "Se canceló en el instalador o en la pregunta de permisos.";
+        if (PermissionDenied().IsMatch(result.Output)) return T("Se canceló en el instalador o en la pregunta de permisos.", "It was canceled in the installer or at the permission prompt.");
 
         string? last = result.Output.Split('\n', '\r').Select(l => l.Trim()).LastOrDefault(l => l.Length > 5 && !l.StartsWith("--", StringComparison.Ordinal));
-        return last ?? $"winget terminó con el código 0x{result.ExitCode:X8}.";
+        return last ?? T($"winget terminó con el código 0x{result.ExitCode:X8}.", $"winget ended with code 0x{result.ExitCode:X8}.");
     }
 
     private static ProgramUpdate? Create(string[] cells, int table)

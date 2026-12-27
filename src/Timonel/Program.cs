@@ -1,5 +1,7 @@
+using System.Globalization;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Timonel.Core.Text;
 using Timonel.Native;
 using Timonel.Shell;
 
@@ -10,6 +12,8 @@ internal static class Program
     [STAThread]
     private static int Main(string[] arguments)
     {
+        // Hasta leer los ajustes, el de Windows: el proceso elevado no los lee, y un fallo temprano también se cuenta.
+        Texts.Use(LanguageChoice.System, CultureInfo.CurrentUICulture);
         try
         {
             // Lo primero, y sin tocar WinUI: este proceso es el elevado, y solo vive para un encargo.

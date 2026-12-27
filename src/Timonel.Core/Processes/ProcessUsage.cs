@@ -1,3 +1,5 @@
+using static Timonel.Core.Text.Texts;
+
 namespace Timonel.Core.Processes;
 
 /// <summary>Un proceso con lo que consumió desde la lectura anterior.</summary>
@@ -95,7 +97,7 @@ public sealed class ProcessGroup
     }
 
     /// <summary>Cómo se llama a un usuario. Sin nombre es Windows, o algo abierto como administrador: desde fuera no se distinguen.</summary>
-    public static string NameOfOwner(string owner) => owner.Length > 0 ? owner : "Windows y administrador";
+    public static string NameOfOwner(string owner) => owner.Length > 0 ? owner : T("Windows y administrador", "Windows and administrator");
 
     /// <summary>La clave de un proceso suelto.</summary>
     public static string KeyOf(ProcessSnapshot process) => $"{process.Id}:{process.StartTime}";

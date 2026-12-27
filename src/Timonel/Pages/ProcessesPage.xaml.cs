@@ -5,11 +5,13 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Timonel.Core.Processes;
+using Timonel.Core.Text;
 using Timonel.Core.ViewModels;
 using Timonel.Dialogs;
 using Timonel.Shell;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Pages;
 
@@ -39,7 +41,7 @@ public sealed partial class ProcessesPage : Page
 
     public static string ExpandGlyph(bool isExpanded) => isExpanded ? "\uE70D" : "\uE76C";
 
-    public static string ExpandName(bool isExpanded) => isExpanded ? "Plegar" : "Desplegar";
+    public static string ExpandName(bool isExpanded) => isExpanded ? T("Plegar", "Collapse") : T("Desplegar", "Expand");
 
     public static string NameTip(string name, string detail) => detail.Length > 0 ? $"{name}\n{detail}" : name;
 
@@ -52,8 +54,8 @@ public sealed partial class ProcessesPage : Page
 
     public static string? ProtectionTip(Protection protection) => protection switch
     {
-        Protection.Critical => "Windows depende de él: no se puede cerrar",
-        Protection.ByUser => "Protegido: quítale la protección para cerrarlo",
+        Protection.Critical => T("Windows depende de él: no se puede cerrar", "Windows depends on it: it can’t be closed"),
+        Protection.ByUser => T("Protegido: quítale la protección para cerrarlo", "Protected: remove its protection to close it"),
         _ => null,
     };
 
@@ -115,14 +117,15 @@ public sealed partial class ProcessesPage : Page
     {
         foreach ((Button header, string title) in new[]
         {
-            (HeaderName, "Nombre"), (HeaderId, "PID"), (HeaderPort, "Puerto"),
-            (HeaderCpu, "CPU"), (HeaderMemory, "Memoria"), (HeaderIo, "E/S"),
+            (HeaderName, T("Nombre", "Name")), (HeaderId, "PID"), (HeaderPort, T("Puerto", "Port")),
+            (HeaderCpu, "CPU"), (HeaderMemory, T("Memoria", "Memory")), (HeaderIo, T("E/S", "I/O")),
         })
         {
             bool isActive = Enum.Parse<ProcessSort>((string)header.Tag) == ViewModel.Sort;
             header.Content = isActive ? $"{title} {(ViewModel.IsDescending ? "↓" : "↑")}" : title;
-            AutomationProperties.SetName(header, !isActive ? $"Ordenar por {title}"
-                : $"{title}, orden {(ViewModel.IsDescending ? "descendente" : "ascendente")}. Invertir");
+            AutomationProperties.SetName(header, !isActive ? T($"Ordenar por {title}", $"Sort by {title}")
+                : ViewModel.IsDescending ? T($"{title}, orden descendente. Invertir", $"{title}, descending order. Reverse")
+                : T($"{title}, orden ascendente. Invertir", $"{title}, ascending order. Reverse"));
         }
     }
 
@@ -186,7 +189,7 @@ public sealed partial class ProcessesPage : Page
     {
         int count = SelectedProcesses.Count;
         CloseButton.IsEnabled = count > 0;
-        CloseButton.Content = _selected.Count > 1 && count > 1 ? $"Finalizar {count}" : "Finalizar tarea";
+        CloseButton.Content = _selected.Count > 1 && count > 1 ? T($"Finalizar {count}", $"End {count}") : T("Finalizar tarea", "End task");
         CloseAllButton.IsEnabled = ViewModel.IsDevelopment && ViewModel.ClosableDevelopment().Count > 0;
     }
 
@@ -258,30 +261,30 @@ public sealed partial class ProcessesPage : Page
         IReadOnlyList<string> names = [.. App.Services.Guard.NamesProtecting(row.First)];
         if (names.Count > 0)
         {
-            Add($"Quitar la protección a {string.Join(" y ", names)}", () => _ = SetProtectedAsync(names, false));
+            Add(T($"Quitar la protección a {Texts.List(names)}", $"Remove protection from {Texts.List(names)}"), () => _ = SetProtectedAsync(names, false));
         }
         else if (row.Protection != Protection.Critical)
         {
             // En desarrollo el ejecutable es el mismo para todos: lo útil es proteger el proyecto o el script.
             if (!row.CanExpand && row.First.Dev?.Project is { } project)
-                Add($"Proteger el proyecto {project}", () => _ = SetProtectedAsync([project], true));
+                Add(T($"Proteger el proyecto {project}", $"Protect the project {project}"), () => _ = SetProtectedAsync([project], true));
             if (!row.CanExpand && row.First.Dev?.Script is { } script)
-                Add($"Proteger {script}", () => _ = SetProtectedAsync([script], true));
-            Add($"Proteger {row.ImageName}", () => _ = SetProtectedAsync([row.ImageName], true));
+                Add(T($"Proteger {script}", $"Protect {script}"), () => _ = SetProtectedAsync([script], true));
+            Add(T($"Proteger {row.ImageName}", $"Protect {row.ImageName}"), () => _ = SetProtectedAsync([row.ImageName], true));
         }
 
         menu.Items.Add(new MenuFlyoutSeparator());
-        if (row.IdText.Length > 0) Add("Ver detalles", () => _ = DialogGate.ShowAsync(new DetailsDialog(row.PlainName, ViewModel.Describe(row.First)), XamlRoot));
-        if (row.IdText.Length > 0) Add("Copiar PID", () => Copy(row.IdText));
-        if (row.AllPorts.Length > 0) Add("Copiar puerto", () => Copy(row.AllPorts));
-        Add("Copiar ruta", () => Copy(row.Path!), row.Path is not null);
-        Add("Abrir la carpeta del programa", () => OpenFolder(row.Path!), row.Path is not null);
+        if (row.IdText.Length > 0) Add(T("Ver detalles", "View details"), () => _ = DialogGate.ShowAsync(new DetailsDialog(row.PlainName, ViewModel.Describe(row.First)), XamlRoot));
+        if (row.IdText.Length > 0) Add(T("Copiar PID", "Copy PID"), () => Copy(row.IdText));
+        if (row.AllPorts.Length > 0) Add(row.AllPorts.Contains(',') ? T("Copiar puertos", "Copy ports") : T("Copiar puerto", "Copy port"), () => Copy(row.AllPorts));
+        Add(T("Copiar ruta", "Copy path"), () => Copy(row.Path!), row.Path is not null);
+        Add(T("Abrir la carpeta del programa", "Open the program’s folder"), () => OpenFolder(row.Path!), row.Path is not null);
         return menu;
 
         void Add(string text, Action action, bool isEnabled = true, VirtualKey key = VirtualKey.None)
         {
             var item = new MenuFlyoutItem { Text = text, IsEnabled = isEnabled };
-            if (key == VirtualKey.Delete) item.KeyboardAcceleratorTextOverride = "Supr";
+            if (key == VirtualKey.Delete) item.KeyboardAcceleratorTextOverride = T("Supr", "Del");
             item.Click += (_, _) => action();
             menu.Items.Add(item);
         }
@@ -307,7 +310,7 @@ public sealed partial class ProcessesPage : Page
     private async void OnCloseClick(object sender, RoutedEventArgs e) => await CloseSelectionAsync();
 
     private async void OnCloseAllClick(object sender, RoutedEventArgs e) =>
-        await CloseManyAsync(ViewModel.ClosableDevelopment(), "¿Cerrar todo lo de desarrollo?");
+        await CloseManyAsync(ViewModel.ClosableDevelopment(), T("¿Cerrar todo lo de desarrollo?", "Close everything in Development?"));
 
     private async Task CloseSelectionAsync()
     {
@@ -322,11 +325,11 @@ public sealed partial class ProcessesPage : Page
 
         if (_selected.Count > 1)
         {
-            await CloseManyAsync(processes, "¿Finalizar los procesos elegidos?");
+            await CloseManyAsync(processes, T("¿Finalizar los procesos elegidos?", "End the selected processes?"));
             return;
         }
 
-        if (!await DialogGate.AskAsync(XamlRoot, $"¿Finalizar {_selected[0].PlainName}?", CloseMessages.Confirm(processes), "Finalizar")) return;
+        if (!await DialogGate.AskAsync(XamlRoot, T($"¿Finalizar {_selected[0].PlainName}?", $"End {_selected[0].PlainName}?"), CloseMessages.Confirm(processes), T("Finalizar", "End"))) return;
 
         CloseReport report = await ViewModel.CloseAsync(processes);
         ShowResult(report.Name, CloseMessages.Describe(report), SeverityOf(report.Problem));
@@ -337,11 +340,13 @@ public sealed partial class ProcessesPage : Page
         if (processes.Count == 0) return;
 
         string detail = processes.Count == 1 ? CloseMessages.Confirm(processes) : CloseMessages.ConfirmMany(processes);
-        string action = processes.Count == 1 ? "Cerrar 1 proceso" : $"Cerrar {processes.Count} procesos";
+        string action = processes.Count == 1
+            ? T("Cerrar 1 proceso", "Close 1 process")
+            : T($"Cerrar {processes.Count} procesos", $"Close {processes.Count} processes");
         if (!await DialogGate.AskAsync(XamlRoot, question, detail, action)) return;
 
         BatchReport report = await ViewModel.CloseManyAsync(processes);
-        ShowResult("Desarrollo", CloseMessages.Describe(report), SeverityOf(report.Problem));
+        ShowResult(T("Desarrollo", "Development"), CloseMessages.Describe(report), SeverityOf(report.Problem));
     }
 
     private static InfoBarSeverity SeverityOf(CloseResult? problem) => problem switch
@@ -354,7 +359,9 @@ public sealed partial class ProcessesPage : Page
     private async Task SetProtectedAsync(IReadOnlyList<string> names, bool isProtected)
     {
         bool saved = await App.Services.SetProtectedAsync(names, isProtected);
-        if (!saved) ShowResult(names[0], "El cambio vale hasta que cierres Timonel: no se pudo guardar.", InfoBarSeverity.Warning);
+        if (!saved) ShowResult(names[0], T(
+            "El cambio vale hasta que cierres Timonel: no se pudo guardar.",
+            "The change lasts until you close Timonel: it couldn’t be saved."), InfoBarSeverity.Warning);
     }
 
     private void ShowResult(string title, string message, InfoBarSeverity severity)
@@ -367,7 +374,8 @@ public sealed partial class ProcessesPage : Page
     }
 
     private async void OnHistoryClick(object sender, RoutedEventArgs e) =>
-        await DialogGate.ShowAsync(new HistoryDialog("Historial de cierres", "Todavía no has cerrado nada desde Timonel.",
+        await DialogGate.ShowAsync(new HistoryDialog(
+            T("Historial de cierres", "Closing history"), T("Todavía no has cerrado nada desde Timonel.", "You haven’t closed anything from Timonel yet."),
             () => [.. App.Services.History.Records.Select(HistoryLine.From)], App.Services.History.Clear), XamlRoot);
 
     private async void OnProtectedClick(object sender, RoutedEventArgs e) => await DialogGate.ShowAsync(new ProtectedDialog(App.Services), XamlRoot);

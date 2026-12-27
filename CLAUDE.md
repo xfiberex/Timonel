@@ -3,7 +3,7 @@
 App WinUI 3 (C#, .NET 11) para gestionar un PC con Windows. Lee `CONTEXT.md` (arquitectura, reglas y decisiones) y
 `ROADMAP.md` (fases y límites de coste) antes de cambiar nada.
 
-- Documentación, comentarios y textos de la interfaz, en español. Identificadores, en inglés.
+- Documentación y comentarios, en español. Identificadores, en inglés. Textos de la interfaz, en los dos idiomas.
 - `.\verify.ps1` antes de dar algo por hecho; `-Full` si toca la interfaz.
 - Al cerrar una fase, ejecuta `tools\measure.ps1` y anota las cifras en `ROADMAP.md`.
 - Los `.ps1` van con BOM: PowerShell 5.1 estropea los acentos sin él.

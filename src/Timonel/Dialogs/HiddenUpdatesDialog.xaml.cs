@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Timonel.Core.ViewModels;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Dialogs;
 
@@ -25,7 +26,7 @@ public sealed partial class HiddenUpdatesDialog : ContentDialog
     private void Fill()
     {
         List.ItemsSource = _viewModel.Hidden
-            .Select(h => new HiddenUpdateLine(h.Id, h.Version is null ? "Siempre oculto" : $"Solo la versión {h.Version}")).ToList();
+            .Select(h => new HiddenUpdateLine(h.Id, h.Version is null ? T("Siempre oculto", "Always hidden") : T($"Solo la versión {h.Version}", $"Only version {h.Version}"))).ToList();
         Empty.Visibility = _viewModel.Hidden.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 

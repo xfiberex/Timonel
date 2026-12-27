@@ -3,6 +3,7 @@
     x:Class="Timonel.Pages.ServicesPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Timonel.Controls"
     xmlns:local="using:Timonel.Pages"
     xmlns:vm="using:Timonel.Core.ViewModels">
 
@@ -18,10 +19,10 @@
                 AutomationProperties.AutomationId="PageTitle"
                 AutomationProperties.HeadingLevel="Level1"
                 Style="{ThemeResource TitleTextBlockStyle}"
-                Text="Servicios" />
+                Text="{controls:T Es='Servicios', En='Services'}" />
             <SelectorBar x:Name="ViewBar" Margin="-12,0,0,0" SelectionChanged="OnViewChanged">
-                <SelectorBarItem x:Name="DevelopmentItem" AutomationProperties.AutomationId="ServicesDevelopment" Text="Desarrollo" />
-                <SelectorBarItem x:Name="AllItem" AutomationProperties.AutomationId="ServicesAll" Text="Todos" />
+                <SelectorBarItem x:Name="DevelopmentItem" AutomationProperties.AutomationId="ServicesDevelopment" Text="{controls:T Es='Desarrollo', En='Development'}" />
+                <SelectorBarItem x:Name="AllItem" AutomationProperties.AutomationId="ServicesAll" Text="{controls:T Es='Todos', En='All'}" />
             </SelectorBar>
         </StackPanel>
 
@@ -33,8 +34,8 @@
                 </Grid.ColumnDefinitions>
                 <AutoSuggestBox
                     AutomationProperties.AutomationId="Search"
-                    AutomationProperties.Name="Buscar servicios por nombre o puerto"
-                    PlaceholderText="Nombre o puerto"
+                    AutomationProperties.Name="{controls:T Es='Buscar servicios por nombre o puerto', En='Search services by name or port'}"
+                    PlaceholderText="{controls:T Es='Nombre o puerto', En='Name or port'}"
                     QueryIcon="Find"
                     Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             </Grid>
@@ -43,24 +44,24 @@
                     x:Name="StartButton"
                     AutomationProperties.AutomationId="StartService"
                     Click="OnStartClick"
-                    Content="Arrancar"
+                    Content="{controls:T Es='Arrancar', En='Start'}"
                     IsEnabled="False" />
                 <Button
                     x:Name="StopButton"
                     AutomationProperties.AutomationId="StopService"
                     Click="OnStopClick"
-                    Content="Detener"
+                    Content="{controls:T Es='Detener', En='Stop'}"
                     IsEnabled="False" />
                 <Button
                     x:Name="RestartButton"
                     AutomationProperties.AutomationId="RestartService"
                     Click="OnRestartClick"
-                    Content="Reiniciar"
+                    Content="{controls:T Es='Reiniciar', En='Restart'}"
                     IsEnabled="False" />
                 <DropDownButton
                     x:Name="StartModeButton"
                     AutomationProperties.AutomationId="StartMode"
-                    Content="Arranque"
+                    Content="{controls:T Es='Arranque', En='Startup'}"
                     IsEnabled="False">
                     <DropDownButton.Flyout>
                         <MenuFlyout x:Name="StartModeMenu" Opening="OnStartModeOpening" />
@@ -70,13 +71,13 @@
                     x:Name="ChangesButton"
                     AutomationProperties.AutomationId="ServiceChanges"
                     Click="OnChangesClick"
-                    Content="Deshacer cambios" />
+                    Content="{controls:T Es='Deshacer cambios', En='Undo changes'}" />
             </StackPanel>
             <InfoBar
-                Title="No se pudo leer la lista de servicios"
+                Title="{controls:T Es='No se pudo leer la lista de servicios', En='Couldn’t read the list of services'}"
                 IsClosable="False"
                 IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
-                Message="Se vuelve a intentar cada dos segundos."
+                Message="{controls:T Es='Se vuelve a intentar cada dos segundos.', En='Timonel tries again every two seconds.'}"
                 Severity="Warning"
                 Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}" />
             <StackPanel
@@ -114,14 +115,14 @@
                         <ColumnDefinition Width="88" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="Nombre" />
-                    <TextBlock Grid.Column="1" Text="Estado" />
-                    <TextBlock Grid.Column="2" Width="{x:Bind ViewModel.Columns.Start, Mode=OneWay}" Text="Arranque" />
-                    <TextBlock Grid.Column="3" Text="Puerto" TextAlignment="Right" />
+                    <TextBlock Text="{controls:T Es='Nombre', En='Name'}" />
+                    <TextBlock Grid.Column="1" Text="{controls:T Es='Estado', En='Status'}" />
+                    <TextBlock Grid.Column="2" Width="{x:Bind ViewModel.Columns.Start, Mode=OneWay}" Text="{controls:T Es='Arranque', En='Startup'}" />
+                    <TextBlock Grid.Column="3" Text="{controls:T Es='Puerto', En='Port'}" TextAlignment="Right" />
                     <TextBlock
                         Grid.Column="4"
                         Width="{x:Bind ViewModel.Columns.Memory, Mode=OneWay}"
-                        Text="Memoria"
+                        Text="{controls:T Es='Memoria', En='Memory'}"
                         TextAlignment="Right" />
                 </Grid>
 
@@ -130,7 +131,7 @@
                     Grid.Row="1"
                     Padding="0,2,0,8"
                     AutomationProperties.AutomationId="ServiceList"
-                    AutomationProperties.Name="Servicios"
+                    AutomationProperties.Name="{controls:T Es='Servicios', En='Services'}"
                     ItemsPanel="{StaticResource ShortCachePanel}"
                     ItemsSource="{x:Bind ViewModel.Rows}"
                     SelectionChanged="OnSelectionChanged"

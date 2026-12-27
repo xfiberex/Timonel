@@ -3,24 +3,25 @@
     x:Class="Timonel.Dialogs.LeftoversDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Timonel.Controls"
     xmlns:local="using:Timonel.Dialogs"
-    Title="Puede que haya quedado algo"
-    CloseButtonText="Dejarlo todo"
+    Title="{controls:T Es='Puede que haya quedado algo', En='Something may have been left behind'}"
+    CloseButtonText="{controls:T Es='Dejarlo todo', En='Leave everything'}"
     DefaultButton="Close"
     IsPrimaryButtonEnabled="False"
     PrimaryButtonClick="OnRecycleClick"
-    PrimaryButtonText="Enviar a la papelera">
+    PrimaryButtonText="{controls:T Es='Enviar a la papelera', En='Move to Recycle Bin'}">
 
     <StackPanel MinWidth="400" Spacing="12">
         <TextBlock
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            Text="Estas carpetas se llaman como lo que has desinstalado. Pueden tener tus datos o tu configuración: marca solo las que no quieras. Van a la papelera, así que se pueden recuperar."
+            Text="{controls:T Es='Estas carpetas se llaman como lo que has desinstalado. Pueden tener tus datos o tu configuración: marca solo las que no quieras. Van a la papelera, así que se pueden recuperar.', En='These folders are named after what you uninstalled. They may hold your data or settings, so select only the ones you don’t want. They go to the Recycle Bin, so you can get them back.'}"
             TextWrapping="Wrap" />
         <ListView
             x:Name="List"
             MaxHeight="320"
             AutomationProperties.AutomationId="LeftoverList"
-            AutomationProperties.Name="Carpetas"
+            AutomationProperties.Name="{controls:T Es='Carpetas', En='Folders'}"
             SelectionChanged="OnSelectionChanged"
             SelectionMode="Multiple">
             <ListView.ItemTemplate>
@@ -36,7 +37,7 @@
             x:Name="Problem"
             AutomationProperties.LiveSetting="Polite"
             Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-            Text="Lo que sigue aquí no se pudo mover: está en uso o hace falta ser administrador."
+            Text="{controls:T Es='Lo que sigue aquí no se pudo mover: está en uso o hace falta ser administrador.', En='What is still here couldn’t be moved: it’s in use, or you need to be an administrator.'}"
             TextWrapping="Wrap"
             Visibility="Collapsed" />
     </StackPanel>

@@ -68,6 +68,10 @@ cambia la carpeta; la usan los UI tests.
   ejecutables de fábrica protegidos y usan una copia de `ping.exe` con nombre propio.
 - **Lo que se deja de usar se devuelve.** `MemoryKeeper` recoge al cambiar de sección, al minimizar y después de recorrer
   el disco. Las listas largas usan `ShortCachePanel`.
+- **Cada texto lleva sus dos idiomas juntos**: `T("Cerrar", "Close")` en C#, y `{controls:T Es='Cerrar', En='Close'}` en
+  XAML. `TextsTests` busca en el código los que falten. No se guardan en un campo estático: se quedarían en el idioma del
+  primer uso. Las enumeraciones van con `Texts.List`, y lo que cuenta cosas concuerda en número.
+- **Las fechas y los decimales siguen la región de Windows**, no el idioma de la app.
 - **Nada bloqueante en el hilo de la interfaz.** Las lecturas van en `Task.Run`.
 
 ## Decisiones
@@ -112,3 +116,5 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | Licencia GPL-3.0 | La misma que ProcessDevKill. Lo que viene de WingetUSoft es MIT, que se puede incluir en un proyecto GPL |
 | 2026-12-27 | Recoger la memoria a propósito | .NET no ve lo que ocupan las páginas de WinUI y no pasaba nunca: la app llegaba a 141 MB. Los ajustes del recolector y precompilar se probaron y apenas cambian nada |
 | 2026-12-27 | .NET 11 | El SDK 10 ya no está en el equipo de sobremesa, y mantener dos no aporta nada. En la laptop hay que instalar el 11 antes de compilar |
+| 2026-12-27 | Solo español e inglés, juntos en el código y no en `.resw` | Con dos idiomas, el compilador impide que falte uno y se revisan a la vez. `Timonel.Core` no puede leer `.resw`. Un tercero obligaría a cambiarlo |
+| 2026-12-27 | El idioma se aplica al volver a abrir | Los ViewModels guardan textos ya escritos: cambiarlo en marcha dejaría la app a medias |

@@ -1,4 +1,5 @@
 using Timonel.Core.Storage;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.Programs;
 
@@ -26,15 +27,15 @@ public interface IElevatedBatch : IAsyncDisposable
 }
 
 /// <summary>El usuario contestó que no a la pregunta de Windows.</summary>
-public sealed class PermissionDeniedException() : OperationCanceledException("No diste permiso de administrador.");
+public sealed class PermissionDeniedException() : OperationCanceledException(T("No diste permiso de administrador.", "You didn’t give administrator permission."));
 
 /// <summary>Decide qué programas de un trabajo van juntos con un solo permiso, si el usuario lo tiene encendido.</summary>
 public sealed class SinglePermission(IElevatedWinget elevated, AppSettings settings)
 {
     /// <summary>Qué va a preguntar Windows al trabajar con unos programas.</summary>
     public string Describe(IEnumerable<(string Id, string Source)> programs) => Choose(programs).Count > 0
-        ? "Windows te pedirá permiso una sola vez, al empezar"
-        : "Windows puede pedirte permiso con cada uno";
+        ? T("Windows te pedirá permiso una sola vez, al empezar", "Windows will ask for your permission only once, at the start")
+        : T("Windows puede pedirte permiso con cada uno", "Windows may ask for your permission for each one");
 
     /// <summary>Prepara un trabajo. El permiso no se pide hasta el primer programa que lo aproveche.</summary>
     public PermissionBatch Prepare(ProgramVerb verb, IEnumerable<(string Id, string Source)> programs) =>

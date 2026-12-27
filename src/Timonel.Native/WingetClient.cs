@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using Timonel.Core.Programs;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Native;
 
@@ -132,7 +133,9 @@ public sealed class WingetClient(string path) : IWinget
         }
         catch (Win32Exception)
         {
-            throw new WingetException("No se encuentra winget. Instala o actualiza «Instalador de aplicación» desde Microsoft Store.");
+            throw new WingetException(T(
+                "No se encuentra winget. Instala o actualiza «Instalador de aplicación» desde Microsoft Store.",
+                "Can’t find winget. Install or update “App Installer” from Microsoft Store."));
         }
     }
 

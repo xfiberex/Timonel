@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using Timonel.Core.ViewModels;
 using Timonel.Shell;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Pages.Cleanup;
 
@@ -65,7 +66,7 @@ public sealed partial class TemporaryPage : Page
         IReadOnlyList<CleanupRow> rows = Selected;
         AnalyzeButton.IsEnabled = isFree;
         CleanButton.IsEnabled = isFree && rows.Count > 0;
-        CleanButton.Content = rows.Count > 0 ? $"Limpiar {ViewModel.Total(rows)}" : "Limpiar";
+        CleanButton.Content = T("Limpiar", "Clean up") + (rows.Count > 0 ? $" {ViewModel.Total(rows)}" : "");
     }
 
     private async void OnCleanClick(object sender, RoutedEventArgs e)
@@ -74,9 +75,10 @@ public sealed partial class TemporaryPage : Page
         string total = ViewModel.Total(rows);
         bool accepted = await DialogGate.AskAsync(
             XamlRoot,
-            $"¿Borrar {total}?",
-            string.Join("\n", rows.Select(r => $"    {r.Name}, {r.SizeText}")) + "\n\nNo va a la papelera: no se podrá recuperar.",
-            "Borrar",
+            T($"¿Borrar {total}?", $"Delete {total}?"),
+            string.Join("\n", rows.Select(r => $"    {r.Name}, {r.SizeText}")) + "\n\n"
+                + T("No va a la papelera: no se podrá recuperar.", "It doesn’t go to the Recycle Bin: you won’t be able to get it back."),
+            T("Borrar", "Delete"),
             isActionDefault: false);
         if (!accepted) return;
 

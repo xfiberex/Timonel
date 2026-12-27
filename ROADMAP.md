@@ -13,6 +13,7 @@
 | **5b** | Limpieza: temporales y archivos grandes | ✅ Hecha |
 | **6a** | Todos los servicios de Windows, con búsqueda | ✅ Hecha |
 | **6b** | Procesos: detalles y usuarios | ✅ Hecha |
+| **7a** | Español e inglés | ✅ Hecha |
 
 ## Límites de coste
 
@@ -37,6 +38,9 @@ El arranque es el de una copia recién publicada, y la primera vez varía mucho,
 | Limpieza | — | — | — | — | — | — | — | 121,9 MB, 0,10 % | 141,4 MB, 0,07 % | 92,2 MB, 0,05 % |
 | Minimizada | 60,6 MB, 0,01 % | 96,8 MB, 0,03 % | 104,7 MB, 0,01 % | 109,9 MB, 0,00 % | 113,4 MB, 0,03 % | 118,6 MB, 0,05 % | 111,8 MB, 0,05 % | 122,1 MB, 0,05 % | 141,5 MB, 0,10 % | 91,4 MB, 0,10 % |
 
+La fase 7a no está en la tabla porque se hizo en otro equipo. Comparada allí con la versión anterior, no cambian ni el
+tamaño, ni el arranque, ni la memoria.
+
 ## Fuera de alcance
 
 - **«Liberar memoria».** Vaciar la memoria de los procesos baja el porcentaje un momento, pero Windows tiene que volver a
@@ -53,8 +57,3 @@ El arranque es el de una copia recién publicada, y la primera vez varía mucho,
 - **GPU** en Rendimiento.
 - **Tareas programadas en Arranque.** Algunos programas se abren al iniciar sesión con una tarea, y esas no salen.
 - **Bandeja del sistema.** El Auto-Kill y el atajo funcionan con la ventana minimizada, no con la app cerrada.
-
-## Por decidir
-
-- **Idiomas.** De momento solo español, con los textos en el código. WingetUSoft tiene cinco; cuanto más tarde se
-  decida, más textos habrá que mover.

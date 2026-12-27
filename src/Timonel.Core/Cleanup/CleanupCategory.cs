@@ -1,3 +1,5 @@
+using static Timonel.Core.Text.Texts;
+
 namespace Timonel.Core.Cleanup;
 
 /// <summary>Las carpetas de este usuario en las que se busca qué limpiar.</summary>
@@ -15,8 +17,13 @@ public sealed record CleanupFolders(string Temp, string Local)
 /// <param name="Folders">Las carpetas que se vacían.</param>
 public sealed record CleanupCategory(string Name, string Description, IReadOnlyList<string> Folders)
 {
-    private const string Redownload = "Copias de paquetes ya descargados. Se vuelven a descargar cuando hagan falta.";
-    private const string Browser = "Copias de páginas ya visitadas. No borra contraseñas, historial ni sesiones, pero las primeras visitas irán más lentas.";
+    private static string Redownload => T(
+        "Copias de paquetes ya descargados. Se vuelven a descargar cuando hacen falta.",
+        "Copies of packages you already downloaded. They are downloaded again when needed.");
+
+    private static string Browser => T(
+        "Copias de páginas ya visitadas. No borra contraseñas, historial ni sesiones, pero las primeras visitas irán más lentas.",
+        "Copies of pages you already visited. It doesn’t delete passwords, history, or sessions, but your first visits will be slower.");
 
     /// <summary>Lo que tienen que llevar sin cambiar, o cero si no importa.</summary>
     public TimeSpan MinimumAge { get; init; }
@@ -33,28 +40,43 @@ public sealed record CleanupCategory(string Name, string Description, IReadOnlyL
         string local = folders.Local;
         return
         [
-            new("Archivos temporales", "Los que llevan una semana sin cambiar. Los dejan los instaladores y los programas que se cierran mal.", [folders.Temp])
+            new(
+                T("Archivos temporales", "Temporary files"),
+                T(
+                    "Los que llevan una semana sin cambiar. Los dejan los instaladores y los programas que se cierran mal.",
+                    "The ones that haven’t changed in a week. Installers and programs that crash leave them behind."),
+                [folders.Temp])
             {
                 MinimumAge = TimeSpan.FromDays(7),
                 IsSuggested = true,
             },
-            new("Informes de error", "Copias que Windows guarda cuando un programa falla. Solo sirven para investigar el fallo.",
+            new(
+                T("Informes de error", "Error reports"),
+                T(
+                    "Copias que Windows guarda cuando un programa falla. Solo sirven para investigar el fallo.",
+                    "Copies Windows keeps when a program crashes. They are only useful for investigating the crash."),
                 [Path.Combine(local, "CrashDumps"), Path.Combine(local, @"Microsoft\Windows\WER\ReportArchive"), Path.Combine(local, @"Microsoft\Windows\WER\ReportQueue")])
             {
                 IsSuggested = true,
             },
-            new("Caché gráfica", "La rehacen los juegos y los programas. La primera vez pueden tardar más en abrirse.",
+            new(
+                T("Caché gráfica", "Graphics cache"),
+                T(
+                    "La rehacen los juegos y los programas. La primera vez pueden tardar más en abrirse.",
+                    "Games and programs rebuild it. They may take longer to open the first time."),
                 [.. new[] { "D3DSCache", @"AMD\DxCache", @"AMD\DxcCache", @"AMD\VkCache", @"NVIDIA\DXCache", @"NVIDIA\GLCache" }.Select(f => Path.Combine(local, f))]),
-            Chromium("Caché de Microsoft Edge", Path.Combine(local, @"Microsoft\Edge\User Data"), "msedge.exe"),
-            Chromium("Caché de Google Chrome", Path.Combine(local, @"Google\Chrome\User Data"), "chrome.exe"),
-            Chromium("Caché de Brave", Path.Combine(local, @"BraveSoftware\Brave-Browser\User Data"), "brave.exe"),
-            new("Caché de npm", Redownload, [Path.Combine(local, "npm-cache")]),
-            new("Caché de pnpm", Redownload, [Path.Combine(local, "pnpm-cache")]),
-            new("Caché de Yarn", Redownload, [Path.Combine(local, @"Yarn\Cache")]),
-            new("Caché de NuGet", Redownload, [Path.Combine(local, @"NuGet\v3-cache")]),
-            new("Caché de pip", Redownload, [Path.Combine(local, @"pip\Cache")]),
+            Chromium(CacheOf("Microsoft Edge"), Path.Combine(local, @"Microsoft\Edge\User Data"), "msedge.exe"),
+            Chromium(CacheOf("Google Chrome"), Path.Combine(local, @"Google\Chrome\User Data"), "chrome.exe"),
+            Chromium(CacheOf("Brave"), Path.Combine(local, @"BraveSoftware\Brave-Browser\User Data"), "brave.exe"),
+            new(CacheOf("npm"), Redownload, [Path.Combine(local, "npm-cache")]),
+            new(CacheOf("pnpm"), Redownload, [Path.Combine(local, "pnpm-cache")]),
+            new(CacheOf("Yarn"), Redownload, [Path.Combine(local, @"Yarn\Cache")]),
+            new(CacheOf("NuGet"), Redownload, [Path.Combine(local, @"NuGet\v3-cache")]),
+            new(CacheOf("pip"), Redownload, [Path.Combine(local, @"pip\Cache")]),
         ];
     }
+
+    private static string CacheOf(string program) => T($"Caché de {program}", $"{program} cache");
 
     /// <summary>Solo las cachés de cada perfil: al lado, en la misma carpeta, están las contraseñas y los marcadores.</summary>
     private static CleanupCategory Chromium(string name, string data, string executable)

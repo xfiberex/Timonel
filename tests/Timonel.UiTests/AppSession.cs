@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json.Nodes;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
 using FlaUI.Core.Tools;
@@ -25,7 +26,10 @@ public sealed class AppSession : IDisposable
     /// <param name="winget">Un winget de mentira. Sin él, la página Programas preguntaría al de verdad.</param>
     public AppSession(string? settings = null, string? winget = null)
     {
-        if (settings is not null) File.WriteAllText(Path.Combine(_data, "settings.json"), settings);
+        // El idioma se fija: los textos que buscan las pruebas no pueden depender del Windows en el que corran.
+        JsonObject json = JsonNode.Parse(settings ?? "{}")!.AsObject();
+        json.TryAdd("Language", "Spanish");
+        File.WriteAllText(SettingsPath, json.ToJsonString());
         var start = new ProcessStartInfo(AppPath) { UseShellExecute = false };
         start.Environment["TIMONEL_DATA"] = _data;
         start.Environment["TIMONEL_WINGET"] = winget ?? Path.Combine(_data, "sin-winget.exe");

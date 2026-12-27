@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Timonel.Core.Processes;
 using Timonel.Core.Text;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.ViewModels;
 
@@ -134,7 +135,7 @@ public sealed partial class ProcessRow(string key, string? parentKey, ProcessCol
         Path = First.Path;
         Closable = [.. processes.Where(p => guard.Check(p) == Protection.None)];
         Protection = Closable.Count > 0 ? Protection.None : guard.Check(First);
-        IdleText = idle is { } time ? $"Sin actividad desde hace {Format.Duration(time)} y ocupa un puerto" : "";
+        IdleText = idle is { } time ? T($"Lleva {Format.Duration(time)} sin actividad y ocupa un puerto", $"Idle for {Format.Duration(time)} and holding a port") : "";
         PortText = ports.Count > 1 ? $"{ports[0]} +{ports.Count - 1}" : ports.Count == 1 ? $"{ports[0]}" : "";
         AllPorts = string.Join(", ", ports);
         CpuText = Format.FinePercent(cpu, culture);
@@ -147,14 +148,16 @@ public sealed partial class ProcessRow(string key, string? parentKey, ProcessCol
     {
         string state = Protection switch
         {
-            Protection.Critical => ", proceso crítico de Windows",
-            Protection.ByUser => ", protegido",
+            Protection.Critical => T(", proceso crítico de Windows", ", critical Windows process"),
+            Protection.ByUser => T(", protegido", ", protected"),
             _ => "",
         };
         string detail = Detail.Length > 0 ? $", {Detail}" : "";
-        string port = AllPorts.Length > 0 ? $", puerto {AllPorts}" : "";
+        string port = AllPorts.Length == 0 ? ""
+            : AllPorts.Contains(',') ? $", {T("puertos", "ports")} {AllPorts}"
+            : $", {T("puerto", "port")} {AllPorts}";
         string id = IdText.Length > 0 ? $", PID {IdText}" : "";
         string idle = IdleText.Length > 0 ? $", {IdleText}" : "";
-        return $"{Name}{detail}{id}{port}, CPU {CpuText}, memoria {MemoryText}{state}{idle}";
+        return $"{Name}{detail}{id}{port}, CPU {CpuText}, {T("memoria", "memory")} {MemoryText}{state}{idle}";
     }
 }

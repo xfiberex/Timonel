@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Timonel.Core.Processes;
 using Timonel.Core.Storage;
 using Timonel.Core.Text;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.ViewModels;
 
@@ -235,10 +236,10 @@ public sealed partial class ProcessesViewModel : ObservableObject
         Fill(rows);
         Summary = IsDevelopment ? Summarize([.. _monitor.Development]) : "";
         EmptyText = rows.Count > 0 ? ""
-            : search.Length == 0 ? "No hay ningún proceso de desarrollo en marcha."
-            : IsDevelopment ? $"Ningún proceso de desarrollo coincide con «{search}». Prueba en Todos."
-            : int.TryParse(search, out int number) ? $"Ningún proceso usa el puerto {number} ni tiene ese PID."
-            : $"Ningún proceso coincide con «{search}».";
+            : search.Length == 0 ? T("No hay ningún proceso de desarrollo en marcha.", "No development processes are running.")
+            : IsDevelopment ? T($"Ningún proceso de desarrollo coincide con «{search}». Prueba en Todos.", $"No development process matches “{search}”. Try All.")
+            : int.TryParse(search, out int number) ? T($"Ningún proceso usa el puerto {number} ni tiene ese PID.", $"No process uses port {number} or has that PID.")
+            : T($"Ningún proceso coincide con «{search}».", $"No process matches “{search}”.");
     }
 
     private TimeSpan? IdleOf(ProcessUsage process) => _idle.TryGetValue(process.Snapshot.Identity, out TimeSpan idle) ? idle : null;
@@ -249,8 +250,11 @@ public sealed partial class ProcessesViewModel : ObservableObject
 
         ulong memory = 0;
         foreach (ProcessUsage process in processes) memory += process.Snapshot.MemoryBytes;
-        string count = processes.Count == 1 ? "1 proceso usa" : $"{processes.Count} procesos usan";
-        return $"{count} {Format.FinePercent(processes.Sum(p => p.Cpu), _culture)} de CPU y {Format.Bytes(memory, _culture)} de memoria";
+        string count = processes.Count == 1
+            ? T("1 proceso usa", "1 process uses")
+            : T($"{processes.Count} procesos usan", $"{processes.Count} processes use");
+        string cpu = Format.FinePercent(processes.Sum(p => p.Cpu), _culture), bytes = Format.Bytes(memory, _culture);
+        return T($"{count} {cpu} de CPU y {bytes} de memoria", $"{count} {cpu} of CPU and {bytes} of memory");
     }
 
     private void Fill(IReadOnlyList<ProcessRow> rows)

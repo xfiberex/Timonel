@@ -19,28 +19,28 @@
                     x:Name="CheckButton"
                     AutomationProperties.AutomationId="CheckUpdates"
                     Click="OnCheckClick"
-                    Content="Buscar actualizaciones" />
+                    Content="{controls:T Es='Buscar actualizaciones', En='Check for updates'}" />
                 <Button
                     x:Name="UpdateButton"
                     AutomationProperties.AutomationId="UpdateSelected"
                     Click="OnUpdateClick"
-                    Content="Actualizar"
+                    Content="{controls:T Es='Actualizar', En='Update'}"
                     IsEnabled="False" />
                 <Button
                     x:Name="UpdateAllButton"
                     AutomationProperties.AutomationId="UpdateAll"
                     Click="OnUpdateAllClick"
-                    Content="Actualizar todo"
+                    Content="{controls:T Es='Actualizar todo', En='Update all'}"
                     IsEnabled="False" />
                 <Button
                     AutomationProperties.AutomationId="More"
-                    AutomationProperties.Name="Más opciones"
-                    ToolTipService.ToolTip="Más opciones">
+                    AutomationProperties.Name="{controls:T Es='Más opciones', En='More options'}"
+                    ToolTipService.ToolTip="{controls:T Es='Más opciones', En='More options'}">
                     <FontIcon FontSize="16" Glyph="&#xE712;" />
                     <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
-                            <MenuFlyoutItem Click="OnHistoryClick" Text="Historial de actualizaciones" />
-                            <MenuFlyoutItem Click="OnHiddenClick" Text="Actualizaciones ocultas" />
+                            <MenuFlyoutItem Click="OnHistoryClick" Text="{controls:T Es='Historial de actualizaciones', En='Update history'}" />
+                            <MenuFlyoutItem Click="OnHiddenClick" Text="{controls:T Es='Actualizaciones ocultas', En='Hidden updates'}" />
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
@@ -53,7 +53,7 @@
                 TextTrimming="CharacterEllipsis"
                 Visibility="{x:Bind local:UpdatesPage.HasText(ViewModel.Summary), Mode=OneWay}" />
             <InfoBar
-                Title="winget no pudo contestar"
+                Title="{controls:T Es='winget no pudo contestar', En='winget couldn’t answer'}"
                 IsClosable="False"
                 IsOpen="True"
                 Message="{x:Bind ViewModel.Error, Mode=OneWay}"
@@ -69,7 +69,7 @@
                 </Grid.RowDefinitions>
                 <ProgressBar
                     VerticalAlignment="Top"
-                    AutomationProperties.Name="Consultando a winget"
+                    AutomationProperties.Name="{controls:T Es='Consultando a winget', En='Asking winget'}"
                     IsIndeterminate="True"
                     Visibility="{x:Bind ViewModel.IsChecking, Mode=OneWay}" />
 
@@ -78,7 +78,7 @@
                     Grid.Row="1"
                     Padding="0,4,0,8"
                     AutomationProperties.AutomationId="ProgramList"
-                    AutomationProperties.Name="Programas con versión nueva"
+                    AutomationProperties.Name="{controls:T Es='Programas con versión nueva', En='Programs with a new version'}"
                     ContextRequested="OnContextRequested"
                     IsMultiSelectCheckBoxEnabled="True"
                     ItemsPanel="{StaticResource ShortCachePanel}"

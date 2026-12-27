@@ -147,8 +147,8 @@ public sealed class DevelopmentTests : IDisposable
         ProcessSnapshot[] many = [.. Enumerable.Range(1, 12).Select(i => Dev(i, 1) with { Dev = new($"s{i}", null) })];
         Assert.Contains("    s8\n    y 4 más\n", CloseMessages.ConfirmMany(many));
 
-        Assert.StartsWith("Se cerró s1, s2 y s3 por pasar de 2 GB", CloseMessages.AutoKill(new(["s1", "s2", "s3"], [], null, []), "2 GB"));
-        Assert.StartsWith("Se cerró a, b, c, d, e y 2 más por", CloseMessages.AutoKill(new([.. "abcdefg".Select(c => $"{c}")], [], null, []), "2 GB"));
+        Assert.StartsWith("Se cerraron s1, s2 y s3 por pasar de 2 GB", CloseMessages.AutoKill(new(["s1", "s2", "s3"], [], null, []), "2 GB"));
+        Assert.StartsWith("Se cerraron a, b, c, d, e y 2 más por", CloseMessages.AutoKill(new([.. "abcdefg".Select(c => $"{c}")], [], null, []), "2 GB"));
     }
 
     /// <summary>Contra un proceso real, con espacios y comillas, que es donde se rompe separar la línea a mano.</summary>

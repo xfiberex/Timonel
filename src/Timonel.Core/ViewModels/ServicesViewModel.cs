@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Timonel.Core.Processes;
 using Timonel.Core.Services;
 using Timonel.Core.Text;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.ViewModels;
 
@@ -48,7 +49,7 @@ public sealed partial class ServiceRow(string name, ServiceColumns columns) : Ob
     public bool CanChangeStart => !IsEssential && StartMode != StartMode.Unknown && !ServiceRules.IsPerSession(Name);
 
     /// <summary>El nombre interno y, si no se puede tocar, por qué.</summary>
-    public string Detail => IsEssential ? $"{Name} · Windows depende de él" : Name;
+    public string Detail => IsEssential ? $"{Name} · {T("Windows depende de él", "Windows depends on it")}" : Name;
 
     [ObservableProperty]
     public partial ServiceState State { get; private set; }
@@ -72,9 +73,9 @@ public sealed partial class ServiceRow(string name, ServiceColumns columns) : Ob
         State = service.Entry.State;
         StateText = State switch
         {
-            ServiceState.Running => "En marcha",
-            ServiceState.Stopped => "Detenido",
-            _ => "Cambiando",
+            ServiceState.Running => T("En marcha", "Running"),
+            ServiceState.Stopped => T("Detenido", "Stopped"),
+            _ => T("Cambiando", "Changing"),
         };
         StartText = ServiceMessages.NameOf(StartMode);
         PortText = string.Join(", ", service.Ports);
@@ -84,10 +85,12 @@ public sealed partial class ServiceRow(string name, ServiceColumns columns) : Ob
     /// <summary>La fila leída de corrido: es lo que dice el lector de pantalla.</summary>
     public override string ToString()
     {
-        string port = PortText.Length > 0 ? $", puerto {PortText}" : "";
-        string memory = MemoryText.Length > 0 ? $", memoria {MemoryText}" : "";
-        string essential = IsEssential ? ", Windows depende de él" : "";
-        return $"{DisplayName}, {StateText}, arranque {StartText}{port}{memory}{essential}";
+        string port = PortText.Length == 0 ? ""
+            : PortText.Contains(',') ? $", {T("puertos", "ports")} {PortText}"
+            : $", {T("puerto", "port")} {PortText}";
+        string memory = MemoryText.Length > 0 ? $", {T("memoria", "memory")} {MemoryText}" : "";
+        string essential = IsEssential ? T(", Windows depende de él", ", Windows depends on it") : "";
+        return $"{DisplayName}, {StateText}, {T("arranque", "startup")} {StartText}{port}{memory}{essential}";
     }
 }
 
@@ -191,15 +194,15 @@ public sealed partial class ServicesViewModel(
     public Task<ServiceReport> ControlAsync(ServiceRow row, ServiceVerb verb) => RunAsync(
         verb switch
         {
-            ServiceVerb.Start => $"Arrancando {row.DisplayName}…",
-            ServiceVerb.Stop => $"Deteniendo {row.DisplayName}…",
-            _ => $"Reiniciando {row.DisplayName}…",
+            ServiceVerb.Start => T($"Arrancando {row.DisplayName}…", $"Starting {row.DisplayName}…"),
+            ServiceVerb.Stop => T($"Deteniendo {row.DisplayName}…", $"Stopping {row.DisplayName}…"),
+            _ => T($"Reiniciando {row.DisplayName}…", $"Restarting {row.DisplayName}…"),
         },
         () => manager.Control(verb, row.Name));
 
     /// <summary>Cambia cuándo arranca un servicio.</summary>
     public Task<ServiceReport> SetStartModeAsync(string name, string displayName, StartMode mode) =>
-        RunAsync($"Cambiando el arranque de {displayName}…", () => manager.SetStartMode(name, displayName, mode));
+        RunAsync(T($"Cambiando el arranque de {displayName}…", $"Changing how {displayName} starts…"), () => manager.SetStartMode(name, displayName, mode));
 
     private async Task<ServiceReport> RunAsync(string working, Func<ServiceReport> action)
     {
@@ -246,8 +249,8 @@ public sealed partial class ServicesViewModel(
 
         for (int i = 0; i < services.Count; i++) Rows[i].Update(services[i], culture);
         EmptyText = services.Count > 0 ? ""
-            : search.Length == 0 ? "No hay ningún servicio de desarrollo instalado."
-            : IsAll ? $"Ningún servicio coincide con «{search}»."
-            : $"Ningún servicio de desarrollo coincide con «{search}». Prueba en Todos.";
+            : search.Length == 0 ? T("No hay ningún servicio de desarrollo instalado.", "No development services are installed.")
+            : IsAll ? T($"Ningún servicio coincide con «{search}».", $"No service matches “{search}”.")
+            : T($"Ningún servicio de desarrollo coincide con «{search}». Prueba en Todos.", $"No development service matches “{search}”. Try All.");
     }
 }

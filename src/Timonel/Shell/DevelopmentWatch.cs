@@ -4,6 +4,7 @@ using Timonel.Core.Processes;
 using Timonel.Core.Storage;
 using Timonel.Core.Text;
 using Timonel.Core.ViewModels;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Shell;
 
@@ -64,7 +65,7 @@ internal sealed class DevelopmentWatch
         else _timer.Stop();
 
         bool works = _hotkey?.Set(_settings.Hotkey ? _settings.HotkeyChoice : null) ?? true;
-        _services.Settings.HotkeyError = works ? "" : $"Otro programa ya usa {HotkeyName}. Elige otra combinación.";
+        _services.Settings.HotkeyError = works ? "" : T($"Otro programa ya usa {HotkeyName}. Elige otra combinación.", $"Another program already uses {HotkeyName}. Choose other keys.");
         _press.Reset();
     }
 
@@ -83,13 +84,13 @@ internal sealed class DevelopmentWatch
 
             if (!fires || targets.Count == 0)
             {
-                _notifier?.Show("Cerrar todo lo de desarrollo", CloseMessages.Armed(targets.Count, HotkeyName));
+                _notifier?.Show(T("Cerrar todo lo de desarrollo", "Close everything in Development"), CloseMessages.Armed(targets.Count, HotkeyName));
                 return;
             }
 
             BatchReport report = await Task.Run(() => _killer.CloseDevelopment(targets, CloseOrigin.Hotkey));
             await _services.Monitor.RefreshAfterChangeAsync();
-            _notifier?.Show("Desarrollo cerrado", CloseMessages.Describe(report));
+            _notifier?.Show(T("Desarrollo cerrado", "Development closed"), CloseMessages.Describe(report));
         }
         finally
         {

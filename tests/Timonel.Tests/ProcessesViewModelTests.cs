@@ -107,7 +107,7 @@ public sealed class ProcessesViewModelTests : IDisposable
 
         Assert.Contains("Lo abrió: code.exe, PID 7", details);
         Assert.Contains("Usuario: ana", details);
-        Assert.Contains("CPU usada: 00:01:05", details);
+        Assert.Contains("Tiempo de CPU: 00:01:05", details);
         Assert.Contains("Puerto: 3000", details);
         Assert.Contains(details, d => d.StartsWith("En marcha: 2 h 15 min, desde ", StringComparison.Ordinal));
         Assert.Contains("Lo abrió: Un proceso que ya terminó", ProcessDetail.Of(process, [parent with { StartTime = start + 1 }], now, culture).Select(d => d.ToString()));
@@ -379,7 +379,7 @@ public sealed class ProcessesViewModelTests : IDisposable
         await _viewModel.RefreshAsync();
         _viewModel.Show(ProcessView.Development);
 
-        Assert.Equal("Sin actividad desde hace 12 min y ocupa un puerto", _viewModel.Rows[0].IdleText);
+        Assert.Equal("Lleva 12 min sin actividad y ocupa un puerto", _viewModel.Rows[0].IdleText);
         Assert.Equal("", _viewModel.Rows[^1].IdleText);
     }
 

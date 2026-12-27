@@ -38,6 +38,7 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
 - **Arranque.** Qué se abre con Windows, cuánto ocupa ahora, y activarlo o desactivarlo. También las aplicaciones de Microsoft
   Store. No desinstala nada.
 - **Rendimiento.** Gráficas de CPU, memoria, disco y red con los dos últimos minutos.
+- **En español y en inglés.** Sigue el idioma de Windows, y se puede cambiar en Ajustes.
 
 En la lista: <kbd>Supr</kbd> finaliza, <kbd>←</kbd> y <kbd>→</kbd> pliegan y despliegan, <kbd>Ctrl</kbd>+<kbd>F</kbd> busca.
 

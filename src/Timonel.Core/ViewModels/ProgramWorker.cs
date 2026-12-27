@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Timonel.Core.Programs;
+using Timonel.Core.Text;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.ViewModels;
 
@@ -53,8 +55,8 @@ public abstract partial class ProgramRow : ObservableObject
         Percent = progress.Percent ?? 0;
         StatusText = progress.Phase switch
         {
-            UpdatePhase.Preparing => "Preparando",
-            UpdatePhase.Downloading => progress.Percent is { } percent ? $"Descargando, {(int)percent} %" : "Descargando",
+            UpdatePhase.Preparing => T("Preparando", "Preparing"),
+            UpdatePhase.Downloading => T("Descargando", "Downloading") + (progress.Percent is { } percent ? $", {(int)percent}{Format.PercentSign}" : ""),
             _ => installing,
         };
     }
@@ -72,14 +74,20 @@ public abstract partial class ProgramRow : ObservableObject
 /// <param name="Left">«sin actualizar».</param>
 public sealed record WorkWords(string Doing, string Working, string Done, string One, string Many, string Left)
 {
-    public static WorkWords Update { get; } = new(
-        "Actualizando", "Instalando", "Actualizado", "Se actualizó 1 programa.", "Se actualizaron {0} programas.", "sin actualizar");
+    public static WorkWords Update => new(
+        T("Actualizando", "Updating"), T("Instalando", "Installing"), T("Actualizado", "Updated"),
+        T("Se actualizó 1 programa.", "1 program was updated."), T("Se actualizaron {0} programas.", "{0} programs were updated."),
+        T("sin actualizar", "not updated"));
 
-    public static WorkWords Install { get; } = new(
-        "Instalando", "Instalando", "Instalado", "Se instaló 1 programa.", "Se instalaron {0} programas.", "sin instalar");
+    public static WorkWords Install => new(
+        T("Instalando", "Installing"), T("Instalando", "Installing"), T("Instalado", "Installed"),
+        T("Se instaló 1 programa.", "1 program was installed."), T("Se instalaron {0} programas.", "{0} programs were installed."),
+        T("sin instalar", "not installed"));
 
-    public static WorkWords Uninstall { get; } = new(
-        "Desinstalando", "Desinstalando", "Desinstalado", "Se desinstaló 1 programa.", "Se desinstalaron {0} programas.", "sin desinstalar");
+    public static WorkWords Uninstall => new(
+        T("Desinstalando", "Uninstalling"), T("Desinstalando", "Uninstalling"), T("Desinstalado", "Uninstalled"),
+        T("Se desinstaló 1 programa.", "1 program was uninstalled."), T("Se desinstalaron {0} programas.", "{0} programs were uninstalled."),
+        T("sin desinstalar", "not uninstalled"));
 }
 
 /// <summary>
@@ -108,9 +116,9 @@ public sealed partial class ProgramWorker : ObservableObject
     /// <param name="finished">Recibe cada una al terminar, con el motivo del fallo o <c>null</c>.</param>
     /// <returns>Qué contar al final; vacío si no había nada que hacer.</returns>
     /// <exception cref="WingetException">winget no está.</exception>
-    public async Task<string> RunAsync<T>(
-        IReadOnlyList<T> rows, WorkWords words, Func<T, IProgress<UpdateProgress>, CancellationToken, Task<WingetResult>> work,
-        Action<T, string?> finished) where T : ProgramRow
+    public async Task<string> RunAsync<TRow>(
+        IReadOnlyList<TRow> rows, WorkWords words, Func<TRow, IProgress<UpdateProgress>, CancellationToken, Task<WingetResult>> work,
+        Action<TRow, string?> finished) where TRow : ProgramRow
     {
         rows = [.. rows.Where(r => r.IsAvailable)];
         if (IsRunning || rows.Count == 0) return "";
@@ -119,21 +127,21 @@ public sealed partial class ProgramWorker : ObservableObject
         int done = 0, restarts = 0;
         string denied = "";
         var failed = new List<string>();
-        foreach (T row in rows) row.Set(ProgramStatus.Waiting, "En espera");
+        foreach (TRow row in rows) row.Set(ProgramStatus.Waiting, T("En espera", "Waiting"));
         using var cancellation = _cancellation = new CancellationTokenSource();
         try
         {
             for (int i = 0; i < rows.Count && !cancellation.IsCancellationRequested; i++)
             {
-                T row = rows[i];
-                Summary = rows.Count == 1 ? $"{words.Doing} {row.Name}" : $"{words.Doing} {row.Name}, {i + 1} de {rows.Count}";
-                row.Set(ProgramStatus.Working, "Preparando");
+                TRow row = rows[i];
+                Summary = rows.Count == 1 ? $"{words.Doing} {row.Name}" : $"{words.Doing} {row.Name}, {i + 1} {T("de", "of")} {rows.Count}";
+                row.Set(ProgramStatus.Working, T("Preparando", "Preparing"));
 
                 WingetResult result = await work(row, new Progress<UpdateProgress>(p => row.Report(p, words.Working)), cancellation.Token);
                 string? problem = result.Succeeded ? null : WingetOutput.ExplainFailure(result);
                 row.Set(
                     problem is null ? ProgramStatus.Done : ProgramStatus.Failed,
-                    problem ?? (result.NeedsRestart ? $"{words.Done}; falta reiniciar Windows" : words.Done));
+                    problem ?? (result.NeedsRestart ? $"{words.Done}; {T("falta reiniciar Windows", "Windows still has to restart")}" : words.Done));
                 if (problem is null) done++;
                 else failed.Add(row.Name);
                 if (result.NeedsRestart) restarts++;
@@ -150,7 +158,7 @@ public sealed partial class ProgramWorker : ObservableObject
         }
         finally
         {
-            foreach (T row in rows.Where(r => r.Status is ProgramStatus.Waiting or ProgramStatus.Working)) row.Set(ProgramStatus.None);
+            foreach (TRow row in rows.Where(r => r.Status is ProgramStatus.Waiting or ProgramStatus.Working)) row.Set(ProgramStatus.None);
             _cancellation = null;
             IsCancelling = false;
             IsRunning = false;
@@ -166,7 +174,7 @@ public sealed partial class ProgramWorker : ObservableObject
         if (_cancellation is not { } cancellation) return;
 
         IsCancelling = true;
-        Summary = "Cancelando: lo que ya haya empezado va a terminar";
+        Summary = T("Cancelando: lo que ya haya empezado va a terminar", "Canceling: whatever has already started will finish");
         cancellation.Cancel();
     }
 
@@ -174,9 +182,13 @@ public sealed partial class ProgramWorker : ObservableObject
     {
         var sentences = new List<string>();
         if (done > 0) sentences.Add(done == 1 ? words.One : string.Format(System.Globalization.CultureInfo.InvariantCulture, words.Many, done));
-        if (failed.Count > 0) sentences.Add($"No se pudo con {string.Join(", ", failed)}: el motivo está en su fila.");
-        if (left > 0) sentences.Add(left == 1 ? $"Queda 1 {words.Left}." : $"Quedan {left} {words.Left}.");
-        if (restarts > 0) sentences.Add("Reinicia Windows para terminar.");
+        if (failed.Count > 0) sentences.Add(failed.Count == 1
+            ? T($"No se pudo con {failed[0]}: el motivo está en su fila.", $"{failed[0]} failed: its row says why.")
+            : T($"No se pudo con {List(failed)}: el motivo de cada uno está en su fila.", $"{List(failed)} failed: each row says why."));
+        if (left > 0) sentences.Add(left == 1
+            ? T($"Queda 1 {words.Left}.", $"1 was {words.Left}.")
+            : T($"Quedan {left} {words.Left}.", $"{left} were {words.Left}."));
+        if (restarts > 0) sentences.Add(T("Reinicia Windows para terminar.", "Restart Windows to finish."));
         return string.Join(" ", sentences);
     }
 }

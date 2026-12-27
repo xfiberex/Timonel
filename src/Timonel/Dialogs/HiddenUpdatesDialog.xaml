@@ -3,15 +3,16 @@
     x:Class="Timonel.Dialogs.HiddenUpdatesDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Timonel.Controls"
     xmlns:local="using:Timonel.Dialogs"
-    Title="Actualizaciones ocultas"
-    CloseButtonText="Cerrar"
+    Title="{controls:T Es='Actualizaciones ocultas', En='Hidden updates'}"
+    CloseButtonText="{controls:T Es='Cerrar', En='Close'}"
     DefaultButton="Close">
 
     <StackPanel MinWidth="380" Spacing="12">
         <TextBlock
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            Text="No salen en la lista ni entran en «Actualizar todo». Para ocultar otra, pulsa con el botón derecho en su fila."
+            Text="{controls:T Es='No salen en la lista ni entran en «Actualizar todo». Para ocultar otra, pulsa con el botón derecho en su fila.', En='They don’t appear in the list or count for “Update all”. To hide another one, right-click its row.'}"
             TextWrapping="Wrap" />
         <ListView x:Name="List" MaxHeight="320" SelectionMode="None">
             <ListView.ItemTemplate>
@@ -29,12 +30,12 @@
                             Grid.Column="1"
                             VerticalAlignment="Center"
                             Click="OnShowClick"
-                            Content="Mostrar"
+                            Content="{controls:T Es='Mostrar', En='Show'}"
                             Tag="{x:Bind Id}" />
                     </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>
-        <TextBlock x:Name="Empty" Text="No has ocultado ninguna." />
+        <TextBlock x:Name="Empty" Text="{controls:T Es='No has ocultado ninguna.', En='You haven’t hidden any.'}" />
     </StackPanel>
 </ContentDialog>

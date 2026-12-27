@@ -3,6 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Timonel.Core.Programs;
 using Timonel.Core.Storage;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.ViewModels;
 
@@ -16,12 +17,12 @@ public sealed class InstalledRow(InstalledProgram program) : ProgramRow
     public string VersionText => ProgramVersion.IsKnown(Program.Version) ? Program.Version : "";
 
     /// <summary>El identificador solo si dice algo: los de fuera del catálogo son claves internas de Windows.</summary>
-    public string IdText => Program.Id.StartsWith(@"ARP\", StringComparison.OrdinalIgnoreCase) ? "Instalado fuera de winget"
-        : Program.Id.StartsWith(@"MSIX\", StringComparison.OrdinalIgnoreCase) ? "Aplicación de Windows"
+    public string IdText => Program.Id.StartsWith(@"ARP\", StringComparison.OrdinalIgnoreCase) ? T("Instalado fuera de winget", "Installed outside winget")
+        : Program.Id.StartsWith(@"MSIX\", StringComparison.OrdinalIgnoreCase) ? T("Aplicación de Windows", "Windows app")
         : Program.Id;
 
     /// <summary>La fila leída de corrido: es lo que dice el lector de pantalla.</summary>
-    public override string ToString() => $"{Name}{(VersionText.Length > 0 ? $", versión {VersionText}" : "")}, {IdText}{SpokenStatus}";
+    public override string ToString() => $"{Name}{(VersionText.Length > 0 ? $", {T("versión", "version")} {VersionText}" : "")}, {IdText}{SpokenStatus}";
 }
 
 /// <summary>Estado de la pestaña Instalados.</summary>
@@ -149,8 +150,13 @@ public sealed partial class InstalledViewModel(
             Rows.Add(row);
         }
 
-        EmptyText = Rows.Count > 0 ? "" : filter.Length > 0 ? $"Nada instalado coincide con «{filter}»." : "winget no encuentra nada instalado.";
-        Summary = $"{_all.Count.ToString("N0", culture)} instalados"
-            + (_components.Count > 0 ? $", sin contar {_components.Count.ToString("N0", culture)} componentes de Windows que no conviene quitar" : "");
+        EmptyText = Rows.Count > 0 ? "" : filter.Length > 0 ? T($"Nada instalado coincide con «{filter}».", $"Nothing installed matches “{filter}”.") : T("winget no encuentra nada instalado.", "winget can’t find anything installed.");
+        string count = _all.Count.ToString("N0", culture), parts = _components.Count.ToString("N0", culture);
+        Summary = (_all.Count == 1 ? T("1 instalado", "1 installed") : T($"{count} instalados", $"{count} installed")) + _components.Count switch
+        {
+            0 => "",
+            1 => T(", sin contar 1 componente de Windows que no conviene quitar", ", not counting 1 Windows component best left alone"),
+            _ => T($", sin contar {parts} componentes de Windows que no conviene quitar", $", not counting {parts} Windows components best left alone"),
+        };
     }
 }

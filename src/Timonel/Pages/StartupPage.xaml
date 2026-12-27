@@ -19,10 +19,10 @@
                     AutomationProperties.AutomationId="PageTitle"
                     AutomationProperties.HeadingLevel="Level1"
                     Style="{ThemeResource TitleTextBlockStyle}"
-                    Text="Arranque" />
+                    Text="{controls:T Es='Arranque', En='Startup'}" />
                 <TextBlock
                     Style="{StaticResource DetailStyle}"
-                    Text="Lo que se abre al iniciar sesión. Desactivar algo no lo desinstala: solo deja de abrirse solo."
+                    Text="{controls:T Es='Lo que se abre al iniciar sesión. Desactivar algo no lo desinstala: únicamente deja de abrirse por su cuenta.', En='What opens when you sign in. Disabling something doesn’t uninstall it: it just stops opening on its own.'}"
                     TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -30,13 +30,13 @@
                     x:Name="EnableButton"
                     AutomationProperties.AutomationId="EnableStartup"
                     Click="OnEnableClick"
-                    Content="Activar"
+                    Content="{controls:T Es='Activar', En='Enable'}"
                     IsEnabled="False" />
                 <Button
                     x:Name="DisableButton"
                     AutomationProperties.AutomationId="DisableStartup"
                     Click="OnDisableClick"
-                    Content="Desactivar"
+                    Content="{controls:T Es='Desactivar', En='Disable'}"
                     IsEnabled="False" />
             </StackPanel>
             <TextBlock
@@ -67,9 +67,9 @@
                         <ColumnDefinition Width="128" />
                         <ColumnDefinition Width="104" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="Nombre" />
-                    <TextBlock Grid.Column="1" Text="Al iniciar" />
-                    <TextBlock Grid.Column="2" Text="Ocupa ahora" TextAlignment="Right" />
+                    <TextBlock Text="{controls:T Es='Nombre', En='Name'}" />
+                    <TextBlock Grid.Column="1" Text="{controls:T Es='Al iniciar', En='At sign-in'}" />
+                    <TextBlock Grid.Column="2" Text="{controls:T Es='Ocupa ahora', En='Using now'}" TextAlignment="Right" />
                 </Grid>
 
                 <ListView
@@ -77,7 +77,7 @@
                     Grid.Row="1"
                     Padding="0,2,0,8"
                     AutomationProperties.AutomationId="StartupList"
-                    AutomationProperties.Name="Programas que se abren con Windows"
+                    AutomationProperties.Name="{controls:T Es='Programas que se abren con Windows', En='Programs that open with Windows'}"
                     ItemsPanel="{StaticResource ShortCachePanel}"
                     ItemsSource="{x:Bind ViewModel.Rows}"
                     SelectionChanged="OnSelectionChanged"
@@ -131,7 +131,7 @@
                 <ProgressBar
                     Grid.Row="1"
                     VerticalAlignment="Top"
-                    AutomationProperties.Name="Leyendo el arranque"
+                    AutomationProperties.Name="{controls:T Es='Leyendo el arranque', En='Reading startup programs'}"
                     IsIndeterminate="True"
                     Visibility="{x:Bind local:StartupPage.IsShown(ViewModel.IsLoading), Mode=OneWay}" />
                 <TextBlock
@@ -140,7 +140,7 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Text="No hay nada que se abra con Windows."
+                    Text="{controls:T Es='No hay nada que se abra con Windows.', En='Nothing opens with Windows.'}"
                     TextWrapping="Wrap"
                     Visibility="{x:Bind local:StartupPage.IsShown(ViewModel.IsEmpty), Mode=OneWay}" />
             </Grid>

@@ -5,6 +5,7 @@ using Timonel.Core.Services;
 using Timonel.Core.ViewModels;
 using Timonel.Dialogs;
 using Timonel.Shell;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Pages;
 
@@ -82,9 +83,9 @@ public sealed partial class ServicesPage : Page
         if (Selected is { } row) await ControlAsync(row, ServiceVerb.Start);
     }
 
-    private async void OnStopClick(object sender, RoutedEventArgs e) => await StopAsync(ServiceVerb.Stop, "Detener");
+    private async void OnStopClick(object sender, RoutedEventArgs e) => await StopAsync(ServiceVerb.Stop, T("Detener", "Stop"));
 
-    private async void OnRestartClick(object sender, RoutedEventArgs e) => await StopAsync(ServiceVerb.Restart, "Reiniciar");
+    private async void OnRestartClick(object sender, RoutedEventArgs e) => await StopAsync(ServiceVerb.Restart, T("Reiniciar", "Restart"));
 
     private async Task StopAsync(ServiceVerb verb, string action)
     {
@@ -97,13 +98,15 @@ public sealed partial class ServicesPage : Page
             return;
         }
 
-        string port = row.PortText.Length > 0 ? $" Escucha en el puerto {row.PortText}." : "";
-        string effect = row.IsDevelopment ? "Lo que esté conectado a él perderá la conexión."
-            : verb == ServiceVerb.Stop ? "Lo que lo use dejará de funcionar hasta que vuelva a arrancar."
-            : "Lo que lo use dejará de funcionar un momento.";
+        string port = row.PortText.Length == 0 ? ""
+            : row.PortText.Contains(',') ? T($" Escucha en los puertos {row.PortText}.", $" It listens on ports {row.PortText}.")
+            : T($" Escucha en el puerto {row.PortText}.", $" It listens on port {row.PortText}.");
+        string effect = row.IsDevelopment ? T("Lo que esté conectado a él perderá la conexión.", "Anything connected to it will lose its connection.")
+            : verb == ServiceVerb.Stop ? T("Lo que lo use dejará de funcionar hasta que vuelva a arrancar.", "Anything that uses it will stop working until it starts again.")
+            : T("Lo que lo use dejará de funcionar un momento.", "Anything that uses it will stop working for a moment.");
         bool accepted = await DialogGate.AskAsync(
-            XamlRoot, $"¿{action} {row.DisplayName}?",
-            $"{effect}{port} Después, Windows te pedirá permiso.", action);
+            XamlRoot, T($"¿{action} {row.DisplayName}?", $"{action} {row.DisplayName}?"),
+            $"{effect}{port} {T("Después, Windows te pedirá permiso.", "Windows will then ask for your permission.")}", action);
         if (accepted) await ControlAsync(row, verb);
     }
 
@@ -132,9 +135,11 @@ public sealed partial class ServicesPage : Page
     /// <summary>Deshabilitar algo que no es de desarrollo se pregunta: el fallo aparece otro día y en otro programa.</summary>
     private async Task<bool> ConfirmAsync(ServiceRow row, StartMode mode) => row.IsDevelopment || mode != StartMode.Disabled || await DialogGate.AskAsync(
         XamlRoot,
-        $"¿Deshabilitar {row.DisplayName}?",
-        "No podrá arrancar aunque Windows o un programa lo necesiten. Se puede volver atrás con «Deshacer cambios». Si solo quieres que no arranque con Windows, elige Manual.",
-        "Deshabilitar",
+        T($"¿Deshabilitar {row.DisplayName}?", $"Disable {row.DisplayName}?"),
+        T(
+            "No podrá arrancar aunque Windows o un programa lo necesiten. Se puede volver atrás con «Deshacer cambios». Si solo quieres que no arranque con Windows, elige Manual.",
+            "It won’t be able to start even if Windows or a program needs it. You can go back with “Undo changes”. If you just don’t want it to start with Windows, choose Manual."),
+        T("Deshabilitar", "Disable"),
         isActionDefault: false);
 
     private async Task SetStartModeAsync(string name, string displayName, StartMode mode)

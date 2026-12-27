@@ -1,18 +1,21 @@
 using Timonel.Core.Processes;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.ViewModels;
 
 /// <summary>Los textos de las confirmaciones y los resultados de un cierre.</summary>
 public static class CloseMessages
 {
-    private const string Unsaved = "Lo que no hayas guardado se perderá.";
+    private static string Unsaved => T("Lo que no hayas guardado se perderá.", "Anything you haven’t saved will be lost.");
 
     /// <summary>Qué se va a cerrar, para la pregunta previa.</summary>
     public static string Confirm(IReadOnlyList<ProcessSnapshot> processes)
     {
         string what = processes.Count > 1
-            ? $"Se cerrarán sus {processes.Count} procesos."
-            : $"Se cerrará el proceso {processes[0].ImageName} (PID {processes[0].Id}).";
+            ? T($"Se cerrarán sus {processes.Count} procesos.", $"Its {processes.Count} processes will be closed.")
+            : T(
+                $"Se cerrará el proceso {processes[0].ImageName} (PID {processes[0].Id}).",
+                $"The process {processes[0].ImageName} (PID {processes[0].Id}) will be closed.");
         return Join(what, WillFree(processes), Unsaved);
     }
 
@@ -23,52 +26,62 @@ public static class CloseMessages
         string[] names = Unique(processes.Select(p => p.Label));
 
         // Uno por línea: los nombres llevan espacios y puntos, y seguidos no se sabe dónde acaba cada uno.
-        IEnumerable<string> lines = names.Length > Shown + 1 ? [.. names.Take(Shown), $"y {names.Length - Shown} más"] : names;
-        return $"Se cerrarán {processes.Count} procesos:\n{string.Join("\n", lines.Select(l => $"    {l}"))}\n\n"
+        IEnumerable<string> lines = names.Length > Shown + 1 ? [.. names.Take(Shown), T($"y {names.Length - Shown} más", $"and {names.Length - Shown} more")] : names;
+        return $"{T($"Se cerrarán {processes.Count} procesos:", $"{processes.Count} processes will be closed:")}\n{string.Join("\n", lines.Select(l => $"    {l}"))}\n\n"
             + Join(WillFree(processes), Unsaved);
     }
 
     /// <summary>Qué pasó con un programa.</summary>
     public static string Describe(CloseReport report)
     {
-        string problem = Explain(report.Problem);
-        if (report.Closed > 0 && problem.Length > 0) problem = $"Alguno sigue abierto. {problem}";
+        string problem = Explain(report.Problem, isMany: false);
+        if (report.Closed > 0 && problem.Length > 0) problem = $"{T("Alguno sigue abierto.", "Some are still open.")} {problem}";
         return Join(Closed(report.Closed), Freed(report.FreedPorts), problem);
     }
 
     /// <summary>Qué pasó con varios.</summary>
     public static string Describe(BatchReport report)
     {
-        string problem = report.Survivors.Count > 0
-            ? $"Sigue abierto {List([.. report.Survivors.Select(p => p.Label)])}. {Explain(report.Problem)}"
-            : "";
+        int left = report.Survivors.Count;
+        string names = Name([.. report.Survivors.Select(p => p.Label)]);
+        string still = left switch
+        {
+            0 => "",
+            1 => T($"Sigue abierto {names}.", $"{names} is still open."),
+            _ => T($"Siguen abiertos {names}.", $"{names} are still open."),
+        };
+        string problem = left > 0 ? Join(still, Explain(report.Problem, isMany: left > 1)) : "";
         return Join(Closed(report.Closed), Freed(report.FreedPorts), problem);
     }
 
     /// <summary>El aviso del Auto-Kill, que se lee fuera de la app y tiene que decir quién fue.</summary>
     public static string AutoKill(BatchReport report, string limit) =>
-        Join($"Se cerró {List(report.Names)} por pasar de {limit} de memoria.", Freed(report.FreedPorts));
+        Join(
+            report.Names.Count == 1
+                ? T($"Se cerró {Name(report.Names)} por pasar de {limit} de memoria.", $"{Name(report.Names)} was closed for going over {limit} of memory.")
+                : T($"Se cerraron {Name(report.Names)} por pasar de {limit} de memoria.", $"{Name(report.Names)} were closed for going over {limit} of memory."),
+            Freed(report.FreedPorts));
 
     /// <summary>El aviso de la primera pulsación del atajo.</summary>
     public static string Armed(int count, string hotkey) => count switch
     {
-        0 => "No hay ningún proceso de desarrollo que cerrar.",
-        1 => $"Pulsa otra vez {hotkey} para cerrar 1 proceso de desarrollo.",
-        _ => $"Pulsa otra vez {hotkey} para cerrar {count} procesos de desarrollo.",
+        0 => T("No hay ningún proceso de desarrollo que cerrar.", "There are no development processes to close."),
+        1 => T($"Pulsa otra vez {hotkey} para cerrar 1 proceso de desarrollo.", $"Press {hotkey} again to close 1 development process."),
+        _ => T($"Pulsa otra vez {hotkey} para cerrar {count} procesos de desarrollo.", $"Press {hotkey} again to close {count} development processes."),
     };
 
     private static string Closed(int count) => count switch
     {
         0 => "",
-        1 => "Se cerró 1 proceso.",
-        _ => $"Se cerraron {count} procesos.",
+        1 => T("Se cerró 1 proceso.", "1 process was closed."),
+        _ => T($"Se cerraron {count} procesos.", $"{count} processes were closed."),
     };
 
     private static string Freed(IReadOnlyList<int> ports) => ports.Count switch
     {
         0 => "",
-        1 => $"Queda libre el puerto {ports[0]}.",
-        _ => $"Quedan libres los puertos {string.Join(", ", ports)}.",
+        1 => T($"Queda libre el puerto {ports[0]}.", $"Port {ports[0]} is now free."),
+        _ => T($"Quedan libres los puertos {string.Join(", ", ports)}.", $"Ports {string.Join(", ", ports)} are now free."),
     };
 
     private static string WillFree(IReadOnlyList<ProcessSnapshot> processes)
@@ -77,32 +90,30 @@ public static class CloseMessages
         return ports.Count switch
         {
             0 => "",
-            1 => $"Quedará libre el puerto {ports[0]}.",
-            _ => $"Quedarán libres los puertos {string.Join(", ", ports)}.",
+            1 => T($"Quedará libre el puerto {ports[0]}.", $"Port {ports[0]} will be freed."),
+            _ => T($"Quedarán libres los puertos {string.Join(", ", ports)}.", $"Ports {string.Join(", ", ports)} will be freed."),
         };
     }
 
-    private static string Explain(CloseResult? problem) => problem switch
+    /// <param name="problem">Por qué no se cerró.</param>
+    /// <param name="isMany">Si se habla de varios procesos.</param>
+    private static string Explain(CloseResult? problem, bool isMany) => (problem, isMany) switch
     {
-        null => "",
-        CloseResult.AlreadyGone => "Ya se había cerrado.",
-        CloseResult.AccessDenied => "Windows no deja cerrarlo sin permisos de administrador.",
-        CloseResult.Critical => "Es un proceso crítico: Windows depende de él.",
-        CloseResult.Protected => "Está protegido. Quítale la protección para cerrarlo.",
-        _ => "Windows recibió la orden, pero el proceso sigue abierto.",
+        (null, _) => "",
+        (CloseResult.AlreadyGone, false) => T("Ya se había cerrado.", "It had already closed."),
+        (CloseResult.AlreadyGone, true) => T("Ya se habían cerrado.", "They had already closed."),
+        (CloseResult.AccessDenied, false) => T("Windows no deja cerrarlo sin permisos de administrador.", "Windows won’t let you close it without administrator permission."),
+        (CloseResult.AccessDenied, true) => T("Windows no deja cerrarlos sin permisos de administrador.", "Windows won’t let you close them without administrator permission."),
+        (CloseResult.Critical, false) => T("Es un proceso crítico: Windows depende de él.", "It’s a critical process: Windows depends on it."),
+        (CloseResult.Critical, true) => T("Son procesos críticos: Windows depende de ellos.", "They’re critical processes: Windows depends on them."),
+        (CloseResult.Protected, false) => T("Está protegido. Quítale la protección para cerrarlo.", "It’s protected. Remove its protection to close it."),
+        (CloseResult.Protected, true) => T("Están protegidos. Quítales la protección para cerrarlos.", "They’re protected. Remove their protection to close them."),
+        (_, false) => T("Windows recibió la orden, pero el proceso sigue abierto.", "Windows got the request, but the process is still open."),
+        (_, true) => T("Windows recibió la orden, pero los procesos siguen abiertos.", "Windows got the request, but the processes are still open."),
     };
 
     /// <summary>Los primeros por su nombre y el resto contado: <c>a, b, c y 4 más</c>. Los repetidos se juntan.</summary>
-    private static string List(IReadOnlyList<string> names)
-    {
-        const int Shown = 5;
-        string[] unique = Unique(names);
-        if (unique.Length == 1) return unique[0];
-
-        int shown = unique.Length > Shown + 1 ? Shown : unique.Length - 1;
-        string last = unique.Length - shown == 1 ? unique[^1] : $"{unique.Length - shown} más";
-        return $"{string.Join(", ", unique.Take(shown))} y {last}";
-    }
+    private static string Name(IReadOnlyList<string> names) => List(Unique(names), shown: 5);
 
     private static string[] Unique(IEnumerable<string> names) =>
         [.. names.GroupBy(n => n).Select(g => g.Count() > 1 ? $"{g.Key} (×{g.Count()})" : g.Key)];

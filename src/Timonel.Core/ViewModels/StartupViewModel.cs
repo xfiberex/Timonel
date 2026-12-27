@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Timonel.Core.Processes;
 using Timonel.Core.Startup;
 using Timonel.Core.Text;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.ViewModels;
 
@@ -26,11 +27,11 @@ public sealed partial class StartupRow(StartupEntry entry, string memoryText) : 
             string origin = Entry.Source switch
             {
                 StartupSource.StoreApp => "Microsoft Store",
-                StartupSource.UserFolder => "Carpeta Inicio",
-                StartupSource.MachineFolder => "Carpeta Inicio, para todos los usuarios",
-                _ => Entry.NeedsAdministrator ? "Para todos los usuarios" : "",
+                StartupSource.UserFolder => T("Carpeta Inicio", "Startup folder"),
+                StartupSource.MachineFolder => T("Carpeta Inicio, para todos los usuarios", "Startup folder, for all users"),
+                _ => Entry.NeedsAdministrator ? T("Para todos los usuarios", "For all users") : "",
             };
-            return string.Join(" · ", new[] { Entry.IsMissing ? "El archivo ya no existe" : Entry.Publisher, origin }.Where(t => t.Length > 0));
+            return string.Join(" · ", new[] { Entry.IsMissing ? T("El archivo ya no existe", "The file no longer exists") : Entry.Publisher, origin }.Where(t => t.Length > 0));
         }
     }
 
@@ -47,7 +48,7 @@ public sealed partial class StartupRow(StartupEntry entry, string memoryText) : 
     public override string ToString()
     {
         string detail = Detail.Length > 0 ? $", {Detail}" : "";
-        string memory = MemoryText.Length > 0 ? $", abierto ahora, memoria {MemoryText}" : "";
+        string memory = MemoryText.Length > 0 ? T($", abierto ahora, memoria {MemoryText}", $", open now, memory {MemoryText}") : "";
         return $"{Name}, {StateText}{detail}{memory}";
     }
 
@@ -58,7 +59,7 @@ public sealed partial class StartupRow(StartupEntry entry, string memoryText) : 
         StateText = Describe(entry);
     }
 
-    private static string Describe(StartupEntry entry) => entry.IsEnabled ? "Activado" : "Desactivado";
+    private static string Describe(StartupEntry entry) => entry.IsEnabled ? T("Activado", "Enabled") : T("Desactivado", "Disabled");
 }
 
 /// <summary>Estado de la página Arranque.</summary>
@@ -130,16 +131,18 @@ public sealed partial class StartupViewModel(IStartupList list, ProcessMonitor m
             return exit switch
             {
                 StartupExit.Done => (isEnabled
-                    ? "Se abrirá la próxima vez que inicies sesión."
-                    : "Ya no se abrirá con Windows. Sigue instalado, y puedes abrirlo cuando quieras.", true),
-                StartupExit.Cancelled => ("No diste permiso, así que no ha cambiado nada.", true),
-                StartupExit.NotFound => ("Ya no está en la lista: puede que lo hayas desinstalado.", false),
-                _ => ("Windows no dejó cambiarlo.", false),
+                    ? T("Se abrirá la próxima vez que inicies sesión.", "It will open the next time you sign in.")
+                    : T(
+                        "Ya no se abrirá con Windows. Sigue instalado, y puedes abrirlo cuando quieras.",
+                        "It won’t open with Windows anymore. It’s still installed, and you can open it whenever you like."), true),
+                StartupExit.Cancelled => (T("No diste permiso, así que no ha cambiado nada.", "You didn’t give permission, so nothing has changed."), true),
+                StartupExit.NotFound => (T("Ya no está en la lista: puede que lo hayas desinstalado.", "It’s no longer in the list: you may have uninstalled it."), false),
+                _ => (T("Windows no dejó cambiarlo.", "Windows didn’t allow the change."), false),
             };
         }
         catch (Win32Exception)
         {
-            return ("Windows no dejó cambiarlo.", false);
+            return (T("Windows no dejó cambiarlo.", "Windows didn’t allow the change."), false);
         }
         finally
         {
@@ -154,14 +157,14 @@ public sealed partial class StartupViewModel(IStartupList list, ProcessMonitor m
         Summary = IsEmpty ? ""
             : (enabled switch
             {
-                0 => "Ningún programa se abre con Windows",
-                1 => "1 programa se abre con Windows",
-                _ => $"{enabled} programas se abren con Windows",
+                0 => T("Ningún programa se abre con Windows", "No programs open with Windows"),
+                1 => T("1 programa se abre con Windows", "1 program opens with Windows"),
+                _ => T($"{enabled} programas se abren con Windows", $"{enabled} programs open with Windows"),
             }) + (Rows.Count - enabled) switch
             {
                 0 => "",
-                1 => " y 1 está desactivado",
-                int off => $" y {off} están desactivados",
+                1 => T(" y 1 está desactivado", ", and 1 is disabled"),
+                int off => T($" y {off} están desactivados", $", and {off} are disabled"),
             };
     }
 }

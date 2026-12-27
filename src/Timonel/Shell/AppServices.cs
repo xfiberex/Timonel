@@ -18,16 +18,23 @@ namespace Timonel.Shell;
 /// </summary>
 internal sealed class AppServices
 {
-    private readonly JsonFile<AppSettings> _settingsFile = new(Path.Combine(DataFolder, "settings.json"));
+    private readonly JsonFile<AppSettings> _settingsFile;
     private readonly AppSettings _settings;
 
     /// <summary>Los guardados van en fila: dos a la vez se pisarían.</summary>
     private Task<bool> _saving = Task.FromResult(true);
 
-    public AppServices(DispatcherQueue queue)
+    /// <summary>El archivo de los ajustes. El proceso elevado no lo toca.</summary>
+    public static JsonFile<AppSettings> CreateSettingsFile() => new(Path.Combine(DataFolder, "settings.json"));
+
+    /// <param name="queue">El hilo de la interfaz.</param>
+    /// <param name="settingsFile">Dónde se guardan los ajustes.</param>
+    /// <param name="settings">Los ajustes, ya leídos.</param>
+    public AppServices(DispatcherQueue queue, JsonFile<AppSettings> settingsFile, AppSettings settings)
     {
         CultureInfo culture = CultureInfo.CurrentCulture;
-        _settings = _settingsFile.Load();
+        _settingsFile = settingsFile;
+        _settings = settings;
         Heartbeat = new Heartbeat(queue);
         Memory = new MemoryKeeper(queue);
         Heartbeat.Paused += Memory.ReleaseSoon;

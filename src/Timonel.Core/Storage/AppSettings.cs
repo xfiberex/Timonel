@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Timonel.Core.Text;
 
 namespace Timonel.Core.Storage;
 
@@ -21,6 +22,9 @@ public sealed class AppSettings
     public const int MinimumAutoKillMegabytes = 256;
 
     public const int MinimumZombieMinutes = 1;
+
+    /// <summary>En qué idioma habla. Se aplica al volver a abrir la app.</summary>
+    public LanguageChoice Language { get; set; }
 
     /// <summary>Lo que Timonel no deja cerrar: ejecutables, scripts o proyectos.</summary>
     public List<string> ProtectedPrograms { get; set; } = [];

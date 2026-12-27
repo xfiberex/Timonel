@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Timonel.Core.Monitoring;
 using Timonel.Core.Text;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.ViewModels;
 
@@ -36,7 +37,7 @@ public sealed partial class HomeViewModel : ObservableObject
     public partial string MemoryDetail { get; private set; } = "";
 
     [ObservableProperty]
-    public partial string DriveTitle { get; private set; } = "Disco";
+    public partial string DriveTitle { get; private set; } = T("Disco", "Disk");
 
     [ObservableProperty]
     public partial double DrivePercent { get; private set; }
@@ -73,16 +74,16 @@ public sealed partial class HomeViewModel : ObservableObject
         MemoryText = Format.Percent(reading.Memory.UsedPercent, _culture);
         MemoryDetail = Describe(reading.Memory, _culture);
 
-        DriveTitle = $"Disco {reading.SystemDriveName}";
+        DriveTitle = T($"Disco {reading.SystemDriveName}", $"Disk {reading.SystemDriveName}");
         DrivePercent = reading.SystemDrive?.UsedPercent ?? 0;
         DriveText = reading.SystemDrive is { } drive ? Format.Percent(drive.UsedPercent, _culture) : Unknown;
-        DriveDetail = reading.SystemDrive is { } space ? Describe(space, _culture) : "No se pudo leer";
+        DriveDetail = reading.SystemDrive is { } space ? Describe(space, _culture) : T("No se pudo leer", "Couldn’t read it");
 
         ProcessCount = reading.ProcessCount.ToString("N0", _culture);
         Uptime = Format.Duration(reading.Uptime);
     }
 
     internal static string Describe(Capacity capacity, CultureInfo culture) =>
-        $"{Format.Bytes(capacity.Used, culture)} de {Format.Bytes(capacity.Total, culture)}, "
-        + $"{Format.Bytes(capacity.Free, culture)} libres";
+        $"{Format.Bytes(capacity.Used, culture)} {T("de", "of")} {Format.Bytes(capacity.Total, culture)}, "
+        + $"{Format.Bytes(capacity.Free, culture)} {T("libres", "free")}";
 }

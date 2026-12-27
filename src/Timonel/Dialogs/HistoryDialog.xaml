@@ -3,11 +3,12 @@
     x:Class="Timonel.Dialogs.HistoryDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Timonel.Controls"
     xmlns:local="using:Timonel.Dialogs"
-    CloseButtonText="Cerrar"
+    CloseButtonText="{controls:T Es='Cerrar', En='Close'}"
     DefaultButton="Close"
     SecondaryButtonClick="OnClearClick"
-    SecondaryButtonText="Vaciar">
+    SecondaryButtonText="{controls:T Es='Vaciar', En='Clear'}">
 
     <Grid MinWidth="380" MinHeight="120" MaxHeight="420">
         <ListView x:Name="List" SelectionMode="None">

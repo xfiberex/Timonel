@@ -1,11 +1,19 @@
+using System.Globalization;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Microsoft.Windows.Globalization;
+using Timonel.Core.Storage;
+using Timonel.Core.Text;
+using Timonel.Native;
 using Timonel.Shell;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel;
 
 public partial class App : Application
 {
+    private readonly JsonFile<AppSettings> _settingsFile = AppServices.CreateSettingsFile();
+    private readonly AppSettings _settings;
     private Window? _window;
 
     /// <summary>Las piezas compartidas por las páginas.</summary>
@@ -13,6 +21,12 @@ public partial class App : Application
 
     public App()
     {
+        // Antes que los recursos: los controles de WinUI traen sus propios textos, y los cogen al cargarse.
+        _settings = _settingsFile.Load();
+        Texts.Use(_settings.Language, CultureInfo.CurrentUICulture);
+        string language = T("es-ES", "en-US");
+        ApplicationLanguages.PrimaryLanguageOverride = language;
+        ProcessLanguage.Use(language);
         InitializeComponent();
 
         // Se anota y se avisa, pero no se marca como resuelto: tras un fallo desconocido no se sabe en qué estado quedó
@@ -26,7 +40,7 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        Services = new AppServices(DispatcherQueue.GetForCurrentThread());
+        Services = new AppServices(DispatcherQueue.GetForCurrentThread(), _settingsFile, _settings);
         _window = new MainWindow();
         _window.Activate();
     }

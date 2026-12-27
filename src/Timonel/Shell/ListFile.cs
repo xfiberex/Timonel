@@ -1,6 +1,7 @@
 using Microsoft.UI;
 using Microsoft.Windows.Storage.Pickers;
 using Timonel.Core.Programs;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Shell;
 
@@ -26,11 +27,11 @@ internal static class ListFile
         var picker = new FileSavePicker(Window)
         {
             SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
-            SuggestedFileName = "Mis programas",
+            SuggestedFileName = T("Mis programas", "My programs"),
             DefaultFileExtension = Extension,
             ShowOverwritePrompt = true,
         };
-        picker.FileTypeChoices.Add("Lista de programas", [Extension]);
+        picker.FileTypeChoices.Add(T("Lista de programas", "List of programs"), [Extension]);
         if (AppServices.TestFolder is { } folder) picker.SuggestedFolder = folder;
         return (await picker.PickSaveFileAsync())?.Path;
     }

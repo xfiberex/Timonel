@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Timonel.Core.Cleanup;
 using Timonel.Core.Processes;
 using Timonel.Core.Text;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.ViewModels;
 
@@ -21,7 +22,7 @@ public sealed class CleanupRow(CleanupCategory category, CleanupAmount amount, b
 
     public string Name => Category.Name;
 
-    public string Detail => IsBlocked ? $"Está abierto. Ciérralo y vuelve a analizar. {Category.Description}" : Category.Description;
+    public string Detail => IsBlocked ? $"{T("Está abierto. Ciérralo y vuelve a analizar.", "It’s open. Close it and analyze again.")} {Category.Description}" : Category.Description;
 
     public string SizeText { get; } = Format.Bytes(amount.Bytes, culture);
 
@@ -36,7 +37,10 @@ public sealed partial class CleanupViewModel(
     /// <summary>Menos que esto no merece una fila.</summary>
     private const ulong MinimumBytes = 1024 * 1024;
 
-    private static readonly CleanupCategory _bin = new("Papelera de reciclaje", "Todo lo que has borrado, de todos los discos. Al vaciarla ya no se puede recuperar.", []);
+    private static CleanupCategory Bin => new(
+        T("Papelera de reciclaje", "Recycle Bin"),
+        T("Todo lo que has borrado, de todos los discos. Al vaciarla, ya no se puede recuperar.", "Everything you deleted, from every drive. Once emptied, you can’t get it back."),
+        []);
 
     /// <summary>Lo que ocupa algo, en el orden del catálogo.</summary>
     public ObservableCollection<CleanupRow> Rows { get; } = [];
@@ -59,7 +63,7 @@ public sealed partial class CleanupViewModel(
     {
         if (Working.Length > 0) return;
 
-        Working = "Calculando cuánto se puede limpiar…";
+        Working = T("Calculando cuánto se puede limpiar…", "Working out how much can be cleaned up…");
         EmptyText = "";
         try
         {
@@ -77,14 +81,14 @@ public sealed partial class CleanupViewModel(
     {
         if (Working.Length > 0 || rows.Count == 0) return ("", true);
 
-        Working = "Limpiando…";
+        Working = T("Limpiando…", "Cleaning up…");
         try
         {
             CleanupAmount total = default;
             var failed = new List<string>();
             foreach (CleanupRow row in rows)
             {
-                Working = $"Limpiando {char.ToLower(row.Name[0], culture)}{row.Name[1..]}…";
+                Working = T($"Limpiando «{row.Name}»…", $"Cleaning up “{row.Name}”…");
                 CleanupAmount? done = await Task.Run(() => Clean(row));
                 if (done is { } amount) total += amount;
                 else failed.Add(row.Name);
@@ -106,12 +110,12 @@ public sealed partial class CleanupViewModel(
             IReadOnlyList<ProcessSnapshot> running = processes.Read().Processes;
             Cleaner cleaner = CreateCleaner(running);
             List<CleanupRow> found = [.. categories().Select(c => new CleanupRow(c, cleaner.Measure(c), isRecycleBin: false, IsBlocked(c, running), culture))];
-            found.Add(new CleanupRow(_bin, bin.Measure(), isRecycleBin: true, isBlocked: false, culture));
+            found.Add(new CleanupRow(Bin, bin.Measure(), isRecycleBin: true, isBlocked: false, culture));
             return found;
         });
         Rows.Clear();
         foreach (CleanupRow row in rows.Where(r => r.Amount.Bytes >= MinimumBytes)) Rows.Add(row);
-        EmptyText = Rows.Count == 0 ? "No hay nada que merezca la pena limpiar." : "";
+        EmptyText = Rows.Count == 0 ? T("No hay nada que merezca la pena limpiar.", "There’s nothing worth cleaning up.") : "";
         HasAnalyzed = true;
     }
 
@@ -131,13 +135,13 @@ public sealed partial class CleanupViewModel(
 
     private string Describe(CleanupAmount total, List<string> failed)
     {
-        string freed = total.Bytes > 0 ? $"Se liberaron {Format.Bytes(total.Bytes, culture)}." : "No se liberó nada.";
+        string freed = total.Bytes > 0 ? T($"Se liberaron {Format.Bytes(total.Bytes, culture)}.", $"Freed {Format.Bytes(total.Bytes, culture)}.") : T("No se liberó nada.", "Nothing was freed.");
         string left = total.Left switch
         {
             0 => "",
-            1 => " 1 archivo está en uso y sigue ahí.",
-            _ => $" {total.Left.ToString("N0", culture)} archivos están en uso y siguen ahí.",
+            1 => T(" 1 archivo está en uso y sigue ahí.", " 1 file is in use and is still there."),
+            _ => T($" {total.Left.ToString("N0", culture)} archivos están en uso y siguen ahí.", $" {total.Left.ToString("N0", culture)} files are in use and are still there."),
         };
-        return freed + left + (failed.Count > 0 ? $" No se pudo limpiar: {string.Join(", ", failed)}." : "");
+        return freed + left + (failed.Count > 0 ? T($" No se pudo limpiar: {string.Join(", ", failed)}.", $" Couldn’t clean up: {string.Join(", ", failed)}.") : "");
     }
 }

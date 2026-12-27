@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Timonel.Core.Processes;
 using Timonel.Core.Storage;
+using Timonel.Core.Text;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.ViewModels;
 
@@ -12,7 +14,10 @@ namespace Timonel.Core.ViewModels;
 public sealed partial class SettingsViewModel(AppSettings settings, DevPrograms programs, Action apply) : ObservableObject
 {
     /// <summary>Los nombres de las combinaciones, en el orden de <see cref="HotkeyChoice"/>.</summary>
-    public static IReadOnlyList<string> HotkeyNames { get; } = ["Ctrl+Alt+K", "Ctrl+Alt+Mayús+K", "Ctrl+Alt+F12"];
+    public static IReadOnlyList<string> HotkeyNames => ["Ctrl+Alt+K", T("Ctrl+Alt+Mayús+K", "Ctrl+Alt+Shift+K"), "Ctrl+Alt+F12"];
+
+    /// <summary>Los idiomas, en el orden de <see cref="LanguageChoice"/>. Cada uno se llama en el suyo, para poder encontrarlo.</summary>
+    public static IReadOnlyList<string> LanguageNames => [T("El de Windows", "Same as Windows"), "Español", "English"];
 
     /// <summary>Los ejecutables que añadió el usuario.</summary>
     public ObservableCollection<string> CustomPrograms { get; } = [.. programs.Custom];
@@ -81,13 +86,19 @@ public sealed partial class SettingsViewModel(AppSettings settings, DevPrograms 
     }
 
     /// <summary>Añade un ejecutable. Devuelve si se añadió.</summary>
+    public int LanguageIndex
+    {
+        get => (int)settings.Language;
+        set => Change(value >= 0 && value != LanguageIndex, () => settings.Language = (LanguageChoice)value, nameof(LanguageIndex));
+    }
+
     public bool AddProgram(string name)
     {
         bool added = programs.Add(name);
         ProgramError = added ? ""
-            : name.Trim().Length == 0 ? "Escribe el nombre del ejecutable, por ejemplo miapi.exe."
-            : programs.Contains(name) ? "Ya está en la lista o viene de fábrica."
-            : "Windows depende de él, así que no se puede tratar como de desarrollo.";
+            : name.Trim().Length == 0 ? T("Escribe el nombre del ejecutable, por ejemplo miapi.exe.", "Type the name of the executable, for example myapi.exe.")
+            : programs.Contains(name) ? T("Ya está en la lista o viene de fábrica.", "It’s already in the list or built in.")
+            : T("Windows depende de él, así que no se puede tratar como de desarrollo.", "Windows depends on it, so it can’t be treated as a development program.");
         if (added) SavePrograms();
         return added;
     }

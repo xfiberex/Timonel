@@ -22,15 +22,15 @@
             AutomationProperties.AutomationId="PageTitle"
             AutomationProperties.HeadingLevel="Level1"
             Style="{ThemeResource TitleTextBlockStyle}"
-            Text="Procesos" />
+            Text="{controls:T Es='Procesos', En='Processes'}" />
 
         <StackPanel Grid.Row="1" Spacing="12">
             <Grid>
                 <SelectorBar x:Name="ViewBar" Margin="-12,0,0,0" SelectionChanged="OnViewChanged">
-                    <SelectorBarItem x:Name="AllItem" AutomationProperties.AutomationId="ViewAll" Text="Todos" />
-                    <SelectorBarItem x:Name="DevelopmentItem" AutomationProperties.AutomationId="ViewDevelopment" Text="Desarrollo" />
-                    <SelectorBarItem x:Name="DetailsItem" AutomationProperties.AutomationId="ViewDetails" Text="Detalles" />
-                    <SelectorBarItem x:Name="UsersItem" AutomationProperties.AutomationId="ViewUsers" Text="Usuarios" />
+                    <SelectorBarItem x:Name="AllItem" AutomationProperties.AutomationId="ViewAll" Text="{controls:T Es='Todos', En='All'}" />
+                    <SelectorBarItem x:Name="DevelopmentItem" AutomationProperties.AutomationId="ViewDevelopment" Text="{controls:T Es='Desarrollo', En='Development'}" />
+                    <SelectorBarItem x:Name="DetailsItem" AutomationProperties.AutomationId="ViewDetails" Text="{controls:T Es='Detalles', En='Details'}" />
+                    <SelectorBarItem x:Name="UsersItem" AutomationProperties.AutomationId="ViewUsers" Text="{controls:T Es='Usuarios', En='Users'}" />
                 </SelectorBar>
                 <TextBlock
                     HorizontalAlignment="Right"
@@ -50,8 +50,8 @@
                 <AutoSuggestBox
                     x:Name="SearchBox"
                     AutomationProperties.AutomationId="Search"
-                    AutomationProperties.Name="Buscar procesos por nombre, proyecto, PID o puerto"
-                    PlaceholderText="Nombre, proyecto, PID o puerto"
+                    AutomationProperties.Name="{controls:T Es='Buscar procesos por nombre, proyecto, PID o puerto', En='Search processes by name, project, PID, or port'}"
+                    PlaceholderText="{controls:T Es='Nombre, proyecto, PID o puerto', En='Name, project, PID, or port'}"
                     QueryIcon="Find"
                     Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <Button
@@ -59,34 +59,34 @@
                     Grid.Column="2"
                     AutomationProperties.AutomationId="CloseProcess"
                     Click="OnCloseClick"
-                    Content="Finalizar tarea"
+                    Content="{controls:T Es='Finalizar tarea', En='End task'}"
                     IsEnabled="False" />
                 <Button
                     x:Name="CloseAllButton"
                     Grid.Column="3"
                     AutomationProperties.AutomationId="CloseAll"
                     Click="OnCloseAllClick"
-                    Content="Cerrar todos"
+                    Content="{controls:T Es='Cerrar todos', En='Close all'}"
                     Visibility="{x:Bind ViewModel.IsDevelopment, Mode=OneWay}" />
                 <Button
                     Grid.Column="4"
                     AutomationProperties.AutomationId="More"
-                    AutomationProperties.Name="Más opciones"
-                    ToolTipService.ToolTip="Más opciones">
+                    AutomationProperties.Name="{controls:T Es='Más opciones', En='More options'}"
+                    ToolTipService.ToolTip="{controls:T Es='Más opciones', En='More options'}">
                     <FontIcon FontSize="16" Glyph="&#xE712;" />
                     <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
-                            <MenuFlyoutItem Click="OnHistoryClick" Text="Historial de cierres" />
-                            <MenuFlyoutItem Click="OnProtectedClick" Text="Protegidos" />
+                            <MenuFlyoutItem Click="OnHistoryClick" Text="{controls:T Es='Historial de cierres', En='Closing history'}" />
+                            <MenuFlyoutItem Click="OnProtectedClick" Text="{controls:T Es='Protegidos', En='Protected'}" />
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
             </Grid>
             <InfoBar
-                Title="No se pudo leer la lista de procesos"
+                Title="{controls:T Es='No se pudo leer la lista de procesos', En='Couldn’t read the list of processes'}"
                 IsClosable="False"
                 IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
-                Message="Se vuelve a intentar cada dos segundos."
+                Message="{controls:T Es='Se vuelve a intentar cada dos segundos.', En='Timonel tries again every two seconds.'}"
                 Severity="Warning"
                 Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}" />
             <InfoBar
@@ -135,7 +135,7 @@
                         Click="OnHeaderClick"
                         Style="{ThemeResource SubtleButtonStyle}"
                         Tag="Id"
-                        ToolTipService.ToolTip="Número que Windows da al proceso" />
+                        ToolTipService.ToolTip="{controls:T Es='Número que Windows da al proceso', En='Number Windows gives the process'}" />
                     <Button
                         x:Name="HeaderPort"
                         Grid.Column="2"
@@ -147,7 +147,7 @@
                         Click="OnHeaderClick"
                         Style="{ThemeResource SubtleButtonStyle}"
                         Tag="Port"
-                        ToolTipService.ToolTip="Puertos TCP en los que escucha" />
+                        ToolTipService.ToolTip="{controls:T Es='Puertos TCP en los que escucha', En='TCP ports it listens on'}" />
                     <Button
                         x:Name="HeaderCpu"
                         Grid.Column="3"
@@ -159,7 +159,7 @@
                         Click="OnHeaderClick"
                         Style="{ThemeResource SubtleButtonStyle}"
                         Tag="Cpu"
-                        ToolTipService.ToolTip="Parte de la CPU del equipo entero" />
+                        ToolTipService.ToolTip="{controls:T Es='Parte de la CPU del equipo entero', En='Share of the whole PC’s CPU'}" />
                     <Button
                         x:Name="HeaderMemory"
                         Grid.Column="4"
@@ -171,7 +171,7 @@
                         Click="OnHeaderClick"
                         Style="{ThemeResource SubtleButtonStyle}"
                         Tag="Memory"
-                        ToolTipService.ToolTip="Memoria que solo usa ese programa" />
+                        ToolTipService.ToolTip="{controls:T Es='Memoria que solo usa ese programa', En='Memory only that program uses'}" />
                     <Button
                         x:Name="HeaderIo"
                         Grid.Column="5"
@@ -183,7 +183,7 @@
                         Click="OnHeaderClick"
                         Style="{ThemeResource SubtleButtonStyle}"
                         Tag="Io"
-                        ToolTipService.ToolTip="Entrada y salida: lo que lee y escribe por segundo en disco, red y dispositivos" />
+                        ToolTipService.ToolTip="{controls:T Es='Entrada y salida: lo que lee y escribe por segundo en disco, red y dispositivos', En='Input and output: what it reads and writes per second on disk, network, and devices'}" />
                 </Grid>
 
                 <ListView
@@ -191,7 +191,7 @@
                     Grid.Row="1"
                     Padding="0,2,0,8"
                     AutomationProperties.AutomationId="ProcessList"
-                    AutomationProperties.Name="Procesos"
+                    AutomationProperties.Name="{controls:T Es='Procesos', En='Processes'}"
                     ContextRequested="OnContextRequested"
                     GotFocus="OnListFocusChanged"
                     ItemsPanel="{StaticResource ShortCachePanel}"

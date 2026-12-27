@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 using Timonel.Core.Monitoring;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Native;
 
@@ -16,7 +17,7 @@ public sealed partial class SystemReader : ISystemReader
     /// <summary>Nombre comercial del procesador.</summary>
     public static string ProcessorName { get; } =
         (Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString", null) as string)?.Trim()
-        ?? "Procesador";
+        ?? T("Procesador", "Processor");
 
     /// <inheritdoc />
     public SystemReading Read()
