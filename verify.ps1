@@ -3,7 +3,8 @@
     Verificación del repositorio: compilación sin advertencias, estilo, pruebas y dependencias vulnerables.
 
 .PARAMETER Full
-    Añade los UI tests, que abren la app real. Necesitan una sesión de escritorio; no mueven el ratón.
+    Añade los UI tests, que abren la app real. Necesitan una sesión de escritorio, pero corren en uno aparte: no se ven, no
+    quitan el foco y no mueven el ratón.
 #>
 [CmdletBinding()]
 param([switch]$Full)
@@ -31,7 +32,9 @@ Step "Dependencias vulnerables" {
 if ($report -match '^\s*>\s') { $report; Write-Host "[X] Hay dependencias vulnerables." -ForegroundColor Red; exit 1 }
 
 if ($Full) {
-    Step "UI tests" { dotnet test (Join-Path $PSScriptRoot "tests\Timonel.UiTests") --nologo --no-build }
+    Step "UI tests" {
+        & (Join-Path $PSScriptRoot "tools\run-hidden.ps1") "dotnet test `"$PSScriptRoot\tests\Timonel.UiTests`" --nologo --no-build"
+    }
 } else {
     Write-Host "[!] UI tests no ejecutados (usa -Full)." -ForegroundColor Yellow
 }

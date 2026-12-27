@@ -44,6 +44,9 @@ public sealed partial class DevelopmentTests : IDisposable
         }));
         _session.Open("processes");
         _session.Find("ViewDevelopment").Patterns.SelectionItem.Pattern.Select();
+
+        // La lista solo crea las filas que caben: con muchos procesos de desarrollo abiertos, estas quedarían fuera.
+        _session.SearchFor(VictimName);
     }
 
     private AutomationElement[] VictimRows => [.. _session.Rows.Where(r => r.Name.Contains(VictimName))];
@@ -110,9 +113,10 @@ public sealed partial class DevelopmentTests : IDisposable
         Thread.Sleep(1500);
         Assert.All(_victims, v => Assert.False(v.HasExited, "Se cerró con una sola pulsación."));
 
-        // El aviso cuelga de un icono de notificación, que Windows rechaza entero si algo de la petición no le gusta.
+        // El aviso cuelga de un icono de notificación, que Windows rechaza entero si algo de la petición no le gusta. En un
+        // escritorio aparte no hay barra de tareas, y no puede haber iconos.
         var icon = new NotifyIconId { Size = (uint)Marshal.SizeOf<NotifyIconId>(), Window = window, Id = 1 };
-        Assert.Equal(0, NotifyIconGetRect(in icon, out _));
+        if (FindWindow("Shell_TrayWnd", null) != 0) Assert.Equal(0, NotifyIconGetRect(in icon, out _));
 
         Assert.True(PostMessage(window, HotkeyMessage, 1, 0));
         AppSession.Until(() => _victims.All(v => v.HasExited), "No se cerraron con la segunda.");
@@ -132,6 +136,9 @@ public sealed partial class DevelopmentTests : IDisposable
         AppSession.Until(() => File.ReadAllText(_session.SettingsPath).Contains("\"miapi\""), "No se guardó.");
         AppSession.Until(() => _session.Texts.Contains("miapi"), "No sale en la lista.");
     }
+
+    [LibraryImport("user32.dll", EntryPoint = "FindWindowW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial nint FindWindow(string className, string? title);
 
     [LibraryImport("user32.dll", EntryPoint = "PostMessageW")]
     [return: MarshalAs(UnmanagedType.Bool)]

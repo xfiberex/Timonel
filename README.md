@@ -60,6 +60,7 @@ dotnet run --project src/Timonel
 |---|---|
 | Verificar antes de dar algo por hecho | `.\verify.ps1` |
 | Lo mismo, y además abrir la app y recorrerla | `.\verify.ps1 -Full` |
+| Ver las ventanas mientras corren los UI tests | `dotnet test tests\Timonel.UiTests` |
 | Medir tamaño, arranque, memoria y CPU | `.\tools\measure.ps1` |
 | Redibujar el icono | `.\tools\new-icon.ps1` |
 

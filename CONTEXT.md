@@ -59,6 +59,7 @@ cambia la carpeta; la usan los UI tests.
   borrar: no sale de sus carpetas base, no sigue enlaces, no ofrece carpetas compartidas ni lo que use otro programa, y
   todo va a la papelera.
 - **Un solo diálogo a la vez**, con `DialogGate`. WinUI lanza si se abre un segundo.
+- **Los UI tests corren en un escritorio aparte**, con `tools\run-hidden.ps1`, para no molestar a quien los lanza.
 - **Los UI tests nunca hablan con el winget de verdad.** `TIMONEL_WINGET` les da uno de mentira, y solo existe en Debug.
 - **Un cambio de servicio se comprueba leyéndolo después.** Windows contesta al aceptar la orden, no al cumplirla.
 - **Minimizada no trabaja.** Ninguna página lee nada mientras la ventana no se ve. Las excepciones vienen apagadas:

@@ -32,8 +32,15 @@ public sealed class AppSession : IDisposable
         start.Environment["TIMONEL_REGISTRY"] = _registry;
         Prepare(Registry.CurrentUser.CreateSubKey($@"{_registry}\user\Software\Microsoft\Windows\CurrentVersion\Run"));
         _app = FlaUI.Core.Application.Launch(start);
-        Window = _app.GetMainWindow(_automation, Timeout) ?? throw new InvalidOperationException("La ventana no se abrió.");
+        Window = Retry.WhileNull(FindWindow, Timeout, ignoreException: true).Result ?? throw new InvalidOperationException("La ventana no se abrió.");
     }
+
+    /// <summary>
+    /// La ventana de la app, por su clase. En un escritorio aparte, Windows añade a cada programa una ventana suya, y pedir la
+    /// principal devolvía a veces esa.
+    /// </summary>
+    private Window? FindWindow() => _automation.GetDesktop()
+        .FindFirstChild(cf => cf.ByProcessId(_app.ProcessId).And(cf.ByClassName("WinUIDesktopWin32WindowClass")))?.AsWindow();
 
     /// <summary>Un programa que se abriría con Windows, en una clave de prueba: la app no ve el registro de verdad.</summary>
     private static void Prepare(RegistryKey run)
