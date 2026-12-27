@@ -1,0 +1,78 @@
+using System.Runtime.InteropServices;
+using Microsoft.UI;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Animation;
+using Timonel.Core.Navigation;
+using Timonel.Core.Windowing;
+using Timonel.Pages;
+using Windows.Graphics;
+
+namespace Timonel;
+
+public sealed partial class MainWindow : Window
+{
+    private const int DesignWidth = 1120;
+    private const int DesignHeight = 740;
+    private const int MinWidth = 500;
+    private const int MinHeight = 400;
+    private const int Margin = 16;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico"));
+        SizeAndCenter();
+
+        foreach (Section section in Sections.All)
+        {
+            var item = new NavigationViewItem
+            {
+                Content = section.Title,
+                Icon = new FontIcon { Glyph = section.Glyph },
+                Tag = section.Id,
+            };
+            AutomationProperties.SetAutomationId(item, $"Nav_{section.Id}");
+            Navigation.MenuItems.Add(item);
+        }
+
+        Navigation.SelectedItem = Navigation.MenuItems[0];
+    }
+
+    private void OnPaneToggleRequested(TitleBar sender, object args) =>
+        Navigation.IsPaneOpen = !Navigation.IsPaneOpen;
+
+    private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    {
+        Section section = Sections.Find((args.SelectedItemContainer?.Tag ?? (args.SelectedItem as NavigationViewItem)?.Tag) as string);
+        ContentFrame.Navigate(section.IsReady ? typeof(HomePage) : typeof(PendingPage), section, new EntranceNavigationTransitionInfo());
+
+        // Sin botón Atrás, el historial solo serviría para retener páginas en memoria.
+        ContentFrame.BackStack.Clear();
+    }
+
+    private void SizeAndCenter()
+    {
+        double scale = GetDpiForWindow(Win32Interop.GetWindowFromWindowId(AppWindow.Id)) / 96.0;
+        RectInt32 work = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
+
+        WindowBounds bounds = WindowSizing.ComputeSizeAndCenter(
+            DesignWidth, DesignHeight, scale, work.X, work.Y, work.Width, work.Height, Margin);
+        AppWindow.MoveAndResize(new RectInt32(bounds.X, bounds.Y, bounds.Width, bounds.Height));
+
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            (int width, int height) = WindowSizing.ScaleMinSize(MinWidth, MinHeight, scale, work.Width, work.Height, Margin);
+            presenter.PreferredMinimumWidth = width;
+            presenter.PreferredMinimumHeight = height;
+        }
+    }
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetDpiForWindow(nint window);
+}

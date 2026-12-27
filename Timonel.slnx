@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Timonel.Core/Timonel.Core.csproj" />
+    <Project Path="src/Timonel.Native/Timonel.Native.csproj" />
+    <Project Path="src/Timonel/Timonel.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Timonel.Tests/Timonel.Tests.csproj" />
+    <Project Path="tests/Timonel.UiTests/Timonel.UiTests.csproj" />
+  </Folder>
+</Solution>

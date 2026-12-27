@@ -1,0 +1,63 @@
+﻿<#
+.SYNOPSIS
+    Mide lo que cuesta Timonel: tamaño publicado, arranque, memoria y CPU, abierta y minimizada.
+
+.DESCRIPTION
+    Publica en Release en una carpeta temporal, abre la app unos 40 segundos y la cierra. La memoria es el conjunto de
+    trabajo privado, la misma cifra que enseña el Administrador de tareas. El arranque es hasta que existe la ventana,
+    no hasta que está pintada.
+#>
+[CmdletBinding()]
+param([int]$Seconds = 20)
+
+$ErrorActionPreference = "Stop"
+$root = Split-Path $PSScriptRoot -Parent
+$out = Join-Path ([IO.Path]::GetTempPath()) "Timonel-measure"
+
+Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c);'
+
+function Get-PrivateMB([int]$id) {
+    $row = Get-CimInstance Win32_PerfRawData_PerfProc_Process -Filter "IDProcess = $id"
+    [Math]::Round($row.WorkingSetPrivate / 1MB, 1)
+}
+
+function Measure-Stretch($process, [string]$name) {
+    $process.Refresh()
+    $cpu = $process.TotalProcessorTime
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    Start-Sleep -Seconds $Seconds
+    $process.Refresh()
+    $percent = ($process.TotalProcessorTime - $cpu).TotalSeconds / $clock.Elapsed.TotalSeconds / [Environment]::ProcessorCount * 100
+    [pscustomobject]@{ Estado = $name; MemoriaMB = Get-PrivateMB $process.Id; CpuPorciento = [Math]::Round($percent, 2) }
+}
+
+if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+& dotnet publish (Join-Path $root "src\Timonel\Timonel.csproj") -c Release --nologo -v q -o $out
+if ($LASTEXITCODE -ne 0) { Write-Host "[X] No se pudo publicar." -ForegroundColor Red; exit 1 }
+
+$size = (Get-ChildItem $out -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
+$clock = [Diagnostics.Stopwatch]::StartNew()
+$app = Start-Process (Join-Path $out "Timonel.exe") -PassThru
+try {
+    while ($app.MainWindowHandle -eq 0) {
+        if ($app.HasExited -or $clock.Elapsed.TotalSeconds -gt 30) { Write-Host "[X] La ventana no se abrió." -ForegroundColor Red; exit 1 }
+        Start-Sleep -Milliseconds 10
+        $app.Refresh()
+    }
+    $startup = $clock.ElapsedMilliseconds
+    Start-Sleep -Seconds 3
+
+    $rows = @(Measure-Stretch $app "Abierta en Inicio")
+    [void][Win.Api]::ShowWindow($app.MainWindowHandle, 6)
+    $rows += Measure-Stretch $app "Minimizada"
+} finally {
+    if (-not $app.HasExited) {
+        [void]$app.CloseMainWindow()
+        if (-not $app.WaitForExit(5000)) { $app.Kill() }
+    }
+    if (Test-Path $out) { Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+"Publicado: {0:N1} MB" -f $size
+"Arranque hasta la ventana: $startup ms"
+$rows | Format-Table -AutoSize
