@@ -1,0 +1,262 @@
+using System.Globalization;
+using Timonel.Core.Processes;
+using Timonel.Core.Storage;
+using Timonel.Core.ViewModels;
+
+namespace Timonel.Tests;
+
+public sealed class ProcessesViewModelTests : IDisposable
+{
+    private const ulong Mb = 1024 * 1024;
+
+    private readonly string _folder = Directory.CreateTempSubdirectory("timonel-tests").FullName;
+    private readonly FakeReader _reader = new();
+    private readonly FakeCloser _closer = new();
+    private readonly ProcessGuard _guard = new([]);
+    private readonly CloseHistory _history;
+    private readonly ProcessesViewModel _viewModel;
+
+    public ProcessesViewModelTests()
+    {
+        _history = new CloseHistory(new JsonFile<List<CloseRecord>>(Path.Combine(_folder, "history.json")));
+        var killer = new ProcessKiller(_closer, _guard, _history, TimeProvider.System);
+        _viewModel = new ProcessesViewModel(_reader, _guard, killer, processors: 4, CultureInfo.GetCultureInfo("es-ES"));
+        _reader.Processes =
+        [
+            Process(10, "chrome.exe", 300),
+            Process(11, "chrome.exe", 100),
+            Process(20, "node.exe", 200, 3000),
+            Process(30, "svchost.exe", 50, 135),
+        ];
+    }
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    [Fact]
+    public async Task Rows_AreGroupedByProgramAndSortedByMemory()
+    {
+        await _viewModel.RefreshAsync();
+
+        Assert.Equal(["chrome (2)", "node", "svchost"], Names);
+        Assert.Equal("400,0 MB", _viewModel.Rows[0].MemoryText);
+        Assert.Equal("3000", _viewModel.Rows[1].PortText);
+    }
+
+    [Fact]
+    public async Task Cpu_IsAShareOfTheWholeComputer()
+    {
+        await _viewModel.RefreshAsync();
+
+        // Dos segundos de CPU en dos segundos: un núcleo entero de cuatro.
+        _reader.Timestamp = TimeSpan.FromSeconds(2);
+        _reader.Processes[2] = _reader.Processes[2] with { CpuTime = TimeSpan.FromSeconds(2) };
+        await _viewModel.RefreshAsync();
+
+        Assert.Equal("25,0 %", _viewModel.Rows[1].CpuText);
+    }
+
+    [Fact]
+    public async Task ReusedPid_DoesNotInheritTheOldProcessUsage()
+    {
+        _reader.Processes[2] = _reader.Processes[2] with { CpuTime = TimeSpan.Zero };
+        await _viewModel.RefreshAsync();
+
+        _reader.Timestamp = TimeSpan.FromSeconds(2);
+        _reader.Processes[2] = _reader.Processes[2] with { StartTime = 999, CpuTime = TimeSpan.FromSeconds(2) };
+        await _viewModel.RefreshAsync();
+
+        Assert.Equal("0,0 %", _viewModel.Rows[1].CpuText);
+    }
+
+    [Theory]
+    [InlineData("NODE", "node")]
+    [InlineData("3000", "node")]
+    [InlineData("11", "chrome")]
+    public async Task Search_FindsByNamePortOrPid(string search, string expected)
+    {
+        await _viewModel.RefreshAsync();
+        _viewModel.Search = search;
+
+        Assert.Equal([expected], Names);
+    }
+
+    [Fact]
+    public async Task Search_ForAFreePort_SaysNobodyUsesIt()
+    {
+        await _viewModel.RefreshAsync();
+        _viewModel.Search = "8080";
+
+        Assert.Empty(_viewModel.Rows);
+        Assert.Contains("8080", _viewModel.EmptyText);
+    }
+
+    [Fact]
+    public async Task Expanding_ShowsTheProcessesUnderTheirProgram()
+    {
+        await _viewModel.RefreshAsync();
+        _viewModel.SetExpanded(_viewModel.Rows[0], true);
+
+        Assert.Equal(["chrome (2)", "chrome.exe", "chrome.exe", "node", "svchost"], Names);
+        Assert.Equal(["10", "11"], _viewModel.Rows.Skip(1).Take(2).Select(r => r.IdText));
+
+        _viewModel.SetExpanded(_viewModel.Rows[0], false);
+        Assert.Equal(3, _viewModel.Rows.Count);
+    }
+
+    [Fact]
+    public async Task HoldOrder_KeepsEveryRowInPlaceUntilReleased()
+    {
+        await _viewModel.RefreshAsync();
+        _viewModel.HoldOrder = true;
+        _reader.Processes[3] = _reader.Processes[3] with { MemoryBytes = 900 * Mb };
+        _reader.Processes.Add(Process(40, "nuevo.exe", 5000));
+        await _viewModel.RefreshAsync();
+        Assert.Equal(["chrome (2)", "node", "svchost", "nuevo"], Names);
+
+        _viewModel.HoldOrder = false;
+        await _viewModel.RefreshAsync();
+        Assert.Equal(["nuevo", "svchost", "chrome (2)", "node"], Names);
+    }
+
+    [Fact]
+    public async Task Refresh_ReusesTheRows_SoTheSelectionSurvives()
+    {
+        await _viewModel.RefreshAsync();
+        ProcessRow node = _viewModel.Rows[1];
+        _reader.Processes[2] = _reader.Processes[2] with { MemoryBytes = 900 * Mb };
+        await _viewModel.RefreshAsync();
+
+        Assert.Same(node, _viewModel.Rows[0]);
+        Assert.Same(node, _viewModel.Slots[0].Row);
+        Assert.Equal("900,0 MB", node.MemoryText);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SortByPort_LeavesProgramsWithoutPortLast(bool descending)
+    {
+        await _viewModel.RefreshAsync();
+        _viewModel.SortBy(ProcessSort.Port);
+        if (descending) _viewModel.SortBy(ProcessSort.Port);
+
+        Assert.Equal("chrome (2)", Names[^1]);
+        Assert.Equal(descending ? "node" : "svchost", Names[0]);
+    }
+
+    [Fact]
+    public async Task ClosingAProgram_ClosesAllItsProcessesAndRecordsIt()
+    {
+        await _viewModel.RefreshAsync();
+        CloseReport report = await _viewModel.CloseAsync(_viewModel.Rows[0].Processes);
+
+        Assert.Equal([10, 11], _closer.Asked);
+        Assert.Equal(2, report.Closed);
+        Assert.Equal("chrome", Assert.Single(_history.Records).Name);
+    }
+
+    [Fact]
+    public async Task ClosingTheMainProcess_CountsTheOnesThatFellWithIt()
+    {
+        await _viewModel.RefreshAsync();
+        _closer.Results[11] = CloseResult.AlreadyGone;
+        CloseReport report = await _viewModel.CloseAsync(_viewModel.Rows[0].Processes);
+
+        Assert.Equal((2, null), (report.Closed, report.Problem));
+    }
+
+    [Fact]
+    public async Task Closing_ReportsTheFreedPort()
+    {
+        await _viewModel.RefreshAsync();
+        CloseReport report = await _viewModel.CloseAsync(_viewModel.Rows[1].Processes);
+
+        Assert.Equal("Se cerró 1 proceso. Queda libre el puerto 3000.", CloseMessages.Describe(report));
+    }
+
+    [Theory]
+    [InlineData("svchost.exe", CloseResult.Critical)]
+    [InlineData("SVCHOST.EXE", CloseResult.Critical)]
+    [InlineData("node.exe", CloseResult.Protected)]
+    public async Task CriticalAndProtectedPrograms_AreNeverSentToWindows(string imageName, CloseResult expected)
+    {
+        _guard.SetProtected("Node.exe", true);
+        CloseReport report = await _viewModel.CloseAsync([Process(99, imageName, 1)]);
+
+        Assert.Equal(expected, report.Problem);
+        Assert.Empty(_closer.Asked);
+        Assert.Empty(_history.Records);
+    }
+
+    [Fact]
+    public void Protection_ComparesTheWholeName()
+    {
+        _guard.SetProtected("api.exe", true);
+
+        Assert.Equal(Protection.ByUser, _guard.Check("API.exe"));
+        Assert.Equal(Protection.None, _guard.Check("rapid.exe"));
+
+        _guard.SetProtected("api", false);
+        Assert.Equal(Protection.None, _guard.Check("api.exe"));
+    }
+
+    [Fact]
+    public void History_SurvivesARestartAndADamagedFile()
+    {
+        string path = Path.Combine(_folder, "other.json");
+        var record = new CloseRecord(DateTimeOffset.UnixEpoch, "Aplicación", "app.exe", 1, [3000]);
+        new CloseHistory(new(path)).Add(record);
+
+        CloseRecord loaded = Assert.Single(new CloseHistory(new(path)).Records);
+        Assert.Equal((record.When, record.Name, 3000), (loaded.When, loaded.Name, loaded.Ports[0]));
+
+        File.WriteAllText(path, "{ roto");
+        Assert.Empty(new CloseHistory(new(path)).Records);
+        Assert.True(File.Exists(path + ".bad"));
+    }
+
+    [Fact]
+    public void History_IsBounded()
+    {
+        for (int i = 0; i < CloseHistory.Capacity + 3; i++)
+            _history.Add(new CloseRecord(DateTimeOffset.UnixEpoch, $"{i}", "a.exe", 1, []));
+
+        Assert.Equal(CloseHistory.Capacity, _history.Records.Count);
+        Assert.Equal($"{CloseHistory.Capacity + 2}", _history.Records[0].Name);
+    }
+
+    private string[] Names => [.. _viewModel.Rows.Select(r => r.Name)];
+
+    private static ProcessSnapshot Process(int id, string imageName, ulong megabytes, params int[] ports) => new()
+    {
+        Id = id,
+        StartTime = id,
+        ImageName = imageName,
+        Path = $@"C:\{imageName}",
+        DisplayName = imageName[..^4],
+        MemoryBytes = megabytes * Mb,
+        Ports = ports,
+    };
+
+    private sealed class FakeReader : IProcessReader
+    {
+        public TimeSpan Timestamp { get; set; }
+
+        public List<ProcessSnapshot> Processes { get; set; } = [];
+
+        public ProcessReading Read() => new(Timestamp, [.. Processes]);
+    }
+
+    private sealed class FakeCloser : IProcessCloser
+    {
+        public List<int> Asked { get; } = [];
+
+        public Dictionary<int, CloseResult> Results { get; } = [];
+
+        public CloseResult Close(ProcessSnapshot process)
+        {
+            Asked.Add(process.Id);
+            return Results.GetValueOrDefault(process.Id, CloseResult.Closed);
+        }
+    }
+}

@@ -6,20 +6,19 @@ namespace Timonel.Core.Navigation;
 /// <param name="Glyph">Carácter de la fuente Segoe Fluent Icons.</param>
 /// <param name="Description">Qué se podrá hacer en ella.</param>
 /// <param name="Phase">Fase de la hoja de ruta en la que se construye.</param>
-/// <param name="IsReady">Si ya tiene contenido propio.</param>
-public sealed record Section(string Id, string Title, string Glyph, string Description, int Phase, bool IsReady = false);
+public sealed record Section(string Id, string Title, string Glyph, string Description, int Phase);
 
 /// <summary>El menú de la app, en el orden en que se muestra.</summary>
 public static class Sections
 {
     public static Section Home { get; } = new(
-        "home", "Inicio", "\uE80F", "El estado del equipo de un vistazo.", 1, IsReady: true);
+        "home", "Inicio", "\uE80F", "El estado del equipo de un vistazo.", 1);
 
     public static IReadOnlyList<Section> All { get; } =
     [
         Home,
         new("processes", "Procesos", "\uE9F5",
-            "Qué se está ejecutando, cuánto consume y qué puerto ocupa, con un filtro para los procesos de desarrollo.", 2),
+            "Qué se está ejecutando, cuánto consume y qué puerto ocupa.", 2),
         new("performance", "Rendimiento", "\uE9D9",
             "Gráficas de CPU, memoria, disco y red.", 2),
         new("programs", "Programas", "\uE71D",

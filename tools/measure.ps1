@@ -3,18 +3,29 @@
     Mide lo que cuesta Timonel: tamaño publicado, arranque, memoria y CPU, abierta y minimizada.
 
 .DESCRIPTION
-    Publica en Release en una carpeta temporal, abre la app unos 40 segundos y la cierra. La memoria es el conjunto de
+    Publica en Release en una carpeta temporal, abre la app, recorre sus secciones y la cierra: algo más de un minuto. La memoria es el conjunto de
     trabajo privado, la misma cifra que enseña el Administrador de tareas. El arranque es hasta que existe la ventana,
     no hasta que está pintada.
 #>
 [CmdletBinding()]
-param([int]$Seconds = 20)
+param([int]$Seconds = 15)
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 $out = Join-Path ([IO.Path]::GetTempPath()) "Timonel-measure"
 
 Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c);'
+
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+
+function Open-Section($process, [string]$id) {
+    $root = [Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
+    $condition = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::AutomationIdProperty, "Nav_$id")
+    $item = $root.FindFirst("Descendants", $condition)
+    if (-not $item) { throw "No se encontró la sección $id." }
+    $item.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Start-Sleep -Seconds 3
+}
 
 function Get-PrivateMB([int]$id) {
     $row = Get-CimInstance Win32_PerfRawData_PerfProc_Process -Filter "IDProcess = $id"
@@ -47,7 +58,11 @@ try {
     $startup = $clock.ElapsedMilliseconds
     Start-Sleep -Seconds 3
 
-    $rows = @(Measure-Stretch $app "Abierta en Inicio")
+    $rows = @(Measure-Stretch $app "Inicio")
+    Open-Section $app "processes"
+    $rows += Measure-Stretch $app "Procesos"
+    Open-Section $app "performance"
+    $rows += Measure-Stretch $app "Rendimiento"
     [void][Win.Api]::ShowWindow($app.MainWindowHandle, 6)
     $rows += Measure-Stretch $app "Minimizada"
 } finally {

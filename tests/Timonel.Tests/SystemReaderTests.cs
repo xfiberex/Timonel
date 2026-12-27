@@ -43,4 +43,15 @@ public class SystemReaderTests
         Assert.NotNull(usage);
         Assert.InRange(usage.Value, 0, 100);
     }
+
+    [Fact]
+    public void Disk_CountersAreAvailableWithoutAdministrator()
+    {
+        Assert.NotNull(_reading.Disk);
+        Assert.True(_reading.Disk.Value.BytesRead > 0);
+        Assert.InRange(_reading.Disk.Value.IdleTime, 1ul, _reading.Disk.Value.QueryTime);
+    }
+
+    [Fact]
+    public void Processor_HasAName() => Assert.NotEqual("Procesador", SystemReader.ProcessorName);
 }

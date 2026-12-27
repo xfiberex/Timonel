@@ -9,8 +9,7 @@ internal static partial class CrashLog
     private const uint IconError = 0x10;
     private const uint SetForeground = 0x10000;
 
-    internal static string FilePath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Timonel", "crash.log");
+    internal static string FilePath { get; } = Path.Combine(AppServices.DataFolder, "crash.log");
 
     /// <summary>Anota el fallo. Nunca lanza: se la llama cuando ya ha ido algo mal.</summary>
     internal static void Write(string origin, Exception ex)

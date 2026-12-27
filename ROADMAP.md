@@ -3,7 +3,7 @@
 | Fase | Contenido | Estado |
 |---|---|---|
 | **1** | Base: solución, ventana, menú, página Inicio, pruebas y medición | ✅ Hecha |
-| **2** | Procesos y Rendimiento, con puertos, procesos protegidos e historial de cierres | Pendiente |
+| **2** | Procesos y Rendimiento, con puertos, procesos protegidos e historial de cierres | ✅ Hecha |
 | **3** | Desarrollo: proyecto y script de cada proceso, cierre en lote, Zombie Finder, Auto-Kill, atajo global y servicios de desarrollo | Pendiente |
 | **4** | Programas: todo lo de WingetUSoft | Pendiente |
 | **5** | Limpieza (temporales y archivos grandes) y Arranque | Pendiente |
@@ -11,15 +11,16 @@
 
 ## Límites de coste
 
-Se miden con `tools\measure.ps1` al cerrar cada fase. Línea base de la fase 1, el 2026-12-27, en un Ryzen 3 7320U con
-7,2 GB de RAM:
+Se miden con `tools\measure.ps1` al cerrar cada fase, siempre en el mismo equipo: Ryzen 3 7320U con 7,2 GB de RAM.
 
-| Qué | Medido |
-|---|---|
-| Tamaño publicado, sin el runtime de .NET | 94,4 MB |
-| Memoria, abierta en Inicio | 60,6 MB |
-| CPU abierta / minimizada | 0,63 % / 0,01 % |
-| Arranque hasta que existe la ventana, primera vez tras publicar | 2,5 s |
+| Qué | Fase 1 (2026-12-27) | Fase 2 (2026-12-27) |
+|---|---|---|
+| Tamaño publicado, sin el runtime de .NET | 94,4 MB | 94,7 MB |
+| Memoria en Inicio | 60,6 MB | 63,3 MB |
+| Memoria en Procesos / Rendimiento | — | 98,1 / 100,4 MB |
+| CPU en Inicio / Procesos / Rendimiento | 0,63 % / — / — | 0,48 % / 0,59 % / 0,18 % |
+| CPU minimizada | 0,01 % | 0,03 % |
+| Arranque hasta que existe la ventana, primera vez tras publicar | 2,5 s | 1,3 y 1,7 s |
 
 ## Fuera de alcance
 
@@ -27,6 +28,13 @@ Se miden con `tools\measure.ps1` al cerrar cada fase. Línea base de la fase 1, 
   cargarla. En su lugar, la app dirá qué consume y dejará cerrarlo o quitarlo del arranque.
 - **Antivirus y recortes con OCR.** Como mucho, un acceso a los de Windows.
 - **Salud de discos.** Es terreno de FormatDiskPro.
+
+## Pendiente dentro de lo ya hecho
+
+- **Red por proceso.** Windows solo la da con un seguimiento de eventos que exige administrador. Se verá cuando exista el
+  proceso elevado.
+- **Cerrar procesos de otros usuarios o elevados.** Hoy se explica por qué no se puede; llegará con ese mismo proceso.
+- **GPU** en Rendimiento.
 
 ## Por decidir
 

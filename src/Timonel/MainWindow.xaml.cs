@@ -20,6 +20,14 @@ public sealed partial class MainWindow : Window
     private const int MinHeight = 400;
     private const int Margin = 16;
 
+    /// <summary>La página de cada sección; las que faltan caen en <see cref="PendingPage"/>.</summary>
+    private static readonly Dictionary<string, Type> _pages = new()
+    {
+        ["home"] = typeof(HomePage),
+        ["processes"] = typeof(ProcessesPage),
+        ["performance"] = typeof(PerformancePage),
+    };
+
     public MainWindow()
     {
         InitializeComponent();
@@ -42,6 +50,18 @@ public sealed partial class MainWindow : Window
         }
 
         Navigation.SelectedItem = Navigation.MenuItems[0];
+        Navigation.Loaded += OnLoaded;
+        Closed += (_, _) => App.Services.Heartbeat.Stop();
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        Navigation.XamlRoot.Changed += (root, _) =>
+        {
+            if (root.IsHostVisible) App.Services.Heartbeat.Start();
+            else App.Services.Heartbeat.Stop();
+        };
+        App.Services.Heartbeat.Start();
     }
 
     private void OnPaneToggleRequested(TitleBar sender, object args) =>
@@ -50,7 +70,7 @@ public sealed partial class MainWindow : Window
     private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         Section section = Sections.Find((args.SelectedItemContainer?.Tag ?? (args.SelectedItem as NavigationViewItem)?.Tag) as string);
-        ContentFrame.Navigate(section.IsReady ? typeof(HomePage) : typeof(PendingPage), section, new EntranceNavigationTransitionInfo());
+        ContentFrame.Navigate(_pages.GetValueOrDefault(section.Id, typeof(PendingPage)), section, new EntranceNavigationTransitionInfo());
 
         // Sin botón Atrás, el historial solo serviría para retener páginas en memoria.
         ContentFrame.BackStack.Clear();

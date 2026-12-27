@@ -6,17 +6,20 @@ namespace Timonel.Tests;
 
 public class HomeViewModelTests
 {
-    private const ulong Gb = 1024ul * 1024 * 1024;
-
-    private readonly FakeReader _reader = new();
+    private readonly FakeSystemReader _reader = new();
+    private readonly SystemMonitor _monitor;
     private readonly HomeViewModel _viewModel;
 
-    public HomeViewModelTests() => _viewModel = new(_reader, CultureInfo.GetCultureInfo("es-ES"));
+    public HomeViewModelTests()
+    {
+        _monitor = new SystemMonitor(_reader);
+        _viewModel = new HomeViewModel(_monitor, CultureInfo.GetCultureInfo("es-ES"));
+    }
 
     [Fact]
     public async Task FirstReading_ShowsMemoryAndDrive_ButNotCpu()
     {
-        await _viewModel.RefreshAsync();
+        await _monitor.RefreshAsync();
 
         Assert.Equal("—", _viewModel.CpuText);
         Assert.Equal("75 %", _viewModel.MemoryText);
@@ -28,9 +31,9 @@ public class HomeViewModelTests
     [Fact]
     public async Task SecondReading_ShowsCpu()
     {
-        await _viewModel.RefreshAsync();
+        await _monitor.RefreshAsync();
         _reader.Next = _reader.Next with { Cpu = new CpuTimes(75, 100, 0) };
-        await _viewModel.RefreshAsync();
+        await _monitor.RefreshAsync();
 
         Assert.Equal("25 %", _viewModel.CpuText);
         Assert.Equal(25, _viewModel.CpuPercent);
@@ -39,13 +42,13 @@ public class HomeViewModelTests
     [Fact]
     public async Task AfterPause_CpuKeepsItsValueUntilThereAreTwoNewReadings()
     {
-        await _viewModel.RefreshAsync();
+        await _monitor.RefreshAsync();
         _reader.Next = _reader.Next with { Cpu = new CpuTimes(75, 100, 0) };
-        await _viewModel.RefreshAsync();
+        await _monitor.RefreshAsync();
 
-        _viewModel.Pause();
+        _monitor.Pause();
         _reader.Next = _reader.Next with { Cpu = new CpuTimes(75, 1000, 0) };
-        await _viewModel.RefreshAsync();
+        await _monitor.RefreshAsync();
 
         Assert.Equal("25 %", _viewModel.CpuText);
     }
@@ -53,15 +56,15 @@ public class HomeViewModelTests
     [Fact]
     public async Task FailedReading_KeepsTheLastValuesAndRecovers()
     {
-        await _viewModel.RefreshAsync();
+        await _monitor.RefreshAsync();
 
         _reader.Error = new IOException();
-        await _viewModel.RefreshAsync();
+        await _monitor.RefreshAsync();
         Assert.True(_viewModel.HasError);
         Assert.Equal("75 %", _viewModel.MemoryText);
 
         _reader.Error = null;
-        await _viewModel.RefreshAsync();
+        await _monitor.RefreshAsync();
         Assert.False(_viewModel.HasError);
     }
 
@@ -69,19 +72,9 @@ public class HomeViewModelTests
     public async Task UnreadableDrive_SaysSoInsteadOfShowingZero()
     {
         _reader.Next = _reader.Next with { SystemDrive = null };
-        await _viewModel.RefreshAsync();
+        await _monitor.RefreshAsync();
 
         Assert.Equal("—", _viewModel.DriveText);
         Assert.Equal("No se pudo leer", _viewModel.DriveDetail);
-    }
-
-    private sealed class FakeReader : ISystemReader
-    {
-        public SystemReading Next { get; set; } = new(
-            default, new Capacity(8 * Gb, 2 * Gb), new Capacity(100 * Gb, 10 * Gb), "C:", 200, TimeSpan.FromHours(1));
-
-        public Exception? Error { get; set; }
-
-        public SystemReading Read() => Error is null ? Next : throw Error;
     }
 }

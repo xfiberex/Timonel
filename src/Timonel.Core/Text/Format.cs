@@ -21,9 +21,17 @@ public static class Format
         return value.ToString(unit < 2 ? "N0" : "N1", culture) + " " + _units[unit];
     }
 
+    /// <summary>Velocidad: <c>1,5 MB/s</c>.</summary>
+    public static string Rate(double bytesPerSecond, CultureInfo culture) =>
+        Bytes((ulong)Math.Max(0, bytesPerSecond), culture) + "/s";
+
     /// <summary>Porcentaje sin decimales: <c>81 %</c>.</summary>
     public static string Percent(double percent, CultureInfo culture) =>
         Math.Clamp(percent, 0, 100).ToString("N0", culture) + " %";
+
+    /// <summary>Porcentaje con un decimal, para cifras que casi siempre son pequeñas: <c>0,4 %</c>.</summary>
+    public static string FinePercent(double percent, CultureInfo culture) =>
+        Math.Clamp(percent, 0, 100).ToString("N1", culture) + " %";
 
     /// <summary>Duración con sus dos unidades mayores: <c>3 d 4 h</c>, <c>2 h 15 min</c>, <c>8 min</c>.</summary>
     public static string Duration(TimeSpan time) => time switch

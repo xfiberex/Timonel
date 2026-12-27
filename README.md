@@ -4,8 +4,19 @@ Un solo sitio para llevar el timón de un PC con Windows: procesos, rendimiento,
 servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos proyectos propios,
 [WingetUSoft](https://github.com/xfiberex/WingetUSoft) y [ProcessDevKill](https://github.com/xfiberex/ProcessDevKill).
 
-> 🚧 **En construcción.** Funciona la página Inicio, con CPU, memoria, disco, procesos y tiempo encendido. El resto de
-> secciones están en el menú, pero vacías: ver la [hoja de ruta](ROADMAP.md).
+> 🚧 **En construcción.** Funcionan Inicio, Procesos y Rendimiento. Programas, Limpieza, Arranque y Servicios están en el
+> menú, pero vacías: ver la [hoja de ruta](ROADMAP.md).
+
+## Qué hace ya
+
+- **Procesos.** Agrupados por programa, con PID, puertos TCP en escucha, CPU, memoria y entrada/salida. Se busca por nombre,
+  PID o puerto, y se ordena por cualquier columna. Mientras el ratón o el teclado están en la lista, las filas no cambian
+  de sitio.
+- **Cerrar sin equivocarse.** Pregunta antes y dice qué puertos quedan libres. Los procesos críticos de Windows no se
+  pueden cerrar, y se pueden proteger otros programas. Hay un historial de cierres.
+- **Rendimiento.** Gráficas de CPU, memoria, disco y red con los dos últimos minutos.
+
+En la lista: <kbd>Supr</kbd> finaliza, <kbd>←</kbd> y <kbd>→</kbd> pliegan y despliegan, <kbd>Ctrl</kbd>+<kbd>F</kbd> busca.
 
 ## Desarrollo
 
