@@ -106,3 +106,4 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | Detalles y Usuarios son vistas de Procesos y no secciones | Son los mismos procesos y las mismas acciones, agrupados de otra forma |
 | 2026-12-27 | «Windows y administrador» juntos en Usuarios | Sin permisos de administrador, Windows no dice de quién es un proceso elevado |
 | 2026-12-27 | La fila de un usuario no se puede cerrar | Serían todos sus programas de golpe, también Timonel |
+| 2026-12-27 | Licencia GPL-3.0 | La misma que ProcessDevKill. Lo que viene de WingetUSoft es MIT, que se puede incluir en un proyecto GPL |

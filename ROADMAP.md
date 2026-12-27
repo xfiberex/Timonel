@@ -56,6 +56,5 @@ Todas son del 2026-12-27. La CPU es del equipo entero, y el tamaño no cuenta el
 
 ## Por decidir
 
-- **Licencia.** ProcessDevKill es GPL-3.0 y WingetUSoft es MIT. Hay que elegir antes de publicar el repositorio.
 - **Idiomas.** De momento solo español, con los textos en el código. WingetUSoft tiene cinco; cuanto más tarde se
   decida, más textos habrá que mover.

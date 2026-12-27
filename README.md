@@ -64,3 +64,9 @@ dotnet run --project src/Timonel
 | Redibujar el icono | `.\tools\new-icon.ps1` |
 
 La arquitectura y el porqué de cada decisión están en [CONTEXT.md](CONTEXT.md).
+
+## Licencia
+
+Software libre bajo la [GNU General Public License v3.0](LICENSE): puedes usarlo, estudiarlo, modificarlo y
+redistribuirlo, siempre que los derivados conserven la misma licencia y publiquen su código fuente. Se ofrece sin ninguna
+garantía.
