@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.UI.Dispatching;
+using Timonel.Core.Cleanup;
 using Timonel.Core.Monitoring;
 using Timonel.Core.Processes;
 using Timonel.Core.Programs;
@@ -28,6 +29,11 @@ internal sealed class AppServices
         CultureInfo culture = CultureInfo.CurrentCulture;
         _settings = _settingsFile.Load();
         Heartbeat = new Heartbeat(queue);
+#if DEBUG
+        RecycleBin = TestFolder is { } data ? new TestRecycleBin(Path.Combine(data, "papelera")) : new RecycleBin(() => MainWindowHandle);
+#else
+        RecycleBin = new RecycleBin(() => MainWindowHandle);
+#endif
 
         var system = new SystemMonitor(new SystemReader());
         Heartbeat.Beat += () => _ = system.RefreshAsync();
@@ -48,6 +54,11 @@ internal sealed class AppServices
         Services = new ServicesViewModel(services, manager, Monitor, culture);
 
         Startup = new StartupViewModel(StartupList, Monitor, culture);
+
+        Cleanup = new CleanupViewModel(
+            () => CleanupCategory.All(TestFolder is { } test ? new CleanupFolders(Path.Combine(test, "temp"), Path.Combine(test, "local")) : CleanupFolders.OfThisUser),
+            RecycleBin, new ProcessReader(), TimeProvider.System, culture);
+        LargeFiles = new LargeFilesViewModel(TestFolder is { } folder ? new LargeFileFinder(folder, []) : LargeFileFinder.OfThisComputer, RecycleBin, culture);
 
         UpdateHistory = new UpdateHistory(new JsonFile<List<UpdateRecord>>(Path.Combine(DataFolder, "updates.json")));
         var winget = new WingetClient(WingetPath);
@@ -110,7 +121,7 @@ internal sealed class AppServices
     /// <summary>Con un winget de mentira no hace falta permiso para nada.</summary>
     private static bool IsWingetFake => WingetPath != WingetClient.DefaultPath;
 
-    /// <summary>Dónde se abren los cuadros de archivos en los UI tests, para que no guarden nada entre los documentos del usuario.</summary>
+    /// <summary>La única carpeta que tocan los UI tests: ahí guardan, limpian y buscan. Fuera de ellos, <c>null</c>.</summary>
     public static string? TestFolder => IsWingetFake ? DataFolder : null;
 
     /// <summary>Dónde se buscan restos. Con un winget de mentira, en carpetas de mentira.</summary>
@@ -138,6 +149,12 @@ internal sealed class AppServices
     public ServicesViewModel Services { get; }
 
     public StartupViewModel Startup { get; }
+
+    public CleanupViewModel Cleanup { get; }
+
+    public LargeFilesViewModel LargeFiles { get; }
+
+    public IRecycleBin RecycleBin { get; }
 
     /// <summary>Quien actualiza, instala y desinstala, de uno en uno.</summary>
     public ProgramWorker ProgramWorker { get; } = new();

@@ -21,13 +21,14 @@ public sealed partial class MainWindow : Window
     private const int MinHeight = 400;
     private const int Margin = 16;
 
-    /// <summary>La página de cada sección; las que faltan caen en <see cref="PendingPage"/>.</summary>
+    /// <summary>La página de cada sección.</summary>
     private static readonly Dictionary<string, Type> _pages = new()
     {
         ["home"] = typeof(HomePage),
         ["processes"] = typeof(ProcessesPage),
         ["performance"] = typeof(PerformancePage),
         ["programs"] = typeof(Pages.Programs.ProgramsPage),
+        ["cleanup"] = typeof(Pages.Cleanup.CleanupPage),
         ["services"] = typeof(ServicesPage),
         ["startup"] = typeof(StartupPage),
         ["settings"] = typeof(SettingsPage),
@@ -132,7 +133,7 @@ public sealed partial class MainWindow : Window
     private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         Section section = Sections.Find((args.SelectedItemContainer?.Tag ?? (args.SelectedItem as NavigationViewItem)?.Tag) as string);
-        ContentFrame.Navigate(_pages.GetValueOrDefault(section.Id, typeof(PendingPage)), section, new EntranceNavigationTransitionInfo());
+        ContentFrame.Navigate(_pages[section.Id], section, new EntranceNavigationTransitionInfo());
 
         // Sin botón Atrás, el historial solo serviría para retener páginas en memoria.
         ContentFrame.BackStack.Clear();

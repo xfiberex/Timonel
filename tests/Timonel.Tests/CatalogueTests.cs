@@ -211,7 +211,7 @@ public sealed class CatalogueTests : IDisposable
     {
         string path = Leave("a la papelera", 7);
 
-        Assert.True(RecycleBin.Send(path, 0));
+        Assert.True(new RecycleBin(() => 0).Send(path));
         Assert.False(Directory.Exists(path));
 
         // En la papelera, cada carpeta son dos cosas: $R, que es ella, y $I, que dice de dónde vino. Se quitan después: es

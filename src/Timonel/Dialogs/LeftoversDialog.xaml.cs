@@ -4,7 +4,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Timonel.Core.Programs;
 using Timonel.Core.Text;
-using Timonel.Native;
 
 namespace Timonel.Dialogs;
 
@@ -35,8 +34,7 @@ public sealed partial class LeftoversDialog : ContentDialog
         {
             IsPrimaryButtonEnabled = false;
             LeftoverLine[] chosen = [.. List.SelectedItems.OfType<LeftoverLine>()];
-            nint window = App.Services.MainWindowHandle;
-            bool[] gone = await Task.Run(() => chosen.Select(l => RecycleBin.Send(l.Path, window)).ToArray());
+            bool[] gone = await Task.Run(() => chosen.Select(l => App.Services.RecycleBin.Send(l.Path)).ToArray());
             for (int i = 0; i < chosen.Length; i++)
             {
                 if (gone[i]) _lines.Remove(chosen[i]);

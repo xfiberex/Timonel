@@ -1,0 +1,289 @@
+using System.Globalization;
+using Timonel.Core.Cleanup;
+using Timonel.Core.Processes;
+using Timonel.Core.ViewModels;
+using Timonel.Native;
+
+namespace Timonel.Tests;
+
+/// <summary>Todo en carpetas de prueba y con una papelera de mentira.</summary>
+public sealed class CleanupTests : IDisposable
+{
+    private static readonly DateTimeOffset _now = new(2026, 12, 27, 12, 0, 0, TimeSpan.Zero);
+    private static readonly CultureInfo _culture = CultureInfo.GetCultureInfo("es-ES");
+
+    private readonly string _root = Directory.CreateTempSubdirectory("timonel-cleanup").FullName;
+    private readonly CleanupFolders _folders;
+    private readonly FakeBin _bin = new();
+    private readonly FakeProcesses _processes = new();
+
+    public CleanupTests() => _folders = new CleanupFolders(Path.Combine(_root, "temp"), Path.Combine(_root, "local"));
+
+    public void Dispose()
+    {
+        foreach (string file in Directory.GetFiles(_root, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
+        Directory.Delete(_root, recursive: true);
+    }
+
+    // ── Temporales ─────────────────────────────────────────────────────────
+    [Fact]
+    public void Temp_OnlyLosesWhatHasBeenAloneForAWeek()
+    {
+        string old = Leave(@"temp\viejo.tmp", 10, days: 30);
+        string recent = Leave(@"temp\nuevo.tmp", 10, days: 2);
+        string oldFolder = Leave(@"temp\instalador\sub\a.bin", 20, days: 30);
+        string mixed = Leave(@"temp\a medias\viejo.bin", 40, days: 30);
+        Leave(@"temp\a medias\sub\nuevo.bin", 40, days: 1);
+
+        // Salió ahora de un .zip: su fecha de cambio es antigua, pero acaba de llegar.
+        string unzipped = Leave(@"temp\del zip.bin", 80, days: 30);
+        File.SetCreationTimeUtc(unzipped, _now.UtcDateTime);
+
+        CleanupCategory temp = Category("Archivos temporales");
+        Assert.Equal(new CleanupAmount(30, 2), Cleaner().Measure(temp));
+        Assert.Equal(new CleanupAmount(30, 2), Cleaner().Clean(temp));
+        Assert.False(File.Exists(old));
+        Assert.False(Directory.Exists(Path.Combine(_folders.Temp, "instalador")), oldFolder);
+        Assert.All([recent, mixed, unzipped], p => Assert.True(File.Exists(p), p));
+    }
+
+    [Fact]
+    public void Temp_KeepsWhatIsRunning_AndThePiecesOfDotNet()
+    {
+        string running = Leave(@"temp\programa\programa.exe", 10, days: 30);
+        string dotnet = Leave(@"temp\.net\app\pieza.dll", 10, days: 30);
+
+        Assert.Equal(default, Cleaner(running).Clean(Category("Archivos temporales")));
+        Assert.True(File.Exists(running));
+        Assert.True(File.Exists(dotnet));
+    }
+
+    /// <summary>Al otro lado de un enlace puede estar cualquier cosa.</summary>
+    [Fact]
+    public void Links_AreNeverFollowed()
+    {
+        string outside = Leave(@"fuera\mis datos.txt", 10, days: 30);
+        Leave(@"local\npm-cache\_cacache\a", 10, days: 0);
+        Link(@"local\npm-cache\enlace", "fuera");
+        Link(@"local\npm-cache\_cacache\enlace", "fuera");
+        Link(@"local\pnpm-cache", "fuera");
+
+        Assert.Equal(new CleanupAmount(10, 1), Cleaner().Clean(Category("Caché de npm")));
+        Assert.Equal(default, Cleaner().Clean(Category("Caché de pnpm")));
+        Assert.True(File.Exists(outside));
+
+        // La papelera de Windows no, pero Directory.Delete sí sabe quitar un enlace sin entrar en él.
+        foreach (string link in new[] { @"local\npm-cache\enlace", @"local\npm-cache\_cacache\enlace", @"local\pnpm-cache" }) Directory.Delete(Path.Combine(_root, link));
+    }
+
+    [Fact]
+    public void FilesInUse_AreCounted_AndReadOnlyOnesAreDeleted()
+    {
+        string busy = Leave(@"local\npm-cache\en uso", 10, days: 0);
+        string readOnly = Leave(@"local\npm-cache\solo lectura", 5, days: 0);
+        File.SetAttributes(readOnly, FileAttributes.ReadOnly);
+        using (File.Open(busy, FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.Equal(new CleanupAmount(5, 1, 1), Cleaner().Clean(Category("Caché de npm")));
+
+        Assert.True(File.Exists(busy));
+        Assert.True(Directory.Exists(Path.Combine(_folders.Local, "npm-cache")));
+    }
+
+    /// <summary>En la misma carpeta que la caché, Edge guarda las contraseñas y los marcadores.</summary>
+    [Fact]
+    public void Browsers_LoseOnlyTheirCaches()
+    {
+        const string Data = @"local\Microsoft\Edge\User Data\";
+        string[] kept =
+        [
+            Leave(Data + @"Default\Login Data", 10, 0), Leave(Data + @"Default\Bookmarks", 10, 0), Leave(Data + @"Default\Network\Cookies", 10, 0),
+            Leave(Data + @"Default\Service Worker\CacheStorage\x", 10, 0), Leave(Data + "Local State", 10, 0),
+        ];
+        Leave(Data + @"Default\Cache\Cache_Data\f_1", 3, 0);
+        Leave(Data + @"Profile 1\Code Cache\js\x", 4, 0);
+
+        Assert.Equal(new CleanupAmount(7, 2), Cleaner().Clean(Category("Caché de Microsoft Edge")));
+        Assert.All(kept, p => Assert.True(File.Exists(p), p));
+    }
+
+    [Fact]
+    public async Task ViewModel_ShowsWhatIsWorthIt_AndCleansWhatIsChosen()
+    {
+        Leave(@"temp\grande.tmp", 3 * 1024 * 1024, days: 30);
+        Leave(@"local\pip\Cache\poco", 1024, days: 30);
+        _bin.Amount = new CleanupAmount(5 * 1024 * 1024, 4);
+        CleanupViewModel viewModel = Create();
+        await viewModel.AnalyzeAsync();
+
+        Assert.Equal(["Archivos temporales", "Papelera de reciclaje"], viewModel.Rows.Select(r => r.Name));
+        Assert.Equal([true, false], viewModel.Rows.Select(r => r.Category.IsSuggested));
+        Assert.Equal("8,0 MB", viewModel.Total(viewModel.Rows));
+
+        (string message, bool isFine) = await viewModel.CleanAsync([viewModel.Rows[0]]);
+        Assert.Equal(("Se liberaron 3,0 MB.", true), (message, isFine));
+        Assert.Equal("Papelera de reciclaje", Assert.Single(viewModel.Rows).Name);
+        Assert.Equal(5 * 1024 * 1024UL, _bin.Amount.Bytes);
+
+        Assert.Equal(("Se liberaron 5,0 MB.", true), await viewModel.CleanAsync([viewModel.Rows[0]]));
+        Assert.NotEqual("", viewModel.EmptyText);
+    }
+
+    /// <summary>También si se abrió después de analizar.</summary>
+    [Fact]
+    public async Task OpenBrowsers_AreNotCleaned()
+    {
+        string cache = Leave(@"local\Google\Chrome\User Data\Default\Cache\Cache_Data\f_1", 2 * 1024 * 1024, 0);
+        CleanupViewModel viewModel = Create();
+        await viewModel.AnalyzeAsync();
+        Assert.False(viewModel.Rows[0].IsBlocked);
+
+        _processes.Names = ["chrome.exe"];
+        (string message, bool isFine) = await viewModel.CleanAsync([viewModel.Rows[0]]);
+        Assert.Equal(("No se liberó nada. No se pudo limpiar: Caché de Google Chrome.", false), (message, isFine));
+        Assert.True(File.Exists(cache));
+        Assert.True(viewModel.Rows[0].IsBlocked);
+        Assert.StartsWith("Está abierto", viewModel.Rows[0].Detail);
+    }
+
+    [Fact]
+    public void RealFolders_StayInsideThisUsersOwn()
+    {
+        CleanupFolders real = CleanupFolders.OfThisUser;
+
+        Assert.All(CleanupCategory.All(real).SelectMany(c => c.Folders), f =>
+        {
+            Assert.True(Path.IsPathFullyQualified(f));
+            Assert.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + '\\', Path.GetFullPath(f), StringComparison.OrdinalIgnoreCase);
+            Assert.NotEqual(real.Local, f, StringComparer.OrdinalIgnoreCase);
+        });
+    }
+
+    // ── Archivos grandes ───────────────────────────────────────────────────
+    [Fact]
+    public void LargeFiles_AreFoundBySize_AndThoseOfProgramsAreMarked()
+    {
+        Big(@"usuario\Videos\boda.mp4", 300);
+        Big(@"usuario\AppData\Local\app\datos.vhdx", 200);
+        Big(@"usuario\.android\imagen.img", 150);
+        Big(@"windows\pieza.dll", 120);
+        Big(@"usuario\código\web\node_modules\x\nativo.node", 115);
+        Big(@"usuario\código\ml\.venv\tensor.pyd", 110);
+        Big(@"usuario\.suelto.iso", 105);
+        Big(@"usuario\pequeño.bin", 99);
+        Link(@"usuario\enlace", "windows");
+        IReadOnlyList<LargeFile> files = Finder().Find(_root, null, CancellationToken.None);
+
+        Assert.Equal(["boda.mp4", "datos.vhdx", "imagen.img", "pieza.dll", "nativo.node", "tensor.pyd", ".suelto.iso"], files.Select(f => Path.GetFileName(f.Path)));
+        Assert.Equal([false, true, true, true, true, true, false], files.Select(f => f.IsFromProgram));
+        Directory.Delete(Path.Combine(_root, @"usuario\enlace"));
+    }
+
+    [Fact]
+    public void Search_CanBeCancelled()
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "a"));
+
+        Assert.Throws<OperationCanceledException>(() => Finder().Find(_root, null, new CancellationToken(canceled: true)));
+    }
+
+    [Fact]
+    public async Task LargeFiles_GoToTheBin_ButNeverThoseOfPrograms()
+    {
+        Big(@"usuario\boda.mp4", 300);
+        Big(@"usuario\atascado.iso", 200);
+        Big(@"usuario\AppData\disco.vhdx", 150);
+        _bin.Stuck = "atascado.iso";
+        var viewModel = new LargeFilesViewModel(Finder(), _bin, _culture);
+        await viewModel.FindAsync(viewModel.UserFolder);
+        Assert.StartsWith("3 archivos en ", viewModel.Summary);
+
+        (string message, bool isFine) = await viewModel.RecycleAsync([.. viewModel.Rows]);
+        Assert.Equal("1 archivo está en la papelera. Vacíala para recuperar 300,0 MB. 1 no se pudo mover: está en uso o hace falta ser administrador.", message);
+        Assert.False(isFine);
+        Assert.Equal(["boda.mp4", "atascado.iso"], _bin.Sent);
+        Assert.Equal(["atascado.iso", "disco.vhdx"], viewModel.Rows.Select(r => r.Name));
+
+        await viewModel.FindAsync(Path.Combine(_root, "no existe"));
+        Assert.StartsWith("No se puede leer", viewModel.EmptyText);
+    }
+
+    [Fact]
+    public void RealBin_CanBeMeasured() => Assert.True(new RecycleBin(() => 0).Measure().Files >= 0);
+
+    private LargeFileFinder Finder() => new(Path.Combine(_root, "usuario"), [Path.Combine(_root, "windows")]);
+
+    private CleanupCategory Category(string name) => CleanupCategory.All(_folders).Single(c => c.Name == name);
+
+    private static Cleaner Cleaner(params string[] running) => new(_now, running);
+
+    private CleanupViewModel Create() => new(() => CleanupCategory.All(_folders), _bin, _processes, new FixedTime(), _culture);
+
+    private string Leave(string relative, int bytes, int days)
+    {
+        string path = Path.Combine(_root, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, new byte[bytes]);
+        DateTime when = _now.UtcDateTime.AddDays(-days);
+        for (string item = path; item.Length > _root.Length; item = Path.GetDirectoryName(item)!)
+        {
+            Directory.SetCreationTimeUtc(item, when);
+            Directory.SetLastWriteTimeUtc(item, when);
+        }
+
+        return path;
+    }
+
+    /// <summary>Con el tamaño puesto pero sin escribir nada: no tarda.</summary>
+    private void Big(string relative, int megabytes)
+    {
+        string path = Path.Combine(_root, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using FileStream file = File.Create(path);
+        file.SetLength(megabytes * 1024L * 1024);
+    }
+
+    private void Link(string relative, string target)
+    {
+        Directory.CreateDirectory(Path.Combine(_root, target));
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(_root, relative))!);
+        using var link = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+            "cmd.exe", ["/c", "mklink", "/J", Path.Combine(_root, relative), Path.Combine(_root, target)]) { CreateNoWindow = true, RedirectStandardOutput = true })!;
+        link.WaitForExit();
+        Assert.True(Directory.Exists(Path.Combine(_root, relative)));
+    }
+
+    private sealed class FixedTime : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => _now;
+    }
+
+    private sealed class FakeProcesses : IProcessReader
+    {
+        public string[] Names { get; set; } = [];
+
+        public ProcessReading Read() => new(TimeSpan.Zero, [.. Names.Select((n, i) => new ProcessSnapshot { Id = i + 10, StartTime = 1, ImageName = n, DisplayName = n })]);
+    }
+
+    private sealed class FakeBin : IRecycleBin
+    {
+        public CleanupAmount Amount { get; set; }
+
+        public string Stuck { get; set; } = "";
+
+        public List<string> Sent { get; } = [];
+
+        public CleanupAmount Measure() => Amount;
+
+        public bool Empty()
+        {
+            Amount = default;
+            return true;
+        }
+
+        public bool Send(string path)
+        {
+            Sent.Add(Path.GetFileName(path));
+            return !path.EndsWith(Stuck, StringComparison.Ordinal);
+        }
+    }
+}

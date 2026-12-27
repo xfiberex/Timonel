@@ -12,7 +12,6 @@ public class ShellTests
         Assert.All(Sections.All, s =>
         {
             Assert.NotEmpty(s.Title);
-            Assert.NotEmpty(s.Description);
             Assert.Single(s.Glyph);
         });
     }

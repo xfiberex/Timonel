@@ -1,0 +1,143 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Timonel.Core.Cleanup;
+using Timonel.Core.Processes;
+using Timonel.Core.Text;
+
+namespace Timonel.Core.ViewModels;
+
+/// <summary>Una clase de archivos que se puede limpiar. La papelera es una más, con sus propias llamadas.</summary>
+public sealed class CleanupRow(CleanupCategory category, CleanupAmount amount, bool isRecycleBin, bool isBlocked, CultureInfo culture)
+{
+    public CleanupCategory Category { get; } = category;
+
+    public CleanupAmount Amount { get; } = amount;
+
+    public bool IsRecycleBin { get; } = isRecycleBin;
+
+    /// <summary>Si su programa está abierto y tiene los archivos en uso.</summary>
+    public bool IsBlocked { get; } = isBlocked;
+
+    public string Name => Category.Name;
+
+    public string Detail => IsBlocked ? $"Está abierto. Ciérralo y vuelve a analizar. {Category.Description}" : Category.Description;
+
+    public string SizeText { get; } = Format.Bytes(amount.Bytes, culture);
+
+    /// <summary>La fila leída de corrido: es lo que dice el lector de pantalla.</summary>
+    public override string ToString() => $"{Name}, {SizeText}, {Detail}";
+}
+
+/// <summary>Estado de la pestaña Temporales.</summary>
+public sealed partial class CleanupViewModel(
+    Func<IReadOnlyList<CleanupCategory>> categories, IRecycleBin bin, IProcessReader processes, TimeProvider time, CultureInfo culture) : ObservableObject
+{
+    /// <summary>Menos que esto no merece una fila.</summary>
+    private const ulong MinimumBytes = 1024 * 1024;
+
+    private static readonly CleanupCategory _bin = new("Papelera de reciclaje", "Todo lo que has borrado, de todos los discos. Al vaciarla ya no se puede recuperar.", []);
+
+    /// <summary>Lo que ocupa algo, en el orden del catálogo.</summary>
+    public ObservableCollection<CleanupRow> Rows { get; } = [];
+
+    /// <summary>Qué se está haciendo; vacío si nada.</summary>
+    [ObservableProperty]
+    public partial string Working { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string EmptyText { get; private set; } = "";
+
+    /// <summary>Si ya se analizó alguna vez desde que se abrió la app.</summary>
+    public bool HasAnalyzed { get; private set; }
+
+    /// <summary>Lo que ocupa lo elegido, para el botón.</summary>
+    public string Total(IEnumerable<CleanupRow> rows) => Format.Bytes(rows.Aggregate(0UL, (total, row) => total + row.Amount.Bytes), culture);
+
+    /// <summary>Mide cuánto se puede limpiar. No borra nada.</summary>
+    public async Task AnalyzeAsync()
+    {
+        if (Working.Length > 0) return;
+
+        Working = "Calculando cuánto se puede limpiar…";
+        EmptyText = "";
+        try
+        {
+            await MeasureAsync();
+        }
+        finally
+        {
+            Working = "";
+        }
+    }
+
+    /// <summary>Borra lo elegido, vuelve a medir y devuelve qué contar.</summary>
+    /// <returns>El texto, y si se pudo con todo.</returns>
+    public async Task<(string Message, bool IsFine)> CleanAsync(IReadOnlyList<CleanupRow> rows)
+    {
+        if (Working.Length > 0 || rows.Count == 0) return ("", true);
+
+        Working = "Limpiando…";
+        try
+        {
+            CleanupAmount total = default;
+            var failed = new List<string>();
+            foreach (CleanupRow row in rows)
+            {
+                Working = $"Limpiando {char.ToLower(row.Name[0], culture)}{row.Name[1..]}…";
+                CleanupAmount? done = await Task.Run(() => Clean(row));
+                if (done is { } amount) total += amount;
+                else failed.Add(row.Name);
+            }
+
+            await MeasureAsync();
+            return (Describe(total, failed), failed.Count == 0);
+        }
+        finally
+        {
+            Working = "";
+        }
+    }
+
+    private async Task MeasureAsync()
+    {
+        List<CleanupRow> rows = await Task.Run(() =>
+        {
+            IReadOnlyList<ProcessSnapshot> running = processes.Read().Processes;
+            Cleaner cleaner = CreateCleaner(running);
+            List<CleanupRow> found = [.. categories().Select(c => new CleanupRow(c, cleaner.Measure(c), isRecycleBin: false, IsBlocked(c, running), culture))];
+            found.Add(new CleanupRow(_bin, bin.Measure(), isRecycleBin: true, isBlocked: false, culture));
+            return found;
+        });
+        Rows.Clear();
+        foreach (CleanupRow row in rows.Where(r => r.Amount.Bytes >= MinimumBytes)) Rows.Add(row);
+        EmptyText = Rows.Count == 0 ? "No hay nada que merezca la pena limpiar." : "";
+        HasAnalyzed = true;
+    }
+
+    /// <summary>Limpia una, o devuelve <c>null</c> si no se puede. Se vuelve a mirar qué está abierto: ha podido cambiar desde el análisis.</summary>
+    private CleanupAmount? Clean(CleanupRow row)
+    {
+        if (row.IsRecycleBin) return bin.Empty() ? row.Amount : null;
+
+        IReadOnlyList<ProcessSnapshot> running = processes.Read().Processes;
+        return IsBlocked(row.Category, running) ? null : CreateCleaner(running).Clean(row.Category);
+    }
+
+    private Cleaner CreateCleaner(IReadOnlyList<ProcessSnapshot> running) => new(time.GetUtcNow(), [.. running.Select(p => p.Path).OfType<string>()]);
+
+    private static bool IsBlocked(CleanupCategory category, IReadOnlyList<ProcessSnapshot> running) =>
+        category.Blocker.Length > 0 && running.Any(p => p.ImageName.Equals(category.Blocker, StringComparison.OrdinalIgnoreCase));
+
+    private string Describe(CleanupAmount total, List<string> failed)
+    {
+        string freed = total.Bytes > 0 ? $"Se liberaron {Format.Bytes(total.Bytes, culture)}." : "No se liberó nada.";
+        string left = total.Left switch
+        {
+            0 => "",
+            1 => " 1 archivo está en uso y sigue ahí.",
+            _ => $" {total.Left.ToString("N0", culture)} archivos están en uso y siguen ahí.",
+        };
+        return freed + left + (failed.Count > 0 ? $" No se pudo limpiar: {string.Join(", ", failed)}." : "");
+    }
+}

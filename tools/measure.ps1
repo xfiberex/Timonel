@@ -68,6 +68,11 @@ try {
     Open-Section $app "programs"
     Start-Sleep -Seconds 20   # la primera visita consulta a winget
     $rows += Measure-Stretch $app "Programas"
+    Open-Section $app "startup"
+    $rows += Measure-Stretch $app "Arranque"
+    Open-Section $app "cleanup"
+    Start-Sleep -Seconds 10   # la primera visita mide las carpetas
+    $rows += Measure-Stretch $app "Limpieza"
     [void][Win.Api]::ShowWindow($app.MainWindowHandle, 6)
     $rows += Measure-Stretch $app "Minimizada"
 } finally {

@@ -34,6 +34,11 @@ cambia la carpeta; la usan los UI tests.
   mismo ejecutable abierto con `--service`, sin ventana, que cumple un encargo y termina.
 - **El proceso elevado no se fía de quien lo llama.** Vuelve a comprobar el encargo entero con `ServiceCommand.Parse`, y
   solo acepta los servicios del catálogo `DevServices`. No lee ajustes ni recibe listas: no se puede ampliar desde fuera.
+- **Lo que Limpieza borra no vuelve**, así que solo toca lo que se puede rehacer, en carpetas de este usuario escritas en
+  `CleanupCategory`. De los temporales, cada cosa se quita entera o no se toca, y solo tras una semana sin cambios. No
+  sigue enlaces, y no limpia un navegador abierto. Lo que pide administrador se deja a la limpieza de Windows.
+- **Los archivos grandes van a la papelera**, y nunca los de Windows, de un programa o de un proyecto (`node_modules`,
+  carpetas que empiezan por punto).
 - **Desactivar algo del arranque no borra nada.** Se escribe la misma marca que el Administrador de tareas, así que los dos
   dicen siempre lo mismo. El proceso elevado solo marca nombres que ya estén en la lista de todos los usuarios.
 - **Los UI tests no tocan el registro.** `TIMONEL_REGISTRY` les da una clave de prueba, y solo existe en Debug.
@@ -94,3 +99,4 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | Listas en el formato de `winget export`, con el nombre añadido | Sirven también con `winget import`, que ignora lo que no conoce. Sin el nombre, los de Microsoft Store serían ilegibles |
 | 2026-12-27 | Lo que se instaló con otro instalador sale de «Actualizar todo» | winget nunca podrá con ello (`0x8A15008E`), y su consejo de desinstalar no sirve con Edge, que no se puede quitar |
 | 2026-12-27 | Arranque usa botones y no un interruptor en cada fila | Al reciclar filas, un interruptor puede avisar de un cambio que nadie hizo, y aquí cambiaría otro programa |
+| 2026-12-27 | Buscar archivos grandes con varios hilos y enseñarlos según aparecen | Con uno pasaba de 45 s en este equipo; con ocho son 20 |
