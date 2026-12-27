@@ -1,5 +1,6 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Timonel.Native;
 using Timonel.Shell;
 
 namespace Timonel;
@@ -7,10 +8,13 @@ namespace Timonel;
 internal static class Program
 {
     [STAThread]
-    private static int Main()
+    private static int Main(string[] arguments)
     {
         try
         {
+            // Lo primero, y sin tocar WinUI: este proceso es el elevado, y solo vive para un encargo.
+            if (ServiceWorker.IsRequested(arguments)) return (int)ServiceWorker.Run(arguments);
+
             WinRT.ComWrappersSupport.InitializeComWrappers();
             Application.Start(p =>
             {
@@ -23,7 +27,7 @@ internal static class Program
         catch (Exception ex)
         {
             CrashLog.Write("Program.Main", ex);
-            CrashLog.Notify();
+            if (!ServiceWorker.IsRequested(arguments)) CrashLog.Notify();
             return 1;
         }
     }

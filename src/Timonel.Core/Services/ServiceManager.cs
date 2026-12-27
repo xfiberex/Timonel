@@ -1,0 +1,158 @@
+using Timonel.Core.Storage;
+
+namespace Timonel.Core.Services;
+
+/// <summary>Lee los servicios de Windows. No necesita permisos de administrador.</summary>
+public interface IServiceReader
+{
+    /// <summary>Todos los servicios, con una sola llamada.</summary>
+    IReadOnlyList<ServiceEntry> ReadAll();
+
+    /// <summary>El estado de uno, o <c>null</c> si no se puede leer.</summary>
+    ServiceState? ReadState(string name);
+
+    /// <summary>Cuándo arranca.</summary>
+    StartMode ReadStartMode(string name);
+
+    /// <summary>Los que están en marcha y dependen de él, por su nombre para leer.</summary>
+    IReadOnlyList<string> ReadRunningDependents(string name);
+}
+
+/// <summary>Lleva un encargo a un proceso con permisos de administrador y espera a que termine.</summary>
+public interface IServiceElevator
+{
+    ServiceExit Run(ServiceCommand command);
+}
+
+/// <summary>Un cambio de arranque hecho desde Timonel, para poder deshacerlo.</summary>
+/// <param name="Name">El nombre interno.</param>
+/// <param name="DisplayName">El nombre para leer.</param>
+/// <param name="Original">Cómo estaba antes de que Timonel lo tocara por primera vez.</param>
+/// <param name="Current">Cómo lo dejó Timonel.</param>
+/// <param name="When">Cuándo fue el último cambio.</param>
+public sealed record ServiceChange(string Name, string DisplayName, StartMode Original, StartMode Current, DateTimeOffset When);
+
+/// <summary>En qué quedó una acción, comprobado leyendo el servicio después.</summary>
+public enum ServiceOutcome
+{
+    /// <summary>El servicio está como se pidió.</summary>
+    Done,
+
+    /// <summary>Windows lo aceptó, pero el servicio sigue cambiando.</summary>
+    StillChanging,
+
+    /// <summary>El usuario no dio permiso.</summary>
+    Cancelled,
+
+    /// <summary>Otros en marcha dependen de él.</summary>
+    Blocked,
+
+    /// <summary>Está deshabilitado y no puede arrancar.</summary>
+    Disabled,
+
+    /// <summary>Windows se negó por otro motivo.</summary>
+    Refused,
+}
+
+/// <summary>El resultado de una acción.</summary>
+/// <param name="Outcome">En qué quedó.</param>
+/// <param name="Dependents">Quién lo impide, si está bloqueado.</param>
+public sealed record ServiceReport(ServiceOutcome Outcome, IReadOnlyList<string> Dependents);
+
+/// <summary>
+/// Arranca, detiene y configura servicios, y recuerda los cambios de arranque: a diferencia de cerrar un proceso, siguen
+/// ahí meses después.
+/// </summary>
+/// <remarks>Sus métodos bloquean mientras el usuario contesta a Windows, así que no deben llamarse desde el hilo de la interfaz.</remarks>
+public sealed class ServiceManager
+{
+    private static readonly TimeSpan _patience = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan _step = TimeSpan.FromMilliseconds(250);
+
+    private readonly IServiceReader _reader;
+    private readonly IServiceElevator _elevator;
+    private readonly JsonFile<List<ServiceChange>> _file;
+    private readonly TimeProvider _time;
+    private readonly Lock _lock = new();
+    private readonly List<ServiceChange> _changes;
+
+    public ServiceManager(IServiceReader reader, IServiceElevator elevator, JsonFile<List<ServiceChange>> file, TimeProvider time)
+    {
+        _reader = reader;
+        _elevator = elevator;
+        _file = file;
+        _time = time;
+        _changes = file.Load();
+    }
+
+    /// <summary>Los cambios de arranque que siguen en pie, del más reciente al más antiguo.</summary>
+    public IReadOnlyList<ServiceChange> Changes
+    {
+        get
+        {
+            lock (_lock) return [.. _changes];
+        }
+    }
+
+    /// <summary>Arranca, detiene o reinicia un servicio.</summary>
+    public ServiceReport Control(ServiceVerb verb, string name)
+    {
+        // Antes de pedir permiso para algo que Windows va a rechazar.
+        if (verb != ServiceVerb.Start && _reader.ReadRunningDependents(name) is { Count: > 0 } dependents)
+            return new ServiceReport(ServiceOutcome.Blocked, dependents);
+        if (verb == ServiceVerb.Start && _reader.ReadStartMode(name) == StartMode.Disabled) return new ServiceReport(ServiceOutcome.Disabled, []);
+        if (ServiceCommand.Create(verb, name) is not { } command) return new ServiceReport(ServiceOutcome.Refused, []);
+
+        ServiceOutcome outcome = Translate(_elevator.Run(command));
+        if (outcome == ServiceOutcome.Done && !WaitFor(name, verb == ServiceVerb.Stop ? ServiceState.Stopped : ServiceState.Running))
+            outcome = ServiceOutcome.StillChanging;
+        return new ServiceReport(outcome, outcome == ServiceOutcome.Blocked ? _reader.ReadRunningDependents(name) : []);
+    }
+
+    /// <summary>Cambia cuándo arranca un servicio, y lo anota si de verdad cambió.</summary>
+    public ServiceReport SetStartMode(string name, string displayName, StartMode mode)
+    {
+        StartMode before = _reader.ReadStartMode(name);
+        if (ServiceCommand.Create(ServiceVerb.SetStartMode, name, mode) is not { } command) return new ServiceReport(ServiceOutcome.Refused, []);
+
+        ServiceOutcome outcome = Translate(_elevator.Run(command));
+        if (outcome == ServiceOutcome.Done && _reader.ReadStartMode(name) != mode) outcome = ServiceOutcome.Refused;
+        if (outcome == ServiceOutcome.Done) Remember(name, displayName, before, mode);
+        return new ServiceReport(outcome, []);
+    }
+
+    private void Remember(string name, string displayName, StartMode before, StartMode mode)
+    {
+        lock (_lock)
+        {
+            // Lo que se deshace es todo lo que hizo Timonel, no solo el último paso.
+            StartMode original = _changes.FirstOrDefault(c => c.Name == name)?.Original ?? before;
+            _changes.RemoveAll(c => c.Name == name);
+            if (original != mode && original != StartMode.Unknown)
+                _changes.Insert(0, new ServiceChange(name, displayName, original, mode, _time.GetLocalNow()));
+            _file.Save(_changes);
+        }
+    }
+
+    /// <summary>Windows contesta al aceptar el encargo, no al terminarlo: SQL Server tarda varios segundos.</summary>
+    private bool WaitFor(string name, ServiceState state)
+    {
+        long start = _time.GetTimestamp();
+        while (_reader.ReadState(name) != state)
+        {
+            if (_time.GetElapsedTime(start) > _patience) return false;
+            Thread.Sleep(_step);
+        }
+
+        return true;
+    }
+
+    private static ServiceOutcome Translate(ServiceExit exit) => exit switch
+    {
+        ServiceExit.Accepted => ServiceOutcome.Done,
+        ServiceExit.Cancelled => ServiceOutcome.Cancelled,
+        ServiceExit.HasDependents => ServiceOutcome.Blocked,
+        ServiceExit.Disabled => ServiceOutcome.Disabled,
+        _ => ServiceOutcome.Refused,
+    };
+}

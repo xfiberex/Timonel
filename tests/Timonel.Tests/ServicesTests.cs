@@ -1,0 +1,247 @@
+using System.Globalization;
+using Timonel.Core.Processes;
+using Timonel.Core.Services;
+using Timonel.Core.Storage;
+using Timonel.Core.ViewModels;
+using Timonel.Native;
+
+namespace Timonel.Tests;
+
+public sealed class ServicesTests : IDisposable
+{
+    private const string Sql = "MSSQL$SQLEXPRESS";
+
+    private readonly string _folder = Directory.CreateTempSubdirectory("timonel-services").FullName;
+    private readonly FakeServices _windows = new();
+    private readonly ServiceManager _manager;
+
+    public ServicesTests() => _manager = CreateManager();
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    [Theory]
+    [InlineData("MSSQL$SQLEXPRESS", ServiceFamily.SqlServer)]
+    [InlineData("sqlwriter", ServiceFamily.SqlServer)]
+    [InlineData("postgresql-x64-17", ServiceFamily.PostgreSql)]
+    [InlineData("MySQL80", ServiceFamily.MySql)]
+    [InlineData("MongoDB", ServiceFamily.MongoDb)]
+    [InlineData("Redis", ServiceFamily.Redis)]
+    [InlineData("com.docker.service", ServiceFamily.Docker)]
+    [InlineData("W3SVC", ServiceFamily.Iis)]
+    public void Catalogue_KnowsTheServicesOfEachEngine(string name, ServiceFamily expected) =>
+        Assert.Equal(expected, DevServices.Classify(name));
+
+    /// <summary>El primero es real: el servicio de los mandos de juego contiene «Redis».</summary>
+    [Theory]
+    [InlineData("GameInputRedistService")]
+    [InlineData("MySQLRouter")]
+    [InlineData("MSSQL$")]
+    [InlineData("Spooler")]
+    [InlineData("")]
+    public void Catalogue_NeverMatchesPartOfAName(string name) => Assert.Null(DevServices.Classify(name));
+
+    [Fact]
+    public void Command_SurvivesTheTripToTheElevatedProcess()
+    {
+        foreach (ServiceCommand command in new[]
+        {
+            ServiceCommand.Create(ServiceVerb.Restart, Sql)!,
+            ServiceCommand.Create(ServiceVerb.SetStartMode, "postgresql-x64-17", StartMode.AutomaticDelayed)!,
+        })
+        {
+            Assert.Equal((command, ServiceExit.Accepted), ServiceCommand.Parse(command.ToArguments()));
+        }
+    }
+
+    /// <summary>Lo que recibe un proceso con permisos de administrador viene de fuera: aquí se rechaza.</summary>
+    [Theory]
+    [InlineData(ServiceExit.NotAllowed, "--service", "Stop", "Spooler")]
+    [InlineData(ServiceExit.NotAllowed, "--service", "Stop", "WinDefend")]
+    [InlineData(ServiceExit.NotAllowed, "--service", "Stop", "MSSQL$A\" Stop \"Spooler")]
+    [InlineData(ServiceExit.NotAllowed, "--service", "Stop", @"MSSQL$A\")]
+    [InlineData(ServiceExit.BadRequest, "--service", "Delete", "MSSQLSERVER")]
+    [InlineData(ServiceExit.BadRequest, "--service", "1", "MSSQLSERVER")]
+    [InlineData(ServiceExit.BadRequest, "--service", "Stop")]
+    [InlineData(ServiceExit.BadRequest, "--service", "Stop", "MSSQLSERVER", "Disabled")]
+    [InlineData(ServiceExit.BadRequest, "--service", "SetStartMode", "MSSQLSERVER")]
+    [InlineData(ServiceExit.BadRequest, "--service", "SetStartMode", "MSSQLSERVER", "Unknown")]
+    [InlineData(ServiceExit.BadRequest, "--service", "SetStartMode", "MSSQLSERVER", "0")]
+    [InlineData(ServiceExit.BadRequest, "Stop", "MSSQLSERVER", "x")]
+    public void ElevatedProcess_ChecksEverythingAgain(ServiceExit expected, params string[] arguments)
+    {
+        (ServiceCommand? command, ServiceExit problem) = ServiceCommand.Parse(arguments);
+
+        Assert.Null(command);
+        Assert.Equal(expected, problem);
+    }
+
+    [Fact]
+    public void Snapshot_AddsUpTheWholeProcessTree()
+    {
+        ProcessSnapshot[] processes =
+        [
+            Process(10, parent: 1, started: 5, megabytes: 8),
+            Process(11, parent: 10, started: 6, megabytes: 100, 5432),
+            Process(12, parent: 11, started: 7, megabytes: 20),
+
+            // Más viejo que su «padre»: el 10 era antes el número de otro.
+            Process(13, parent: 10, started: 2, megabytes: 999, 80),
+        ];
+        ServiceSnapshot service = Assert.Single(ServiceSnapshot.From(
+            [new("postgresql-x64-17", "PostgreSQL", ServiceState.Running, 10), new("Spooler", "Cola", ServiceState.Running, 13)],
+            _ => StartMode.Manual, processes));
+
+        Assert.Equal(128ul * 1024 * 1024, service.MemoryBytes);
+        Assert.Equal([5432], service.Ports);
+    }
+
+    [Fact]
+    public void Snapshot_StoppedService_HasNoMemoryInsteadOfZero() =>
+        Assert.Null(Assert.Single(ServiceSnapshot.From([new("Redis", "Redis", ServiceState.Stopped, 0)], _ => StartMode.Manual, [])).MemoryBytes);
+
+    [Fact]
+    public void Stop_IsNotEvenAskedWhenSomethingDependsOnIt()
+    {
+        _windows.Dependents = ["Agente SQL"];
+        ServiceReport report = _manager.Control(ServiceVerb.Stop, Sql);
+
+        Assert.Equal(ServiceOutcome.Blocked, report.Outcome);
+        Assert.Contains("Agente SQL", ServiceMessages.Describe(ServiceVerb.Stop, report));
+        Assert.Empty(_windows.Asked);
+    }
+
+    [Fact]
+    public void Start_DisabledService_IsExplainedWithoutAskingForPermission()
+    {
+        _windows.Mode = StartMode.Disabled;
+
+        Assert.Equal(ServiceOutcome.Disabled, _manager.Control(ServiceVerb.Start, Sql).Outcome);
+        Assert.Empty(_windows.Asked);
+    }
+
+    [Theory]
+    [InlineData(ServiceExit.Accepted, ServiceOutcome.Done)]
+    [InlineData(ServiceExit.Cancelled, ServiceOutcome.Cancelled)]
+    [InlineData(ServiceExit.HasDependents, ServiceOutcome.Blocked)]
+    [InlineData(ServiceExit.NotAllowed, ServiceOutcome.Refused)]
+    public void Control_ReportsWhatHappened(ServiceExit exit, ServiceOutcome expected)
+    {
+        _windows.Exit = exit;
+
+        Assert.Equal(expected, _manager.Control(ServiceVerb.Stop, Sql).Outcome);
+    }
+
+    [Fact]
+    public void StartMode_IsRememberedUntilItIsBackWhereItWas()
+    {
+        _windows.Mode = StartMode.Automatic;
+        _manager.SetStartMode(Sql, "SQL Server", StartMode.Manual);
+        _manager.SetStartMode(Sql, "SQL Server", StartMode.Disabled);
+
+        // Lo original es lo que había antes de Timonel, no el paso intermedio, y sobrevive a cerrar la app.
+        ServiceChange change = Assert.Single(CreateManager().Changes);
+        Assert.Equal((StartMode.Automatic, StartMode.Disabled), (change.Original, change.Current));
+
+        _manager.SetStartMode(Sql, "SQL Server", StartMode.Automatic);
+        Assert.Empty(_manager.Changes);
+    }
+
+    [Fact]
+    public void StartMode_ThatDidNotStick_IsNotRemembered()
+    {
+        _windows.Mode = StartMode.Automatic;
+        _windows.IgnoresChanges = true;
+
+        Assert.Equal(ServiceOutcome.Refused, _manager.SetStartMode(Sql, "SQL Server", StartMode.Manual).Outcome);
+        Assert.Empty(_manager.Changes);
+    }
+
+    [Fact]
+    public async Task ViewModel_KeepsTheRowsInPlaceWhenTheirStateChanges()
+    {
+        var viewModel = new ServicesViewModel(_windows, _manager, new ProcessMonitor(new NoProcesses(), 4), CultureInfo.GetCultureInfo("es-ES"));
+        await viewModel.RefreshAsync();
+        ServiceRow row = viewModel.Rows[0];
+        Assert.Equal(["SQL Server", "Redis"], viewModel.Rows.Select(r => r.DisplayName));
+        Assert.Equal("SQL Server, En marcha, arranque Con Windows", row.ToString());
+
+        await viewModel.ControlAsync(row, ServiceVerb.Stop);
+        Assert.Same(row, viewModel.Rows[0]);
+        Assert.Equal("Detenido", row.StateText);
+        Assert.Equal("", viewModel.Working);
+    }
+
+    /// <summary>Contra el Windows real, comparado con lo que dice PowerShell a través de .NET: EventLog existe siempre.</summary>
+    [Fact]
+    public void Reader_ReadsRealServices()
+    {
+        var reader = new ServiceReader();
+        ServiceEntry eventLog = Assert.Single(reader.ReadAll(), s => s.Name.Equals("EventLog", StringComparison.OrdinalIgnoreCase));
+
+        Assert.Equal(ServiceState.Running, eventLog.State);
+        Assert.True(eventLog.ProcessId > 0);
+        Assert.Equal(ServiceState.Running, reader.ReadState("EventLog"));
+        Assert.Equal(StartMode.Automatic, reader.ReadStartMode("EventLog"));
+        Assert.NotEmpty(reader.ReadRunningDependents("http"));
+        Assert.Null(reader.ReadState("timonel-no-existe"));
+        Assert.Equal(StartMode.Unknown, reader.ReadStartMode("timonel-no-existe"));
+    }
+
+    [Fact]
+    public void Worker_RefusesWhatIsNotDevelopment() =>
+        Assert.Equal(ServiceExit.NotAllowed, ServiceWorker.Run(["--service", "Stop", "Spooler"]));
+
+    private ServiceManager CreateManager() =>
+        new(_windows, _windows, new JsonFile<List<ServiceChange>>(Path.Combine(_folder, "services.json")), TimeProvider.System);
+
+    private static ProcessSnapshot Process(int id, int parent, long started, ulong megabytes, params int[] ports) => new()
+    {
+        Id = id,
+        ParentId = parent,
+        StartTime = started,
+        ImageName = "x.exe",
+        DisplayName = "x",
+        MemoryBytes = megabytes * 1024 * 1024,
+        Ports = ports,
+    };
+
+    private sealed class NoProcesses : IProcessReader
+    {
+        public ProcessReading Read() => new(TimeSpan.Zero, []);
+    }
+
+    /// <summary>Un Windows de mentira: lee y obedece.</summary>
+    private sealed class FakeServices : IServiceReader, IServiceElevator
+    {
+        private ServiceState _state = ServiceState.Running;
+
+        public StartMode Mode { get; set; } = StartMode.Automatic;
+
+        public IReadOnlyList<string> Dependents { get; set; } = [];
+
+        public ServiceExit Exit { get; set; } = ServiceExit.Accepted;
+
+        public bool IgnoresChanges { get; set; }
+
+        public List<ServiceCommand> Asked { get; } = [];
+
+        public ServiceExit Run(ServiceCommand command)
+        {
+            Asked.Add(command);
+            if (Exit != ServiceExit.Accepted || IgnoresChanges) return Exit;
+
+            if (command.Verb == ServiceVerb.SetStartMode) Mode = command.Mode;
+            else _state = command.Verb == ServiceVerb.Stop ? ServiceState.Stopped : ServiceState.Running;
+            return Exit;
+        }
+
+        public IReadOnlyList<ServiceEntry> ReadAll() =>
+            [new("Redis", "Redis", ServiceState.Stopped, 0), new("Spooler", "Cola", ServiceState.Running, 1), new(Sql, "SQL Server", _state, 0)];
+
+        public ServiceState? ReadState(string name) => _state;
+
+        public StartMode ReadStartMode(string name) => Mode;
+
+        public IReadOnlyList<string> ReadRunningDependents(string name) => Dependents;
+    }
+}

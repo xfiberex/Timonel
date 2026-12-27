@@ -13,6 +13,9 @@ public sealed record ProcessSnapshot
     /// <summary>Cuándo arrancó, en las unidades de Windows (100 ns desde 1601).</summary>
     public required long StartTime { get; init; }
 
+    /// <summary>El PID de quien lo lanzó. Puede haber terminado, y su número ser ya de otro.</summary>
+    public int ParentId { get; init; }
+
     /// <summary>Nombre del ejecutable, por ejemplo <c>node.exe</c>.</summary>
     public required string ImageName { get; init; }
 

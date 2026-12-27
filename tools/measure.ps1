@@ -63,6 +63,8 @@ try {
     $rows += Measure-Stretch $app "Procesos"
     Open-Section $app "performance"
     $rows += Measure-Stretch $app "Rendimiento"
+    Open-Section $app "services"
+    $rows += Measure-Stretch $app "Servicios"
     [void][Win.Api]::ShowWindow($app.MainWindowHandle, 6)
     $rows += Measure-Stretch $app "Minimizada"
 } finally {

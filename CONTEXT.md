@@ -14,7 +14,8 @@ Una sección nueva se declara en `Sections` (Core) y se le da su página en `Mai
 `AppServices`; los ViewModels viven ahí, y las páginas se crean y se tiran al navegar. `Heartbeat` marca el ritmo de las
 lecturas y se para con la ventana minimizada.
 
-Los datos están en `%LocalAppData%\Timonel`: `settings.json`, `history.json` y `crash.log`. La variable `TIMONEL_DATA`
+Los datos están en `%LocalAppData%\Timonel`: `settings.json`, `history.json`, `services.json` (los cambios de arranque
+que se pueden deshacer) y `crash.log`. La variable `TIMONEL_DATA`
 cambia la carpeta; la usan los UI tests.
 
 ## Reglas
@@ -29,7 +30,11 @@ cambia la carpeta; la usan los UI tests.
 - **Las filas no se mueven mientras se usan**, con el ratón, el teclado o un menú abierto en la lista.
 - **Nada de COM mientras WinUI coloca elementos.** Una función de `x:Bind` se ejecuta en ese momento, y una llamada COM ahí
   deja entrar otros mensajes a mitad del trabajo: la carga de iconos cerraba la app de vez en cuando.
-- **Sin administrador por defecto.** La app corre como el usuario; lo que necesite elevación irá en un proceso aparte.
+- **Sin administrador por defecto.** La app corre como el usuario. Lo que necesita permisos lo hace `ServiceWorker`: el
+  mismo ejecutable abierto con `--service`, sin ventana, que cumple un encargo y termina.
+- **El proceso elevado no se fía de quien lo llama.** Vuelve a comprobar el encargo entero con `ServiceCommand.Parse`, y
+  solo acepta los servicios del catálogo `DevServices`. No lee ajustes ni recibe listas: no se puede ampliar desde fuera.
+- **Un cambio de servicio se comprueba leyéndolo después.** Windows contesta al aceptar la orden, no al cumplirla.
 - **Minimizada no trabaja.** Ninguna página lee nada mientras la ventana no se ve. La excepción es `DevelopmentWatch`, y
   solo si el usuario enciende el Auto-Kill o el Zombie Finder.
 - **Los UI tests no pueden tocar los procesos de quien los lanza.** Los de cierre en lote arrancan la app con todos los
@@ -55,3 +60,6 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | La carpeta de trabajo se lee de la memoria del proceso | Windows no la ofrece de otra forma; en procesos ajenos o elevados no se puede y se queda sin proyecto |
 | 2026-12-27 | Avisos con el icono de notificación clásico, sin icono propio en el aviso | Los modernos exigen un servidor COM en una app sin empaquetar. Con icono, Windows rechaza el aviso entero si no mide lo justo |
 | 2026-12-27 | El atajo pide siempre dos pulsaciones | En ProcessDevKill se podía quitar; un cierre masivo con una sola tecla mal pulsada no compensa |
+| 2026-12-27 | Un proceso elevado por encargo, y no la app entera elevada ni un servicio propio | Pide permiso solo cuando hace falta, y lo que corre con él son unas pocas líneas |
+| 2026-12-27 | Solo los servicios del catálogo, sin poder añadir otros | El resto de servicios de Windows llega en la fase 6, con sus propias reglas |
+| 2026-12-27 | No se detienen en cadena los servicios que dependen de otro | Se dice cuáles son: detener algo que no se ha pedido sería una sorpresa |

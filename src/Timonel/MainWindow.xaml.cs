@@ -26,6 +26,7 @@ public sealed partial class MainWindow : Window
         ["home"] = typeof(HomePage),
         ["processes"] = typeof(ProcessesPage),
         ["performance"] = typeof(PerformancePage),
+        ["services"] = typeof(ServicesPage),
         ["settings"] = typeof(SettingsPage),
     };
 
@@ -48,7 +49,8 @@ public sealed partial class MainWindow : Window
             App.Services.Heartbeat.Stop();
             App.Services.Watch.Detach();
         };
-        App.Services.Watch.Attach(Win32Interop.GetWindowFromWindowId(AppWindow.Id), IconPath, DispatcherQueue);
+        App.Services.MainWindowHandle = Win32Interop.GetWindowFromWindowId(AppWindow.Id);
+        App.Services.Watch.Attach(App.Services.MainWindowHandle, IconPath, DispatcherQueue);
     }
 
     private static string IconPath => Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");

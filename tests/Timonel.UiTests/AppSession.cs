@@ -35,7 +35,7 @@ public sealed class AppSession : IDisposable
     public string SettingsPath => Path.Combine(_data, "settings.json");
 
     // tests\Timonel.UiTests\bin\<config>\<tfm> → la app con la misma configuración.
-    private static string AppPath
+    public static string AppPath
     {
         get
         {

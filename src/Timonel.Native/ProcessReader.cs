@@ -51,6 +51,7 @@ public sealed unsafe partial class ProcessReader : IProcessReader
                     {
                         Id = id,
                         StartTime = info.CreateTime,
+                        ParentId = (int)info.InheritedFromUniqueProcessId,
                         ImageName = identity.ImageName,
                         Path = identity.Path,
                         DisplayName = identity.DisplayName,

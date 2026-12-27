@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.UI.Dispatching;
 using Timonel.Core.Monitoring;
 using Timonel.Core.Processes;
+using Timonel.Core.Services;
 using Timonel.Core.Storage;
 using Timonel.Core.ViewModels;
 using Timonel.Native;
@@ -38,6 +39,11 @@ internal sealed class AppServices
         var killer = new ProcessKiller(new ProcessCloser(), Guard, History, TimeProvider.System);
         Monitor = new ProcessMonitor(new DevProcessReader(new ProcessReader(), new LaunchReader(), programs), Environment.ProcessorCount);
         Processes = new ProcessesViewModel(Monitor, Guard, killer, _settings, culture);
+        var services = new ServiceReader();
+        var manager = new ServiceManager(
+            services, new ServiceElevator(() => MainWindowHandle),
+            new JsonFile<List<ServiceChange>>(Path.Combine(DataFolder, "services.json")), TimeProvider.System);
+        Services = new ServicesViewModel(services, manager, Monitor, culture);
         Watch = new DevelopmentWatch(this, _settings, killer, queue);
         Settings = new SettingsViewModel(_settings, programs, () =>
         {
@@ -70,7 +76,12 @@ internal sealed class AppServices
 
     public ProcessesViewModel Processes { get; }
 
+    public ServicesViewModel Services { get; }
+
     public SettingsViewModel Settings { get; }
+
+    /// <summary>La ventana de la app, o 0 si todavía no existe.</summary>
+    public nint MainWindowHandle { get; set; }
 
     /// <summary>Protege o desprotege unos nombres y lo guarda. Devuelve si se pudo guardar.</summary>
     public Task<bool> SetProtectedAsync(IEnumerable<string> names, bool isProtected)

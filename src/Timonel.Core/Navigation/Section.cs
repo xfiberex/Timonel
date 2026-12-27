@@ -28,7 +28,7 @@ public static class Sections
         new("startup", "Arranque", "\uE7E8",
             "Qué programas se abren al iniciar Windows, para desactivar los que sobran.", 5),
         new("services", "Servicios", "\uE90F",
-            "Servicios de Windows: verlos, arrancarlos y detenerlos. Los de desarrollo llegan primero.", 3),
+            "Servicios de desarrollo: verlos, arrancarlos y detenerlos.", 3),
     ];
 
     /// <summary>Los ajustes, que van al pie del menú.</summary>
