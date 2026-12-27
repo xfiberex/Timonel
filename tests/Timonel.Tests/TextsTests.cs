@@ -60,15 +60,15 @@ public sealed partial class TextsTests : IDisposable
     public void Messages_AgreeInNumber()
     {
         static ProcessSnapshot Named(string name) => new() { Id = 1, StartTime = 1, ImageName = name, DisplayName = name };
-        BatchReport one = new([], [Named("node")], CloseResult.AccessDenied, []);
-        BatchReport two = new([], [Named("node"), Named("bun")], CloseResult.AccessDenied, []);
+        BatchReport one = new([], [Named("node")], CloseResult.Refused, []);
+        BatchReport two = new([], [Named("node"), Named("bun")], CloseResult.Refused, []);
 
-        Assert.Equal("Sigue abierto node. Windows no deja cerrarlo sin permisos de administrador.", CloseMessages.Describe(one));
-        Assert.Equal("Siguen abiertos node y bun. Windows no deja cerrarlos sin permisos de administrador.", CloseMessages.Describe(two));
+        Assert.Equal("Sigue abierto node. Windows no deja cerrarlo ni con permiso de administrador.", CloseMessages.Describe(one));
+        Assert.Equal("Siguen abiertos node y bun. Windows no deja cerrarlos ni con permiso de administrador.", CloseMessages.Describe(two));
 
         Texts.Use(LanguageChoice.English, _culture);
-        Assert.Equal("node is still open. Windows won’t let you close it without administrator permission.", CloseMessages.Describe(one));
-        Assert.Equal("node and bun are still open. Windows won’t let you close them without administrator permission.", CloseMessages.Describe(two));
+        Assert.Equal("node is still open. Windows won’t let you close it, even with administrator permission.", CloseMessages.Describe(one));
+        Assert.Equal("node and bun are still open. Windows won’t let you close them, even with administrator permission.", CloseMessages.Describe(two));
     }
 
     [Fact]

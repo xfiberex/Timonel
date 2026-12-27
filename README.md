@@ -11,8 +11,9 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
 - **Procesos.** Agrupados por programa, con PID, puertos TCP en escucha, CPU, memoria y entrada/salida. Se busca por nombre,
   PID o puerto, y se ordena por cualquier columna. Mientras el ratón o el teclado están en la lista, las filas no cambian
   de sitio.
-- **Cerrar sin equivocarse.** Pregunta antes y dice qué puertos quedan libres. Los procesos críticos de Windows no se
-  pueden cerrar, y se pueden proteger otros por su ejecutable, su script o su proyecto. Hay un historial de cierres.
+- **Cerrar sin equivocarse.** Pregunta antes y dice qué puertos quedan libres. Si hace falta ser administrador, Windows pide
+  permiso en ese momento. Los procesos críticos de Windows no se pueden cerrar, y se pueden proteger otros por su ejecutable,
+  su script o su proyecto. Hay un historial de cierres.
 - **Detalles y Usuarios**, dentro de Procesos. Cada proceso por separado, de quién es y quién lo abrió, y cuánto consume cada
   usuario.
 - **Desarrollo**, dentro de Procesos. Solo Node, Python, .NET, Java, Deno, Bun y los ejecutables que añadas, cada uno con

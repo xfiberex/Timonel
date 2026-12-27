@@ -20,9 +20,13 @@ public sealed record BatchReport(
 
 /// <summary>El único camino por el que Timonel cierra procesos: comprueba, cierra y lo anota en el historial.</summary>
 /// <remarks>Sus métodos bloquean hasta unos segundos, así que no deben llamarse desde el hilo de la interfaz.</remarks>
-public sealed class ProcessKiller(IProcessCloser closer, ProcessGuard guard, CloseHistory history, TimeProvider time)
+public sealed class ProcessKiller(
+    IProcessCloser closer, ProcessGuard guard, CloseHistory history, TimeProvider time, IElevatedCloser? elevated = null)
 {
-    /// <summary>Cierra un proceso, o todos los del mismo programa.</summary>
+    /// <summary>
+    /// Cierra un proceso, o todos los del mismo programa. Si Windows no deja con algunos, pide permiso una sola vez para ellos:
+    /// aquí hay una persona que acaba de elegirlos, y en <see cref="CloseDevelopment"/> puede que no.
+    /// </summary>
     public CloseReport Close(IReadOnlyList<ProcessSnapshot> processes)
     {
         ProcessSnapshot first = processes[0];
@@ -30,6 +34,7 @@ public sealed class ProcessKiller(IProcessCloser closer, ProcessGuard guard, Clo
         int closed = 0;
         CloseResult? problem = null;
         var ports = new SortedSet<int>();
+        var denied = new List<ProcessSnapshot>();
 
         // Del más antiguo al más nuevo: suele ser el principal, y al caer se lleva a los demás.
         foreach (ProcessSnapshot process in processes.OrderBy(p => p.StartTime))
@@ -42,9 +47,28 @@ public sealed class ProcessKiller(IProcessCloser closer, ProcessGuard guard, Clo
                 closed++;
                 ports.UnionWith(process.Ports);
             }
+            else if (result == CloseResult.AccessDenied && elevated is not null)
+            {
+                denied.Add(process);
+            }
             else
             {
                 problem ??= result;
+            }
+        }
+
+        if (denied.Count > 0)
+        {
+            foreach ((ProcessSnapshot process, CloseResult result) in denied.Zip(elevated!.Close(denied)))
+            {
+                if (result != CloseResult.Closed)
+                {
+                    problem ??= result;
+                    continue;
+                }
+
+                closed++;
+                ports.UnionWith(process.Ports);
             }
         }
 
@@ -53,7 +77,8 @@ public sealed class ProcessKiller(IProcessCloser closer, ProcessGuard guard, Clo
     }
 
     /// <summary>
-    /// Cierra procesos de programas distintos. Solo actúa sobre los de desarrollo: si llega otro, se queda abierto.
+    /// Cierra procesos de programas distintos. Solo actúa sobre los de desarrollo: si llega otro, se queda abierto. Nunca pide
+    /// permiso de administrador.
     /// </summary>
     public BatchReport CloseDevelopment(IReadOnlyList<ProcessSnapshot> processes, CloseOrigin origin)
     {

@@ -9,14 +9,19 @@ public static class CloseMessages
     private static string Unsaved => T("Lo que no hayas guardado se perderá.", "Anything you haven’t saved will be lost.");
 
     /// <summary>Qué se va a cerrar, para la pregunta previa.</summary>
-    public static string Confirm(IReadOnlyList<ProcessSnapshot> processes)
+    public static string Confirm(IReadOnlyList<ProcessSnapshot> processes, bool mayAskPermission = false)
     {
         string what = processes.Count > 1
             ? T($"Se cerrarán sus {processes.Count} procesos.", $"Its {processes.Count} processes will be closed.")
             : T(
                 $"Se cerrará el proceso {processes[0].ImageName} (PID {processes[0].Id}).",
                 $"The process {processes[0].ImageName} (PID {processes[0].Id}) will be closed.");
-        return Join(what, WillFree(processes), Unsaved);
+        string permission = mayAskPermission && processes.Any(p => !p.Owner.Equals(Environment.UserName, StringComparison.OrdinalIgnoreCase))
+            ? T(
+                "No es tuyo, o corre como administrador: Windows puede pedirte permiso. Si es una parte de Windows, algo podría dejar de funcionar hasta que reinicies.",
+                "It isn’t yours, or it runs as administrator: Windows may ask for your permission. If it’s part of Windows, something could stop working until you restart.")
+            : "";
+        return Join(what, WillFree(processes), Unsaved, permission);
     }
 
     /// <summary>Qué se va a cerrar cuando son varios: con sus nombres, que es lo que permite darse cuenta de un error.</summary>
@@ -102,8 +107,15 @@ public static class CloseMessages
         (null, _) => "",
         (CloseResult.AlreadyGone, false) => T("Ya se había cerrado.", "It had already closed."),
         (CloseResult.AlreadyGone, true) => T("Ya se habían cerrado.", "They had already closed."),
-        (CloseResult.AccessDenied, false) => T("Windows no deja cerrarlo sin permisos de administrador.", "Windows won’t let you close it without administrator permission."),
-        (CloseResult.AccessDenied, true) => T("Windows no deja cerrarlos sin permisos de administrador.", "Windows won’t let you close them without administrator permission."),
+        (CloseResult.AccessDenied, false) => T(
+            "Hace falta permiso de administrador. Finalízalo por separado en Procesos y Windows te lo pedirá.",
+            "It needs administrator permission. End it on its own in Processes and Windows will ask you for it."),
+        (CloseResult.AccessDenied, true) => T(
+            "Hace falta permiso de administrador. Finalízalos de uno en uno en Procesos y Windows te lo pedirá.",
+            "They need administrator permission. End them one by one in Processes and Windows will ask you for it."),
+        (CloseResult.Refused, false) => T("Windows no deja cerrarlo ni con permiso de administrador.", "Windows won’t let you close it, even with administrator permission."),
+        (CloseResult.Refused, true) => T("Windows no deja cerrarlos ni con permiso de administrador.", "Windows won’t let you close them, even with administrator permission."),
+        (CloseResult.Cancelled, _) => T("No diste permiso de administrador.", "You didn’t give administrator permission."),
         (CloseResult.Critical, false) => T("Es un proceso crítico: Windows depende de él.", "It’s a critical process: Windows depends on it."),
         (CloseResult.Critical, true) => T("Son procesos críticos: Windows depende de ellos.", "They’re critical processes: Windows depends on them."),
         (CloseResult.Protected, false) => T("Está protegido. Quítale la protección para cerrarlo.", "It’s protected. Remove its protection to close it."),

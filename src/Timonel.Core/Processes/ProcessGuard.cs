@@ -21,6 +21,9 @@ public sealed class ProcessGuard
     {
         "System", "System Idle Process", "Secure System", "Registry", "Memory Compression", "MemCompression", "smss", "csrss",
         "wininit", "winlogon", "services", "lsass", "lsaiso", "svchost", "fontdrvhost", "dwm", "sihost", "explorer",
+
+        // La pantalla de bloqueo, la pregunta de permisos, las actualizaciones de Windows y el antivirus.
+        "LogonUI", "consent", "TrustedInstaller", "TiWorker", "MsMpEng", "NisSrv", "MpDefenderCoreService", "SecurityHealthService", "MsSense",
     };
 
     // Se sustituye entero y nunca se modifica: los cierres lo consultan desde otro hilo.

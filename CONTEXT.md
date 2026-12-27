@@ -23,6 +23,11 @@ cambia la carpeta; la usan los UI tests.
 - **Cerrar procesos.** Se puede cerrar un proceso o un programa entero, salvo los críticos de Windows y los protegidos.
   Todo pasa por `ProcessKiller`. Los cierres de varios programas y los automáticos («Cerrar todos», Auto-Kill, atajo
   global) van por `CloseDevelopment`, que deja abierto lo que no sea de desarrollo.
+- **Solo pide permiso para cerrar quien elige un programa a mano**: `ProcessKiller.Close`, si Windows no deja, y una vez para
+  todos sus procesos. `CloseDevelopment` nunca lo pide, porque a veces no hay nadie delante.
+- **El proceso elevado que cierra no lee los ajustes**, así que los protegidos por el usuario se comprueban antes. Él vuelve a
+  comprobar la hora de arranque, los críticos y los servicios de `ServiceRules`. Con uno intocable en el encargo, no cierra
+  ninguno.
 - **Lo que cierra sin preguntar viene apagado**, y sus límites tienen un mínimo que vale también para un `settings.json`
   editado a mano.
 - **La línea de comandos de un proceso no se enseña ni se guarda.** Solo lo que `LaunchSummary` saca de ella.

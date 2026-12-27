@@ -54,7 +54,9 @@ internal sealed class AppServices
         Guard = new ProcessGuard(_settings.ProtectedPrograms);
         History = new CloseHistory(new JsonFile<List<CloseRecord>>(Path.Combine(DataFolder, "history.json")));
         var programs = new DevPrograms(_settings.DevPrograms);
-        var killer = new ProcessKiller(new ProcessCloser(), Guard, History, TimeProvider.System);
+        var killer = new ProcessKiller(
+            new ProcessCloser(), Guard, History, TimeProvider.System,
+            IsWingetFake ? ElevatedCloser.WithoutPermission() : ElevatedCloser.AsAdministrator(() => MainWindowHandle));
         Monitor = new ProcessMonitor(new DevProcessReader(new ProcessReader(), new LaunchReader(), programs), Environment.ProcessorCount);
         Processes = new ProcessesViewModel(Monitor, Guard, killer, _settings, culture);
         var services = new ServiceReader();

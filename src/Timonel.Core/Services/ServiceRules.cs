@@ -33,6 +33,10 @@ public static partial class ServiceRules
     /// <remarks>Una instancia de SQL Server llamada <c>PRUEBAS_2019</c> acaba igual y no lo es.</remarks>
     public static bool IsPerSession(string name) => DevServices.Classify(name) is null && UserSuffix().IsMatch(name);
 
+    /// <summary>Si en ese proceso corre alguno de los intocables: cerrarlo sería detenerlo por otro camino.</summary>
+    public static bool HostsEssential(int processId, IEnumerable<ServiceEntry> services) =>
+        services.Any(s => s.ProcessId == processId && IsEssential(s.Name));
+
     [GeneratedRegex(@"_[0-9a-f]{4,8}\z")]
     private static partial Regex UserSuffix();
 }

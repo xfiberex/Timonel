@@ -1,13 +1,15 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
 using FlaUI.UIA3;
 using Interop.UIAutomationClient;
+using Timonel.Core.Processes;
 
 namespace Timonel.UiTests;
 
 /// <summary>Solo cierran un proceso que lanzan ellas mismas.</summary>
-public sealed class ProcessesTests : IDisposable
+public sealed partial class ProcessesTests : IDisposable
 {
     private readonly AppSession _session = new();
     private readonly Process _victim =
@@ -50,6 +52,35 @@ public sealed class ProcessesTests : IDisposable
         _session.Press("Historial de cierres", ControlType.MenuItem);
         AppSession.Until(() => _session.Window.FindAllDescendants(cf => cf.ByControlType(ControlType.Text)).Any(t => t.Name.Contains("PING.EXE, 1 proceso", StringComparison.OrdinalIgnoreCase)),
             "El historial no enseña el cierre.");
+    }
+
+    /// <summary>
+    /// Uno que Windows no deja cerrar llega al otro proceso, que en las pruebas tampoco tiene permiso, y se cuenta lo que pasó.
+    /// </summary>
+    [Fact]
+    public void DeniedProcess_GoesThroughTheOtherProcess()
+    {
+        DenyClosing(_victim);
+        _session.SearchFor($"{_victim.Id}");
+        AppSession.Until(() => Rows.Length == 1 && Rows[0].Name.Contains($"PID {_victim.Id}"), "No sale el proceso buscado por su PID.");
+        Rows[0].Patterns.SelectionItem.Pattern.Select();
+        AppSession.Until(() => CloseButton.IsEnabled, "El botón sigue apagado con una fila elegida.");
+        CloseButton.AsButton().Invoke();
+        _session.Press("Finalizar");
+
+        AppSession.Until(() => _session.HasText("ni con permiso de administrador"), "No dice que tampoco con permiso.");
+        Assert.False(_victim.HasExited);
+    }
+
+    [Theory]
+    [InlineData(CloseExit.BadRequest, "notepad.exe")]
+    [InlineData(CloseExit.Done, "4:1")]
+    public void CloseWorker_ExitsWithoutAWindow(CloseExit expected, string argument)
+    {
+        using Process process = Process.Start(new ProcessStartInfo(AppSession.AppPath, [CloseCommand.Switch, argument]) { UseShellExecute = false })!;
+
+        Assert.True(process.WaitForExit(AppSession.Timeout), "El proceso no termina: quizá abrió la app.");
+        Assert.Equal((int)expected, process.ExitCode);
     }
 
     [Fact]
@@ -143,6 +174,27 @@ public sealed class ProcessesTests : IDisposable
         Rows[1].Patterns.SelectionItem.Pattern.Select();
         AppSession.Until(() => CloseButton.IsEnabled, "No deja cerrar un proceso del usuario.");
     }
+
+    /// <summary>Le quita a todos el derecho a cerrarlo, también a la app. El objeto que lo lanzó conserva el suyo.</summary>
+    private static void DenyClosing(Process process)
+    {
+        const string OnlyReading = "D:(A;;0x101000;;;WD)";
+        const uint OfTheObject = 4;
+        Assert.True(ConvertStringSecurityDescriptorToSecurityDescriptor(OnlyReading, 1, out nint descriptor, 0));
+        Assert.True(SetKernelObjectSecurity(process.Handle, OfTheObject, descriptor));
+        _ = LocalFree(descriptor);
+    }
+
+    [LibraryImport("advapi32.dll", EntryPoint = "ConvertStringSecurityDescriptorToSecurityDescriptorW", StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool ConvertStringSecurityDescriptorToSecurityDescriptor(string text, uint revision, out nint descriptor, nint size);
+
+    [LibraryImport("advapi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetKernelObjectSecurity(nint handle, uint information, nint descriptor);
+
+    [LibraryImport("kernel32.dll")]
+    private static partial nint LocalFree(nint memory);
 
     private string SelectedName() =>
         Assert.Single(_session.Find("ProcessList").Patterns.Selection.Pattern.Selection.Value).Name.Split(['(', ','])[0].Trim();

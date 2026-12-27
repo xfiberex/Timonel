@@ -329,7 +329,7 @@ public sealed partial class ProcessesPage : Page
             return;
         }
 
-        if (!await DialogGate.AskAsync(XamlRoot, T($"¿Finalizar {_selected[0].PlainName}?", $"End {_selected[0].PlainName}?"), CloseMessages.Confirm(processes), T("Finalizar", "End"))) return;
+        if (!await DialogGate.AskAsync(XamlRoot, T($"¿Finalizar {_selected[0].PlainName}?", $"End {_selected[0].PlainName}?"), CloseMessages.Confirm(processes, mayAskPermission: true), T("Finalizar", "End"))) return;
 
         CloseReport report = await ViewModel.CloseAsync(processes);
         ShowResult(report.Name, CloseMessages.Describe(report), SeverityOf(report.Problem));
@@ -352,7 +352,7 @@ public sealed partial class ProcessesPage : Page
     private static InfoBarSeverity SeverityOf(CloseResult? problem) => problem switch
     {
         null => InfoBarSeverity.Success,
-        CloseResult.AlreadyGone => InfoBarSeverity.Informational,
+        CloseResult.AlreadyGone or CloseResult.Cancelled => InfoBarSeverity.Informational,
         _ => InfoBarSeverity.Warning,
     };
 

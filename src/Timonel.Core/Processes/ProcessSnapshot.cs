@@ -84,6 +84,12 @@ public enum CloseResult
     /// <summary>El usuario lo ha protegido.</summary>
     Protected,
 
+    /// <summary>Windows no lo permite ni con permisos de administrador.</summary>
+    Refused,
+
+    /// <summary>El usuario no dio permiso de administrador.</summary>
+    Cancelled,
+
     /// <summary>Se pidió, pero sigue vivo.</summary>
     Failed,
 }
