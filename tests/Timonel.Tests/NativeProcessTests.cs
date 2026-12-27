@@ -12,6 +12,17 @@ public class NativeProcessTests
     private readonly ProcessReader _reader = new();
 
     [Fact]
+    public void Owner_IsKnownForMyOwn_AndEmptyForWindows()
+    {
+        IReadOnlyList<ProcessSnapshot> processes = new ProcessReader().Read().Processes;
+        ProcessSnapshot me = processes.Single(p => p.Id == Environment.ProcessId);
+
+        Assert.Equal(Environment.UserName, me.Owner, StringComparer.OrdinalIgnoreCase);
+        Assert.True(me.Threads > 0 && me.Handles > 0);
+        Assert.All(processes.Where(p => p.ImageName is "services.exe" or "lsass.exe" or "dwm.exe" or "csrss.exe"), p => Assert.Equal("", p.Owner));
+    }
+
+    [Fact]
     public void Reader_SeesThisProcessAsDotNetDoes()
     {
         using Process current = Process.GetCurrentProcess();

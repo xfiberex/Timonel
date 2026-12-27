@@ -13,6 +13,8 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
   de sitio.
 - **Cerrar sin equivocarse.** Pregunta antes y dice qué puertos quedan libres. Los procesos críticos de Windows no se
   pueden cerrar, y se pueden proteger otros por su ejecutable, su script o su proyecto. Hay un historial de cierres.
+- **Detalles y Usuarios**, dentro de Procesos. Cada proceso por separado, de quién es y quién lo abrió, y cuánto consume cada
+  usuario.
 - **Desarrollo**, dentro de Procesos. Solo Node, Python, .NET, Java, Deno, Bun y los ejecutables que añadas, cada uno con
   su proyecto y su script (`mi-web · vite`) y ordenados por puerto. Se cierran de uno en uno, varios a la vez o todos.
 - **Sin mirar la lista**, y apagado de fábrica: el **Zombie Finder** señala lo que lleva un rato parado y ocupa un puerto,

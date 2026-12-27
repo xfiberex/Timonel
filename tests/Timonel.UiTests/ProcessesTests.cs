@@ -116,6 +116,34 @@ public sealed class ProcessesTests : IDisposable
         AppSession.Until(() => Rows.Length > 5, "La app no sigue viva.");
     }
 
+    [Fact]
+    public void Details_TellWhoseItIsAndWhoOpenedIt()
+    {
+        _session.Find("ViewDetails").Patterns.SelectionItem.Pattern.Select();
+        _session.SearchFor($"{_victim.Id}");
+        AppSession.Until(() => Rows.Length == 1 && Rows[0].Name.Contains(Environment.UserName, StringComparison.OrdinalIgnoreCase), "No dice de quién es el proceso.");
+        ShowContextMenu(Rows[0]);
+        _session.Press("Ver detalles", ControlType.MenuItem);
+        AppSession.Until(() => _session.HasText($"PID {Environment.ProcessId}"), "No dice qué proceso lo abrió.");
+        _session.Press("Cerrar");
+    }
+
+    [Fact]
+    public void User_CannotBeClosed_ButItsProcessesCan()
+    {
+        _session.Find("ViewUsers").Patterns.SelectionItem.Pattern.Select();
+        _session.SearchFor($"{_victim.Id}");
+        AppSession.Until(() => Rows.Length == 1 && Rows[0].Name.Contains("(1)"), "No agrupa por usuario.");
+        Rows[0].Patterns.SelectionItem.Pattern.Select();
+        Thread.Sleep(500);
+        Assert.False(CloseButton.IsEnabled);
+
+        Rows[0].FindFirstDescendant(cf => cf.ByControlType(ControlType.Button).And(cf.ByName("Desplegar")))!.AsButton().Invoke();
+        AppSession.Until(() => Rows.Length == 2, "No se despliega.");
+        Rows[1].Patterns.SelectionItem.Pattern.Select();
+        AppSession.Until(() => CloseButton.IsEnabled, "No deja cerrar un proceso del usuario.");
+    }
+
     private string SelectedName() =>
         Assert.Single(_session.Find("ProcessList").Patterns.Selection.Pattern.Selection.Value).Name.Split(['(', ','])[0].Trim();
 

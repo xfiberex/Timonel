@@ -20,7 +20,7 @@ Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 
 function Open-Section($process, [string]$id) {
     $root = [Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
-    $condition = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::AutomationIdProperty, "Nav_$id")
+    $condition = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::AutomationIdProperty, $id)
     $item = $root.FindFirst("Descendants", $condition)
     if (-not $item) { throw "No se encontró la sección $id." }
     $item.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
@@ -59,18 +59,22 @@ try {
     Start-Sleep -Seconds 3
 
     $rows = @(Measure-Stretch $app "Inicio")
-    Open-Section $app "processes"
+    Open-Section $app "Nav_processes"
     $rows += Measure-Stretch $app "Procesos"
-    Open-Section $app "performance"
+    Open-Section $app "ViewDetails"
+    $rows += Measure-Stretch $app "Detalles"
+    Open-Section $app "Nav_performance"
     $rows += Measure-Stretch $app "Rendimiento"
-    Open-Section $app "services"
+    Open-Section $app "Nav_services"
     $rows += Measure-Stretch $app "Servicios"
-    Open-Section $app "programs"
+    Open-Section $app "ServicesAll"
+    $rows += Measure-Stretch $app "Servicios, todos"
+    Open-Section $app "Nav_programs"
     Start-Sleep -Seconds 20   # la primera visita consulta a winget
     $rows += Measure-Stretch $app "Programas"
-    Open-Section $app "startup"
+    Open-Section $app "Nav_startup"
     $rows += Measure-Stretch $app "Arranque"
-    Open-Section $app "cleanup"
+    Open-Section $app "Nav_cleanup"
     Start-Sleep -Seconds 10   # la primera visita mide las carpetas
     $rows += Measure-Stretch $app "Limpieza"
     [void][Win.Api]::ShowWindow($app.MainWindowHandle, 6)

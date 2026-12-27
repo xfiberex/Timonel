@@ -17,6 +17,9 @@ public sealed partial class ProcessRow(string key, string? parentKey, ProcessCol
     /// <summary>Si es uno de los procesos de un programa desplegado.</summary>
     public bool IsChild => ParentKey is not null;
 
+    /// <summary>Si es la fila de un usuario, con todos sus procesos dentro.</summary>
+    public bool IsOwner { get; private set; }
+
     public ProcessColumns Columns { get; } = columns;
 
     /// <summary>Los procesos que cierra esta fila: los suyos, menos los protegidos. Vacío si no se puede cerrar ninguno.</summary>
@@ -89,13 +92,35 @@ public sealed partial class ProcessRow(string key, string? parentKey, ProcessCol
         Fill([.. group.Members.Select(m => m.Snapshot)], group.Ports, group.Cpu, group.MemoryBytes, group.IoRate, guard, idle, culture);
     }
 
-    /// <summary>Rellena la fila de un proceso dentro de su programa.</summary>
-    internal void Update(ProcessUsage process, ProcessGuard guard, TimeSpan? idle, CultureInfo culture)
+    /// <summary>
+    /// Rellena la fila de un usuario. No se puede cerrar: serían todos sus programas de golpe, también este.
+    /// </summary>
+    internal void UpdateOwner(ProcessGroup group, bool isExpanded, CultureInfo culture)
+    {
+        IsOwner = true;
+        CanExpand = true;
+        IsExpanded = isExpanded;
+        First = group.Members[0].Snapshot;
+        PlainName = ProcessGroup.NameOfOwner(First.Owner);
+        Name = $"{PlainName} ({group.Members.Count})";
+        CpuText = Format.FinePercent(group.Cpu, culture);
+        MemoryText = Format.Bytes(group.MemoryBytes, culture);
+        IoText = Format.Rate(group.IoRate, culture);
+    }
+
+    /// <summary>Rellena la fila de un proceso suelto, o dentro de su programa o su usuario.</summary>
+    /// <param name="process">El proceso.</param>
+    /// <param name="guard">Lo que no se puede cerrar.</param>
+    /// <param name="idle">Cuánto lleva parado, si parece olvidado.</param>
+    /// <param name="isDetailed">Si se dice también qué programa es y de quién.</param>
+    /// <param name="culture">Para los números.</param>
+    internal void Update(ProcessUsage process, ProcessGuard guard, TimeSpan? idle, bool isDetailed, CultureInfo culture)
     {
         ProcessSnapshot snapshot = process.Snapshot;
         PlainName = snapshot.Label;
         Name = snapshot.ImageName;
-        Detail = snapshot.Dev?.Label ?? "";
+        Detail = !isDetailed ? snapshot.Dev?.Label ?? ""
+            : string.Join(" · ", new[] { snapshot.Label == snapshot.ImageName ? "" : snapshot.Label, ProcessGroup.NameOfOwner(snapshot.Owner) }.Where(t => t.Length > 0));
         IdText = snapshot.Id.ToString(CultureInfo.InvariantCulture);
         Fill([snapshot], snapshot.Ports, process.Cpu, snapshot.MemoryBytes, process.IoRate, guard, idle, culture);
     }

@@ -25,6 +25,15 @@ public sealed record ProcessSnapshot
     /// <summary>Nombre para mostrar: la descripción del programa o, si no tiene, su ejecutable.</summary>
     public required string DisplayName { get; init; }
 
+    /// <summary>De quién es: el nombre del usuario, o vacío si es de Windows o corre como administrador y no se puede saber.</summary>
+    public string Owner { get; init; } = "";
+
+    /// <summary>Sus hilos.</summary>
+    public int Threads { get; init; }
+
+    /// <summary>Los archivos, claves y demás objetos de Windows que tiene abiertos.</summary>
+    public int Handles { get; init; }
+
     /// <summary>Script y proyecto, si es de desarrollo; si no, <c>null</c>.</summary>
     public DevInfo? Dev { get; init; }
 

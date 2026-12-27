@@ -45,6 +45,75 @@ public sealed class ProcessesViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Details_ShowEachProcess_WithItsProgramAndUser()
+    {
+        _reader.Processes[0] = _reader.Processes[0] with { Owner = "ana" };
+        await _viewModel.RefreshAsync();
+        _viewModel.SetExpanded(_viewModel.Rows[0], true);
+        _viewModel.Show(ProcessView.Details);
+
+        Assert.Equal(["chrome.exe", "node.exe", "chrome.exe", "svchost.exe"], Names);
+        Assert.Equal("chrome · ana", _viewModel.Rows[0].Detail);
+        Assert.Contains("Windows y administrador", _viewModel.Rows[1].Detail);
+        Assert.All(_viewModel.Rows, r => Assert.False(r.IsChild || r.CanExpand));
+
+        _viewModel.Search = "ana";
+        Assert.Equal("10", Assert.Single(_viewModel.Rows).IdText);
+    }
+
+    /// <summary>Cerrar «un usuario» sería cerrarlo todo, también Timonel.</summary>
+    [Fact]
+    public async Task Users_AddUpTheirProcesses_AndCannotBeClosed()
+    {
+        for (int i = 0; i < 3; i++) _reader.Processes[i] = _reader.Processes[i] with { Owner = "ana" };
+        await _viewModel.RefreshAsync();
+        _viewModel.Show(ProcessView.Users);
+
+        Assert.Equal(["ana (3)", "Windows y administrador (1)"], Names);
+        Assert.Equal("600,0 MB", _viewModel.Rows[0].MemoryText);
+        Assert.All(_viewModel.Rows, r => Assert.True(r is { IsOwner: true, Closable.Count: 0, CanExpand: true, IconPath: "" }));
+
+        _viewModel.SetExpanded(_viewModel.Rows[0], true);
+        Assert.Equal(["ana (3)", "chrome.exe", "node.exe", "chrome.exe", "Windows y administrador (1)"], Names);
+        Assert.True(_viewModel.Rows[1] is { IsChild: true, Closable.Count: 1 });
+
+        _viewModel.Search = "node";
+        Assert.Equal(["ana (1)", "node.exe"], Names);
+    }
+
+    [Fact]
+    public async Task EachView_KeepsItsOwnOrder()
+    {
+        await _viewModel.RefreshAsync();
+        _viewModel.Show(ProcessView.Details);
+        _viewModel.SortBy(ProcessSort.Name);
+        _viewModel.Show(ProcessView.Users);
+        Assert.Equal((ProcessSort.Memory, true), (_viewModel.Sort, _viewModel.IsDescending));
+
+        _viewModel.Show(ProcessView.Details);
+        Assert.Equal((ProcessSort.Name, false), (_viewModel.Sort, _viewModel.IsDescending));
+        Assert.Equal(["chrome.exe", "chrome.exe", "node.exe", "svchost.exe"], Names);
+    }
+
+    [Fact]
+    public void Detail_TellsWhoOpenedIt_ButNotIfThatNumberIsAlreadyAnother()
+    {
+        long start = new DateTimeOffset(2026, 12, 27, 10, 0, 0, TimeSpan.Zero).ToFileTime();
+        ProcessSnapshot process = Process(20, "node.exe", 200, 3000) with { ParentId = 7, StartTime = start, Threads = 12, Owner = "ana", CpuTime = TimeSpan.FromSeconds(65) };
+        ProcessSnapshot parent = Process(7, "code.exe", 1) with { StartTime = start - 1 };
+        DateTimeOffset now = new(2026, 12, 27, 12, 15, 0, TimeSpan.Zero);
+        CultureInfo culture = CultureInfo.GetCultureInfo("es-ES");
+        string[] details = [.. ProcessDetail.Of(process, [parent, process], now, culture).Select(d => d.ToString())];
+
+        Assert.Contains("Lo abrió: code.exe, PID 7", details);
+        Assert.Contains("Usuario: ana", details);
+        Assert.Contains("CPU usada: 00:01:05", details);
+        Assert.Contains("Puerto: 3000", details);
+        Assert.Contains(details, d => d.StartsWith("En marcha: 2 h 15 min, desde ", StringComparison.Ordinal));
+        Assert.Contains("Lo abrió: Un proceso que ya terminó", ProcessDetail.Of(process, [parent with { StartTime = start + 1 }], now, culture).Select(d => d.ToString()));
+    }
+
+    [Fact]
     public async Task Cpu_IsAShareOfTheWholeComputer()
     {
         await _viewModel.RefreshAsync();
@@ -232,13 +301,13 @@ public sealed class ProcessesViewModelTests : IDisposable
     {
         AddDevelopment();
         await _viewModel.RefreshAsync();
-        _viewModel.Show(development: true);
+        _viewModel.Show(ProcessView.Development);
 
         Assert.Equal(["api · server.js", "web · vite", "node"], Names);
         Assert.Equal(["node.exe", "node.exe", ""], _viewModel.Rows.Select(r => r.Detail));
         Assert.StartsWith("3 procesos usan", _viewModel.Summary);
 
-        _viewModel.Show(development: false);
+        _viewModel.Show(ProcessView.Programs);
         Assert.Equal(ProcessSort.Memory, _viewModel.Sort);
         Assert.Contains("node (3)", Names);
     }
@@ -254,7 +323,7 @@ public sealed class ProcessesViewModelTests : IDisposable
         _viewModel.Search = search;
         Assert.Equal(["web · vite"], Names);
 
-        _viewModel.Show(development: true);
+        _viewModel.Show(ProcessView.Development);
         Assert.Equal(["web · vite"], Names);
     }
 
@@ -270,7 +339,7 @@ public sealed class ProcessesViewModelTests : IDisposable
         Assert.DoesNotContain(node.Closable, p => p.Dev?.Project == "web");
         Assert.DoesNotContain(_viewModel.ClosableDevelopment(), p => p.Dev?.Project == "web");
 
-        _viewModel.Show(development: true);
+        _viewModel.Show(ProcessView.Development);
         Assert.Equal(Protection.ByUser, _viewModel.Rows.Single(r => r.Name == "web · vite").Protection);
     }
 
@@ -308,7 +377,7 @@ public sealed class ProcessesViewModelTests : IDisposable
         await _viewModel.RefreshAsync();
         _reader.Timestamp = TimeSpan.FromMinutes(12);
         await _viewModel.RefreshAsync();
-        _viewModel.Show(development: true);
+        _viewModel.Show(ProcessView.Development);
 
         Assert.Equal("Sin actividad desde hace 12 min y ocupa un puerto", _viewModel.Rows[0].IdleText);
         Assert.Equal("", _viewModel.Rows[^1].IdleText);

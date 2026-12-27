@@ -7,6 +7,22 @@ using Timonel.Core.Text;
 
 namespace Timonel.Core.ViewModels;
 
+/// <summary>Las vistas de Procesos.</summary>
+public enum ProcessView
+{
+    /// <summary>Por programa.</summary>
+    Programs,
+
+    /// <summary>Solo los de desarrollo, uno a uno.</summary>
+    Development,
+
+    /// <summary>Todos, uno a uno.</summary>
+    Details,
+
+    /// <summary>Por usuario.</summary>
+    Users,
+}
+
 /// <summary>Estado de la página Procesos.</summary>
 public sealed partial class ProcessesViewModel : ObservableObject
 {
@@ -20,8 +36,8 @@ public sealed partial class ProcessesViewModel : ObservableObject
     private IReadOnlyDictionary<(int, long), TimeSpan> _idle = new Dictionary<(int, long), TimeSpan>();
     private bool _isActive;
 
-    /// <summary>El orden de la otra vista, para recuperarlo al volver. A Desarrollo se viene a buscar un puerto.</summary>
-    private (ProcessSort Sort, bool IsDescending) _otherOrder = (ProcessSort.Port, false);
+    /// <summary>El orden de cada vista, para recuperarlo al volver. A Desarrollo se viene a buscar un puerto.</summary>
+    private readonly Dictionary<ProcessView, (ProcessSort Sort, bool IsDescending)> _orders = new() { [ProcessView.Development] = (ProcessSort.Port, false) };
 
     public ProcessesViewModel(
         ProcessMonitor monitor, ProcessGuard guard, ProcessKiller killer, AppSettings settings, CultureInfo culture)
@@ -61,9 +77,13 @@ public sealed partial class ProcessesViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsDescending { get; private set; } = true;
 
-    /// <summary>Si solo se enseñan los procesos de desarrollo, uno a uno.</summary>
+    /// <summary>Qué se enseña.</summary>
     [ObservableProperty]
-    public partial bool IsDevelopment { get; private set; }
+    [NotifyPropertyChangedFor(nameof(IsDevelopment))]
+    public partial ProcessView View { get; private set; }
+
+    /// <summary>Si solo se enseñan los procesos de desarrollo, uno a uno.</summary>
+    public bool IsDevelopment => View == ProcessView.Development;
 
     /// <summary>Cuánto se lleva en total lo que se está desarrollando.</summary>
     [ObservableProperty]
@@ -100,13 +120,21 @@ public sealed partial class ProcessesViewModel : ObservableObject
     /// <summary>Pide una lectura; la tabla se actualiza cuando llega.</summary>
     public Task RefreshAsync() => _monitor.RefreshAsync();
 
-    /// <summary>Cambia entre todos los procesos y los de desarrollo.</summary>
-    public void Show(bool development)
-    {
-        if (IsDevelopment == development) return;
+    /// <summary>Los datos de un proceso, para leerlos con calma.</summary>
+    public IReadOnlyList<ProcessDetail> Describe(ProcessSnapshot process) =>
+        ProcessDetail.Of(process, [.. _monitor.Processes.Select(p => p.Snapshot)], DateTimeOffset.Now, _culture);
 
-        IsDevelopment = development;
-        ((Sort, IsDescending), _otherOrder) = (_otherOrder, (Sort, IsDescending));
+    /// <summary>Cambia de vista.</summary>
+    public void Show(ProcessView view)
+    {
+        if (View == view) return;
+
+        _orders[View] = (Sort, IsDescending);
+        View = view;
+        (Sort, IsDescending) = _orders.GetValueOrDefault(view, (ProcessSort.Memory, true));
+
+        // Un mismo proceso está suelto en una vista y dentro de un programa en otra: las filas no valen de una a otra.
+        Rows = [];
         Render(keepOrder: false);
     }
 
@@ -176,15 +204,21 @@ public sealed partial class ProcessesViewModel : ObservableObject
         ProcessRow Reuse(string key, string? parent) => existing.GetValueOrDefault(key) ?? new ProcessRow(key, parent, Columns);
 
         string search = Search.Trim();
-        IEnumerable<ProcessGroup> groups = IsDevelopment
-            ? ProcessGroup.OneByOne(_monitor.Development, search)
-            : ProcessGroup.ByProgram(_monitor.Processes, search);
+        IEnumerable<ProcessGroup> groups = View switch
+        {
+            ProcessView.Development => ProcessGroup.OneByOne(_monitor.Development, search),
+            ProcessView.Details => ProcessGroup.OneByOneWithOwner(_monitor.Processes, search),
+            ProcessView.Users => ProcessGroup.ByOwner(_monitor.Processes, search),
+            _ => ProcessGroup.ByProgram(_monitor.Processes, search),
+        };
 
         var rows = new List<ProcessRow>(Rows.Count + 8);
         foreach (ProcessGroup group in groups.OrderBy(g => Place(g.Key)).ThenBy(g => g, GroupOrder))
         {
             ProcessRow row = Reuse(group.Key, null);
-            row.Update(group, _guard, group.Members.Count == 1 ? IdleOf(group.Members[0]) : null, _expanded.Contains(group.Key), _culture);
+            if (View == ProcessView.Users) row.UpdateOwner(group, _expanded.Contains(group.Key), _culture);
+            else if (View == ProcessView.Details) row.Update(group.Members[0], _guard, IdleOf(group.Members[0]), isDetailed: true, _culture);
+            else row.Update(group, _guard, group.Members.Count == 1 ? IdleOf(group.Members[0]) : null, _expanded.Contains(group.Key), _culture);
             rows.Add(row);
             if (!row.IsExpanded) continue;
 
@@ -193,7 +227,7 @@ public sealed partial class ProcessesViewModel : ObservableObject
                 .OrderBy(m => Place(m.Key)).ThenBy(m => m.Member, MemberOrder))
             {
                 ProcessRow child = Reuse(key, group.Key);
-                child.Update(member, _guard, IdleOf(member), _culture);
+                child.Update(member, _guard, IdleOf(member), isDetailed: false, _culture);
                 rows.Add(child);
             }
         }
@@ -263,8 +297,12 @@ public sealed partial class ProcessesViewModel : ObservableObject
         return byName != 0 ? byName : byIdentity;
     }
 
-    private static string NameOf(ProcessGroup group) =>
-        group.Members.Count == 1 ? group.Members[0].Snapshot.Label : group.DisplayName;
+    private string NameOf(ProcessGroup group) => View switch
+    {
+        ProcessView.Users => ProcessGroup.NameOfOwner(group.Members[0].Snapshot.Owner),
+        ProcessView.Details => group.ImageName,
+        _ => group.Members.Count == 1 ? group.Members[0].Snapshot.Label : group.DisplayName,
+    };
 
     private const int MissingPort = 1_000_000;
 

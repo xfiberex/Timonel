@@ -17,11 +17,12 @@ public sealed unsafe partial class ProcessReader : IProcessReader
     /// <summary>Lo que no cambia en la vida de un proceso, para no volver a pedirlo en cada lectura.</summary>
     private Dictionary<(int Id, long StartTime), Identity> _identities = [];
 
+    private readonly ProcessOwners _owners = new();
     private readonly Dictionary<string, string> _descriptions = new(StringComparer.OrdinalIgnoreCase);
     private List<(string Device, string Drive)> _drives = ReadDrives();
     private byte[] _buffer = new byte[1024 * 1024];
 
-    private sealed record Identity(string ImageName, string? Path, string DisplayName);
+    private sealed record Identity(string ImageName, string? Path, string DisplayName, string Owner);
 
     /// <inheritdoc />
     public ProcessReading Read()
@@ -44,7 +45,7 @@ public sealed unsafe partial class ProcessReader : IProcessReader
                 if (id != 0)
                 {
                     (int, long) key = (id, info.CreateTime);
-                    if (!_identities.TryGetValue(key, out Identity? identity)) identity = Identify(id, info.ImageName);
+                    if (!_identities.TryGetValue(key, out Identity? identity)) identity = Identify(id, info.ImageName, info.SessionId);
                     identities[key] = identity;
 
                     processes.Add(new ProcessSnapshot
@@ -55,6 +56,9 @@ public sealed unsafe partial class ProcessReader : IProcessReader
                         ImageName = identity.ImageName,
                         Path = identity.Path,
                         DisplayName = identity.DisplayName,
+                        Owner = identity.Owner,
+                        Threads = (int)info.NumberOfThreads,
+                        Handles = (int)info.HandleCount,
                         CpuTime = TimeSpan.FromTicks(info.UserTime + info.KernelTime),
                         MemoryBytes = (ulong)info.WorkingSetPrivateSize,
                         IoBytes = info.ReadTransferCount + info.WriteTransferCount,
@@ -93,11 +97,12 @@ public sealed unsafe partial class ProcessReader : IProcessReader
         }
     }
 
-    private Identity Identify(int id, UnicodeString imageName)
+    private Identity Identify(int id, UnicodeString imageName, uint session)
     {
         string name = imageName.Length > 0 ? new string(imageName.Buffer, 0, imageName.Length / 2) : $"PID {id}";
         string? path = ReadPath(id);
-        if (path is null) return new Identity(name, null, name);
+        string owner = _owners.Of(id, session);
+        if (path is null) return new Identity(name, null, name, owner);
 
         if (!_descriptions.TryGetValue(path, out string? description))
         {
@@ -105,7 +110,7 @@ public sealed unsafe partial class ProcessReader : IProcessReader
             _descriptions[path] = description;
         }
 
-        return new Identity(name, path, description);
+        return new Identity(name, path, description, owner);
     }
 
     private static string? ReadDescription(string path)

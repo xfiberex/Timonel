@@ -29,6 +29,8 @@
                 <SelectorBar x:Name="ViewBar" Margin="-12,0,0,0" SelectionChanged="OnViewChanged">
                     <SelectorBarItem x:Name="AllItem" AutomationProperties.AutomationId="ViewAll" Text="Todos" />
                     <SelectorBarItem x:Name="DevelopmentItem" AutomationProperties.AutomationId="ViewDevelopment" Text="Desarrollo" />
+                    <SelectorBarItem x:Name="DetailsItem" AutomationProperties.AutomationId="ViewDetails" Text="Detalles" />
+                    <SelectorBarItem x:Name="UsersItem" AutomationProperties.AutomationId="ViewUsers" Text="Usuarios" />
                 </SelectorBar>
                 <TextBlock
                     HorizontalAlignment="Right"

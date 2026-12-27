@@ -26,7 +26,7 @@ public sealed partial class ProcessesPage : Page
         InitializeComponent();
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
-        ViewBar.SelectedItem = ViewModel.IsDevelopment ? DevelopmentItem : AllItem;
+        ViewBar.SelectedItem = ViewBar.Items[(int)ViewModel.View];
     }
 
     public ProcessesViewModel ViewModel { get; } = App.Services.Processes;
@@ -93,12 +93,13 @@ public sealed partial class ProcessesPage : Page
     // ── Vista ──────────────────────────────────────────────────────────────
     private void OnViewChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {
-        bool development = sender.SelectedItem == DevelopmentItem;
+        // Las pestañas van en el orden de ProcessView.
+        var view = (ProcessView)sender.Items.IndexOf(sender.SelectedItem);
 
         // Varias a la vez, solo en Desarrollo: los cierres en lote no tocan nada más.
-        List.SelectionMode = development ? ListViewSelectionMode.Extended : ListViewSelectionMode.Single;
+        List.SelectionMode = view == ProcessView.Development ? ListViewSelectionMode.Extended : ListViewSelectionMode.Single;
         _selected = [];
-        ViewModel.Show(development);
+        ViewModel.Show(view);
         ShowSort();
         UpdateButtons();
     }
@@ -232,6 +233,8 @@ public sealed partial class ProcessesPage : Page
         // Sobre una fila ya elegida, el menú vale para todas las elegidas, como en el Explorador.
         if (!_selected.Contains(slot.Row)) List.SelectedItem = slot;
         ProcessRow row = slot.Row;
+        if (row.IsOwner) return;
+
         MenuFlyout menu = BuildMenu(row);
         _menuOpen = true;
         UpdateHold();
@@ -268,6 +271,7 @@ public sealed partial class ProcessesPage : Page
         }
 
         menu.Items.Add(new MenuFlyoutSeparator());
+        if (row.IdText.Length > 0) Add("Ver detalles", () => _ = DialogGate.ShowAsync(new DetailsDialog(row.PlainName, ViewModel.Describe(row.First)), XamlRoot));
         if (row.IdText.Length > 0) Add("Copiar PID", () => Copy(row.IdText));
         if (row.AllPorts.Length > 0) Add("Copiar puerto", () => Copy(row.AllPorts));
         Add("Copiar ruta", () => Copy(row.Path!), row.Path is not null);
@@ -311,8 +315,8 @@ public sealed partial class ProcessesPage : Page
         IReadOnlyList<ProcessSnapshot> processes = SelectedProcesses;
         if (processes.Count == 0)
         {
-            if (_selected.FirstOrDefault() is { } locked)
-                ShowResult(locked.PlainName, ProtectionTip(locked.Protection)!, InfoBarSeverity.Informational);
+            if (_selected.FirstOrDefault() is { } locked && ProtectionTip(locked.Protection) is { } reason)
+                ShowResult(locked.PlainName, reason, InfoBarSeverity.Informational);
             return;
         }
 

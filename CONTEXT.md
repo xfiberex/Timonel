@@ -103,3 +103,6 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | Buscar archivos grandes con varios hilos y enseñarlos según aparecen | Con uno pasaba de 45 s en este equipo; con ocho son 20 |
 | 2026-12-27 | Se puede tocar cualquier servicio menos los de `ServiceRules` | Una lista de permitidos no llegaría a lo que instala cada uno. El antivirus, el firewall y las piezas de Windows quedan fuera |
 | 2026-12-27 | En Todos, la memoria de un servicio es solo la de su proceso | De los `svchost` cuelgan programas que no son suyos |
+| 2026-12-27 | Detalles y Usuarios son vistas de Procesos y no secciones | Son los mismos procesos y las mismas acciones, agrupados de otra forma |
+| 2026-12-27 | «Windows y administrador» juntos en Usuarios | Sin permisos de administrador, Windows no dice de quién es un proceso elevado |
+| 2026-12-27 | La fila de un usuario no se puede cerrar | Serían todos sus programas de golpe, también Timonel |

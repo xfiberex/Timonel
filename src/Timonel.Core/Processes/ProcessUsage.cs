@@ -83,11 +83,30 @@ public sealed class ProcessGroup
         .Where(p => MatchesProgram(p.Snapshot, search) || MatchesProcess(p.Snapshot, search))
         .Select(p => new ProcessGroup(KeyOf(p.Snapshot), [p]));
 
+    /// <summary>Junta los procesos de cada usuario. Si lo que se busca no es un usuario, deja solo los procesos que coinciden.</summary>
+    public static IEnumerable<ProcessGroup> ByOwner(IEnumerable<ProcessUsage> processes, string search)
+    {
+        foreach (IGrouping<string, ProcessUsage> group in processes.GroupBy(p => p.Snapshot.Owner, StringComparer.OrdinalIgnoreCase))
+        {
+            IReadOnlyList<ProcessUsage> members = [.. group];
+            if (!Contains(NameOfOwner(group.Key), search)) members = [.. members.Where(m => MatchesProgram(m.Snapshot, search) || MatchesProcess(m.Snapshot, search))];
+            if (members.Count > 0) yield return new ProcessGroup($"owner:{group.Key}", members);
+        }
+    }
+
+    /// <summary>Cómo se llama a un usuario. Sin nombre es Windows, o algo abierto como administrador: desde fuera no se distinguen.</summary>
+    public static string NameOfOwner(string owner) => owner.Length > 0 ? owner : "Windows y administrador";
+
     /// <summary>La clave de un proceso suelto.</summary>
     public static string KeyOf(ProcessSnapshot process) => $"{process.Id}:{process.StartTime}";
 
     private static bool MatchesProgram(ProcessSnapshot process, string search) =>
         search.Length == 0 || Contains(process.DisplayName, search) || Contains(process.ImageName, search);
+
+    /// <summary>Cada proceso por su cuenta, y se puede buscar también por usuario.</summary>
+    public static IEnumerable<ProcessGroup> OneByOneWithOwner(IEnumerable<ProcessUsage> processes, string search) => processes
+        .Where(p => MatchesProgram(p.Snapshot, search) || MatchesProcess(p.Snapshot, search) || Contains(NameOfOwner(p.Snapshot.Owner), search))
+        .Select(p => new ProcessGroup(KeyOf(p.Snapshot), [p]));
 
     private static bool MatchesProcess(ProcessSnapshot process, string search) =>
         (int.TryParse(search, out int number) && (process.Id == number || process.Ports.Contains(number)))

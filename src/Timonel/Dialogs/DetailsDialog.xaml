@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="Timonel.Dialogs.DetailsDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:Timonel.Core.Processes"
+    CloseButtonText="Cerrar"
+    DefaultButton="Close">
+
+    <ScrollViewer MinWidth="400">
+        <ItemsRepeater x:Name="List">
+            <ItemsRepeater.ItemTemplate>
+                <DataTemplate x:DataType="core:ProcessDetail">
+                    <Grid Padding="0,6" ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="128" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Name}" TextWrapping="Wrap" />
+                        <TextBlock
+                            Grid.Column="1"
+                            IsTextSelectionEnabled="True"
+                            Text="{x:Bind Value}"
+                            TextWrapping="Wrap" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsRepeater.ItemTemplate>
+        </ItemsRepeater>
+    </ScrollViewer>
+</ContentDialog>
