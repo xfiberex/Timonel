@@ -16,7 +16,7 @@ namespace Timonel.Pages;
 public sealed partial class ProcessesPage : Page
 {
     private readonly Heartbeat _heartbeat = App.Services.Heartbeat;
-    private ProcessRow? _selected;
+    private List<ProcessRow> _selected = [];
     private bool _rowsChanging;
     private bool _pointerInList;
     private bool _menuOpen;
@@ -27,10 +27,13 @@ public sealed partial class ProcessesPage : Page
         InitializeComponent();
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
-        ShowSort();
+        ViewBar.SelectedItem = ViewModel.IsDevelopment ? DevelopmentItem : AllItem;
     }
 
     public ProcessesViewModel ViewModel { get; } = App.Services.Processes;
+
+    /// <summary>Lo que cerrarían las filas elegidas.</summary>
+    private IReadOnlyList<ProcessSnapshot> SelectedProcesses => [.. _selected.SelectMany(r => r.Closable)];
 
     // Funciones de la plantilla de las filas.
     public static Thickness Indent(bool isChild) => new(isChild ? 28 : 0, 0, 0, 0);
@@ -39,7 +42,11 @@ public sealed partial class ProcessesPage : Page
 
     public static string ExpandName(bool isExpanded) => isExpanded ? "Plegar" : "Desplegar";
 
+    public static string NameTip(string name, string detail) => detail.Length > 0 ? $"{name}\n{detail}" : name;
+
     public static string? PortTip(string ports) => ports.Length > 0 ? ports : null;
+
+    public static Visibility IsIdle(string text) => text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     public static Visibility IsLocked(Protection protection) =>
         protection == Protection.None ? Visibility.Collapsed : Visibility.Visible;
@@ -54,9 +61,10 @@ public sealed partial class ProcessesPage : Page
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         _heartbeat.Beat += OnBeat;
-        _heartbeat.Paused += ViewModel.Pause;
+        _heartbeat.Paused += App.Services.Monitor.Pause;
         ViewModel.RowsChanging += OnRowsChanging;
         ViewModel.RowsChanged += OnRowsChanged;
+        ViewModel.IsActive = true;
 
         // Dos lecturas seguidas, para no enseñar dos segundos de ceros.
         await ViewModel.RefreshAsync();
@@ -66,11 +74,12 @@ public sealed partial class ProcessesPage : Page
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
+        ViewModel.IsActive = false;
         _heartbeat.Beat -= OnBeat;
-        _heartbeat.Paused -= ViewModel.Pause;
+        _heartbeat.Paused -= App.Services.Monitor.Pause;
         ViewModel.RowsChanging -= OnRowsChanging;
         ViewModel.RowsChanged -= OnRowsChanged;
-        ViewModel.Pause();
+        App.Services.Monitor.Pause();
     }
 
     private async void OnBeat()
@@ -80,6 +89,19 @@ public sealed partial class ProcessesPage : Page
 
         UpdateHold();
         await ViewModel.RefreshAsync();
+    }
+
+    // ── Vista ──────────────────────────────────────────────────────────────
+    private void OnViewChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        bool development = sender.SelectedItem == DevelopmentItem;
+
+        // Varias a la vez, solo en Desarrollo: los cierres en lote no tocan nada más.
+        List.SelectionMode = development ? ListViewSelectionMode.Extended : ListViewSelectionMode.Single;
+        _selected = [];
+        ViewModel.Show(development);
+        ShowSort();
+        UpdateButtons();
     }
 
     // ── Orden ──────────────────────────────────────────────────────────────
@@ -135,28 +157,38 @@ public sealed partial class ProcessesPage : Page
     {
         if (_rowsChanging) return;
 
-        _selected = (List.SelectedItem as RowSlot)?.Row;
-        UpdateCloseButton();
+        _selected = [.. List.SelectedItems.OfType<RowSlot>().Select(s => s.Row)];
+        UpdateButtons();
     }
 
     private void OnRowsChanging() => _rowsChanging = true;
 
+    /// <summary>La selección sigue a los programas, no a los huecos donde estaban.</summary>
     private void OnRowsChanged()
     {
-        // La selección sigue al programa, no al hueco donde estaba.
-        int index = -1;
-        for (int i = 0; _selected is not null && index < 0 && i < ViewModel.Rows.Count; i++)
+        _selected = [.. _selected.Where(ViewModel.Rows.Contains)];
+        List<RowSlot> slots = [.. ViewModel.Slots.Where(s => _selected.Contains(s.Row))];
+        if (List.SelectionMode == ListViewSelectionMode.Single)
         {
-            if (ReferenceEquals(ViewModel.Rows[i], _selected)) index = i;
+            if (!ReferenceEquals(List.SelectedItem, slots.FirstOrDefault())) List.SelectedItem = slots.FirstOrDefault();
+        }
+        else if (!slots.ToHashSet().SetEquals(List.SelectedItems.OfType<RowSlot>()))
+        {
+            List.SelectedItems.Clear();
+            foreach (RowSlot slot in slots) List.SelectedItems.Add(slot);
         }
 
-        if (index < 0) _selected = null;
-        if (List.SelectedIndex != index) List.SelectedIndex = index;
         _rowsChanging = false;
-        UpdateCloseButton();
+        UpdateButtons();
     }
 
-    private void UpdateCloseButton() => CloseButton.IsEnabled = _selected is { Protection: Protection.None };
+    private void UpdateButtons()
+    {
+        int count = SelectedProcesses.Count;
+        CloseButton.IsEnabled = count > 0;
+        CloseButton.Content = _selected.Count > 1 && count > 1 ? $"Finalizar {count}" : "Finalizar tarea";
+        CloseAllButton.IsEnabled = ViewModel.IsDevelopment && ViewModel.ClosableDevelopment().Count > 0;
+    }
 
     private void OnExpandClick(object sender, RoutedEventArgs e)
     {
@@ -165,12 +197,13 @@ public sealed partial class ProcessesPage : Page
 
     private void OnListKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (_selected is not { } row) return;
+        if (_selected.Count == 0) return;
 
+        ProcessRow row = _selected[0];
         switch (e.Key)
         {
             case VirtualKey.Delete:
-                _ = CloseAsync(row);
+                _ = CloseSelectionAsync();
                 break;
             case VirtualKey.Right when row is { CanExpand: true, IsExpanded: false }:
                 ViewModel.SetExpanded(row, true);
@@ -197,7 +230,8 @@ public sealed partial class ProcessesPage : Page
         ListViewItem? container = FindContainer(args.OriginalSource as DependencyObject);
         if (container is null || List.ItemFromContainer(container) is not RowSlot slot) return;
 
-        List.SelectedItem = slot;
+        // Sobre una fila ya elegida, el menú vale para todas las elegidas, como en el Explorador.
+        if (!_selected.Contains(slot.Row)) List.SelectedItem = slot;
         ProcessRow row = slot.Row;
         MenuFlyout menu = BuildMenu(row);
         _menuOpen = true;
@@ -216,12 +250,22 @@ public sealed partial class ProcessesPage : Page
     private MenuFlyout BuildMenu(ProcessRow row)
     {
         var menu = new MenuFlyout();
-        Add("Finalizar tarea", () => _ = CloseAsync(row), row.Protection == Protection.None, VirtualKey.Delete);
-        if (row.Protection != Protection.Critical)
+        Add((string)CloseButton.Content, () => _ = CloseSelectionAsync(), SelectedProcesses.Count > 0, VirtualKey.Delete);
+        if (_selected.Count > 1) return menu;
+
+        IReadOnlyList<string> names = [.. App.Services.Guard.NamesProtecting(row.First)];
+        if (names.Count > 0)
         {
-            bool isProtected = row.Protection == Protection.ByUser;
-            Add(isProtected ? $"Quitar la protección a {row.ImageName}" : $"Proteger {row.ImageName}",
-                () => _ = SetProtectedAsync(row.ImageName, !isProtected));
+            Add($"Quitar la protección a {string.Join(" y ", names)}", () => _ = SetProtectedAsync(names, false));
+        }
+        else if (row.Protection != Protection.Critical)
+        {
+            // En desarrollo el ejecutable es el mismo para todos: lo útil es proteger el proyecto o el script.
+            if (!row.CanExpand && row.First.Dev?.Project is { } project)
+                Add($"Proteger el proyecto {project}", () => _ = SetProtectedAsync([project], true));
+            if (!row.CanExpand && row.First.Dev?.Script is { } script)
+                Add($"Proteger {script}", () => _ = SetProtectedAsync([script], true));
+            Add($"Proteger {row.ImageName}", () => _ = SetProtectedAsync([row.ImageName], true));
         }
 
         menu.Items.Add(new MenuFlyoutSeparator());
@@ -257,44 +301,70 @@ public sealed partial class ProcessesPage : Page
         Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = false })?.Dispose();
 
     // ── Cerrar y proteger ──────────────────────────────────────────────────
-    private async void OnCloseClick(object sender, RoutedEventArgs e)
-    {
-        if (_selected is { } row) await CloseAsync(row);
-    }
+    private async void OnCloseClick(object sender, RoutedEventArgs e) => await CloseSelectionAsync();
 
-    private async Task CloseAsync(ProcessRow row)
+    private async void OnCloseAllClick(object sender, RoutedEventArgs e) =>
+        await CloseManyAsync(ViewModel.ClosableDevelopment(), "¿Cerrar todo lo de desarrollo?");
+
+    private async Task CloseSelectionAsync()
     {
-        if (row.Protection != Protection.None)
+        // Se cierra lo que se enseña en la pregunta, aunque la lista cambie mientras se contesta.
+        IReadOnlyList<ProcessSnapshot> processes = SelectedProcesses;
+        if (processes.Count == 0)
         {
-            ShowResult(row.ProgramName, ProtectionTip(row.Protection)!, InfoBarSeverity.Informational);
+            if (_selected.FirstOrDefault() is { } locked)
+                ShowResult(locked.PlainName, ProtectionTip(locked.Protection)!, InfoBarSeverity.Informational);
             return;
         }
 
-        // Se cierra lo que se enseña en la pregunta, aunque la lista cambie mientras se contesta.
-        IReadOnlyList<ProcessSnapshot> processes = row.Processes;
+        if (_selected.Count > 1)
+        {
+            await CloseManyAsync(processes, "¿Finalizar los procesos elegidos?");
+            return;
+        }
+
+        if (!await AskAsync($"¿Finalizar {_selected[0].PlainName}?", CloseMessages.Confirm(processes), "Finalizar")) return;
+
+        CloseReport report = await ViewModel.CloseAsync(processes);
+        ShowResult(report.Name, CloseMessages.Describe(report), SeverityOf(report.Problem));
+    }
+
+    private async Task CloseManyAsync(IReadOnlyList<ProcessSnapshot> processes, string question)
+    {
+        if (processes.Count == 0) return;
+
+        string detail = processes.Count == 1 ? CloseMessages.Confirm(processes) : CloseMessages.ConfirmMany(processes);
+        string action = processes.Count == 1 ? "Cerrar 1 proceso" : $"Cerrar {processes.Count} procesos";
+        if (!await AskAsync(question, detail, action)) return;
+
+        BatchReport report = await ViewModel.CloseManyAsync(processes);
+        ShowResult("Desarrollo", CloseMessages.Describe(report), SeverityOf(report.Problem));
+    }
+
+    private async Task<bool> AskAsync(string question, string detail, string action)
+    {
         var dialog = new ContentDialog
         {
-            Title = $"¿Finalizar {row.ProgramName}?",
-            Content = new TextBlock { Text = CloseMessages.Confirm(row), TextWrapping = TextWrapping.Wrap },
-            PrimaryButtonText = "Finalizar",
+            Title = question,
+            Content = new ScrollViewer { Content = new TextBlock { Text = detail, TextWrapping = TextWrapping.Wrap } },
+            PrimaryButtonText = action,
             CloseButtonText = "Cancelar",
             DefaultButton = ContentDialogButton.Primary,
         };
-        if (await ShowAsync(dialog) != ContentDialogResult.Primary) return;
-
-        CloseReport report = await ViewModel.CloseAsync(processes);
-        InfoBarSeverity severity = report.Problem is null ? InfoBarSeverity.Success
-            : report.Problem == CloseResult.AlreadyGone ? InfoBarSeverity.Informational
-            : InfoBarSeverity.Warning;
-        ShowResult(report.Name, CloseMessages.Describe(report), severity);
-        UpdateCloseButton();
+        return await ShowAsync(dialog) == ContentDialogResult.Primary;
     }
 
-    private async Task SetProtectedAsync(string imageName, bool isProtected)
+    private static InfoBarSeverity SeverityOf(CloseResult? problem) => problem switch
     {
-        bool saved = await App.Services.SetProtectedAsync(imageName, isProtected);
-        UpdateCloseButton();
-        if (!saved) ShowResult(imageName, "El cambio vale hasta que cierres Timonel: no se pudo guardar.", InfoBarSeverity.Warning);
+        null => InfoBarSeverity.Success,
+        CloseResult.AlreadyGone => InfoBarSeverity.Informational,
+        _ => InfoBarSeverity.Warning,
+    };
+
+    private async Task SetProtectedAsync(IReadOnlyList<string> names, bool isProtected)
+    {
+        bool saved = await App.Services.SetProtectedAsync(names, isProtected);
+        if (!saved) ShowResult(names[0], "El cambio vale hasta que cierres Timonel: no se pudo guardar.", InfoBarSeverity.Warning);
     }
 
     private void ShowResult(string title, string message, InfoBarSeverity severity)
@@ -308,11 +378,7 @@ public sealed partial class ProcessesPage : Page
 
     private async void OnHistoryClick(object sender, RoutedEventArgs e) => await ShowAsync(new HistoryDialog(App.Services.History));
 
-    private async void OnProtectedClick(object sender, RoutedEventArgs e)
-    {
-        await ShowAsync(new ProtectedDialog(App.Services));
-        UpdateCloseButton();
-    }
+    private async void OnProtectedClick(object sender, RoutedEventArgs e) => await ShowAsync(new ProtectedDialog(App.Services));
 
     /// <summary>WinUI lanza si se abre un segundo diálogo: pasa con una pulsación doble de Supr.</summary>
     private async Task<ContentDialogResult> ShowAsync(ContentDialog dialog)

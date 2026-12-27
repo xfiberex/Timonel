@@ -19,8 +19,11 @@ public sealed partial class ProcessRow(string key, string? parentKey, ProcessCol
 
     public ProcessColumns Columns { get; } = columns;
 
-    /// <summary>Los procesos que cierra esta fila.</summary>
-    public IReadOnlyList<ProcessSnapshot> Processes { get; private set; } = [];
+    /// <summary>Los procesos que cierra esta fila: los suyos, menos los protegidos. Vacío si no se puede cerrar ninguno.</summary>
+    public IReadOnlyList<ProcessSnapshot> Closable { get; private set; } = [];
+
+    /// <summary>El proceso, o el primero del programa.</summary>
+    public ProcessSnapshot First { get; private set; } = null!;
 
     public string ImageName { get; private set; } = "";
 
@@ -30,8 +33,16 @@ public sealed partial class ProcessRow(string key, string? parentKey, ProcessCol
     /// <summary>De dónde sacar el icono; vacío si no se sabe.</summary>
     public string IconPath => Path ?? "";
 
-    /// <summary>Nombre del programa, sin el recuento de procesos.</summary>
-    public string ProgramName => Processes[0].DisplayName;
+    /// <summary>El nombre, sin el recuento de procesos.</summary>
+    public string PlainName { get; private set; } = "";
+
+    /// <summary>Lo que ayuda a distinguirlo, al lado del nombre y más apagado.</summary>
+    [ObservableProperty]
+    public partial string Detail { get; private set; } = "";
+
+    /// <summary>Por qué parece olvidado; vacío si no lo parece.</summary>
+    [ObservableProperty]
+    public partial string IdleText { get; private set; } = "";
 
     [ObservableProperty]
     public partial string Name { get; private set; } = "";
@@ -64,34 +75,41 @@ public sealed partial class ProcessRow(string key, string? parentKey, ProcessCol
     [ObservableProperty]
     public partial Protection Protection { get; private set; }
 
-    /// <summary>Rellena la fila de un programa.</summary>
-    internal void Update(ProcessGroup group, Protection protection, bool isExpanded, CultureInfo culture)
+    /// <summary>Rellena la fila de un programa, o la de un proceso de desarrollo suelto.</summary>
+    internal void Update(ProcessGroup group, ProcessGuard guard, TimeSpan? idle, bool isExpanded, CultureInfo culture)
     {
+        ProcessSnapshot first = group.Members[0].Snapshot;
         int count = group.Members.Count;
         CanExpand = count > 1;
         IsExpanded = isExpanded && CanExpand;
-        Name = count > 1 ? $"{group.DisplayName} ({count})" : group.DisplayName;
-        IdText = count > 1 ? "" : group.Members[0].Snapshot.Id.ToString(CultureInfo.InvariantCulture);
-        Fill([.. group.Members.Select(m => m.Snapshot)], group.Ports, group.Cpu, group.MemoryBytes, group.IoRate, protection, culture);
+        PlainName = count > 1 ? first.DisplayName : first.Label;
+        Name = count > 1 ? $"{PlainName} ({count})" : PlainName;
+        Detail = PlainName == first.DisplayName ? "" : first.ImageName;
+        IdText = count > 1 ? "" : first.Id.ToString(CultureInfo.InvariantCulture);
+        Fill([.. group.Members.Select(m => m.Snapshot)], group.Ports, group.Cpu, group.MemoryBytes, group.IoRate, guard, idle, culture);
     }
 
-    /// <summary>Rellena la fila de un proceso suelto.</summary>
-    internal void Update(ProcessUsage process, Protection protection, CultureInfo culture)
+    /// <summary>Rellena la fila de un proceso dentro de su programa.</summary>
+    internal void Update(ProcessUsage process, ProcessGuard guard, TimeSpan? idle, CultureInfo culture)
     {
         ProcessSnapshot snapshot = process.Snapshot;
+        PlainName = snapshot.Label;
         Name = snapshot.ImageName;
+        Detail = snapshot.Dev?.Label ?? "";
         IdText = snapshot.Id.ToString(CultureInfo.InvariantCulture);
-        Fill([snapshot], snapshot.Ports, process.Cpu, snapshot.MemoryBytes, process.IoRate, protection, culture);
+        Fill([snapshot], snapshot.Ports, process.Cpu, snapshot.MemoryBytes, process.IoRate, guard, idle, culture);
     }
 
     private void Fill(
         IReadOnlyList<ProcessSnapshot> processes, IReadOnlyList<int> ports, double cpu, ulong memory, double io,
-        Protection protection, CultureInfo culture)
+        ProcessGuard guard, TimeSpan? idle, CultureInfo culture)
     {
-        Processes = processes;
-        ImageName = processes[0].ImageName;
-        Path = processes[0].Path;
-        Protection = protection;
+        First = processes[0];
+        ImageName = First.ImageName;
+        Path = First.Path;
+        Closable = [.. processes.Where(p => guard.Check(p) == Protection.None)];
+        Protection = Closable.Count > 0 ? Protection.None : guard.Check(First);
+        IdleText = idle is { } time ? $"Sin actividad desde hace {Format.Duration(time)} y ocupa un puerto" : "";
         PortText = ports.Count > 1 ? $"{ports[0]} +{ports.Count - 1}" : ports.Count == 1 ? $"{ports[0]}" : "";
         AllPorts = string.Join(", ", ports);
         CpuText = Format.FinePercent(cpu, culture);
@@ -108,8 +126,10 @@ public sealed partial class ProcessRow(string key, string? parentKey, ProcessCol
             Protection.ByUser => ", protegido",
             _ => "",
         };
+        string detail = Detail.Length > 0 ? $", {Detail}" : "";
         string port = AllPorts.Length > 0 ? $", puerto {AllPorts}" : "";
         string id = IdText.Length > 0 ? $", PID {IdText}" : "";
-        return $"{Name}{id}{port}, CPU {CpuText}, memoria {MemoryText}{state}";
+        string idle = IdleText.Length > 0 ? $", {IdleText}" : "";
+        return $"{Name}{detail}{id}{port}, CPU {CpuText}, memoria {MemoryText}{state}{idle}";
     }
 }

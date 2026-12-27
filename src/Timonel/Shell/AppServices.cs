@@ -17,22 +17,33 @@ internal sealed class AppServices
     private readonly JsonFile<AppSettings> _settingsFile = new(Path.Combine(DataFolder, "settings.json"));
     private readonly AppSettings _settings;
 
+    /// <summary>Los guardados van en fila: dos a la vez se pisarían.</summary>
+    private Task<bool> _saving = Task.FromResult(true);
+
     public AppServices(DispatcherQueue queue)
     {
         CultureInfo culture = CultureInfo.CurrentCulture;
         _settings = _settingsFile.Load();
         Heartbeat = new Heartbeat(queue);
 
-        var monitor = new SystemMonitor(new SystemReader());
-        Heartbeat.Beat += () => _ = monitor.RefreshAsync();
-        Heartbeat.Paused += monitor.Pause;
-        Home = new HomeViewModel(monitor, culture);
-        Performance = new PerformanceViewModel(monitor, SystemReader.ProcessorName, culture);
+        var system = new SystemMonitor(new SystemReader());
+        Heartbeat.Beat += () => _ = system.RefreshAsync();
+        Heartbeat.Paused += system.Pause;
+        Home = new HomeViewModel(system, culture);
+        Performance = new PerformanceViewModel(system, SystemReader.ProcessorName, culture);
 
         Guard = new ProcessGuard(_settings.ProtectedPrograms);
         History = new CloseHistory(new JsonFile<List<CloseRecord>>(Path.Combine(DataFolder, "history.json")));
+        var programs = new DevPrograms(_settings.DevPrograms);
         var killer = new ProcessKiller(new ProcessCloser(), Guard, History, TimeProvider.System);
-        Processes = new ProcessesViewModel(new ProcessReader(), Guard, killer, Environment.ProcessorCount, culture);
+        Monitor = new ProcessMonitor(new DevProcessReader(new ProcessReader(), new LaunchReader(), programs), Environment.ProcessorCount);
+        Processes = new ProcessesViewModel(Monitor, Guard, killer, _settings, culture);
+        Watch = new DevelopmentWatch(this, _settings, killer, queue);
+        Settings = new SettingsViewModel(_settings, programs, () =>
+        {
+            Watch.Apply();
+            _ = SaveAsync();
+        });
     }
 
     /// <summary>
@@ -45,9 +56,13 @@ internal sealed class AppServices
 
     public Heartbeat Heartbeat { get; }
 
+    public ProcessMonitor Monitor { get; }
+
     public ProcessGuard Guard { get; }
 
     public CloseHistory History { get; }
+
+    public DevelopmentWatch Watch { get; }
 
     public HomeViewModel Home { get; }
 
@@ -55,12 +70,21 @@ internal sealed class AppServices
 
     public ProcessesViewModel Processes { get; }
 
-    /// <summary>Protege o desprotege un programa y lo guarda. Devuelve si se pudo guardar.</summary>
-    public Task<bool> SetProtectedAsync(string imageName, bool isProtected)
+    public SettingsViewModel Settings { get; }
+
+    /// <summary>Protege o desprotege unos nombres y lo guarda. Devuelve si se pudo guardar.</summary>
+    public Task<bool> SetProtectedAsync(IEnumerable<string> names, bool isProtected)
     {
-        Guard.SetProtected(imageName, isProtected);
+        foreach (string name in names) Guard.SetProtected(name, isProtected);
         Processes.RefreshProtection();
-        _settings.ProtectedPrograms = [.. Guard.ProtectedPrograms];
-        return Task.Run(() => _settingsFile.Save(_settings));
+        _settings.ProtectedPrograms = [.. Guard.ProtectedNames];
+        return SaveAsync();
+    }
+
+    private Task<bool> SaveAsync()
+    {
+        // El texto se saca aquí, en el hilo de la interfaz, que es el único que cambia los ajustes.
+        string text = _settingsFile.Serialize(_settings);
+        return _saving = _saving.ContinueWith(_ => _settingsFile.SaveText(text), TaskScheduler.Default);
     }
 }

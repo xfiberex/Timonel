@@ -64,25 +64,35 @@ public sealed class ProcessGroup
     public IReadOnlyList<int> Ports { get; }
 
     /// <summary>
-    /// Agrupa por ejecutable y se queda con lo que coincide con la búsqueda: por nombre entra el programa entero; por PID
-    /// o puerto exactos, solo los procesos que lo cumplen.
+    /// Agrupa por ejecutable y se queda con lo que coincide con la búsqueda. Por el nombre del programa entra entero; por
+    /// PID o puerto exactos, script o proyecto, solo los procesos que lo cumplen.
     /// </summary>
-    public static IEnumerable<ProcessGroup> From(IEnumerable<ProcessUsage> processes, string search)
+    public static IEnumerable<ProcessGroup> ByProgram(IEnumerable<ProcessUsage> processes, string search)
     {
-        search = search.Trim();
-        int? number = int.TryParse(search, out int n) ? n : null;
-
         foreach (IGrouping<string, ProcessUsage> group in processes.GroupBy(
             p => p.Snapshot.Path ?? p.Snapshot.ImageName, StringComparer.OrdinalIgnoreCase))
         {
             IReadOnlyList<ProcessUsage> members = [.. group];
-            ProcessSnapshot first = members[0].Snapshot;
-            bool byName = search.Length == 0
-                || first.DisplayName.Contains(search, StringComparison.CurrentCultureIgnoreCase)
-                || first.ImageName.Contains(search, StringComparison.CurrentCultureIgnoreCase);
-
-            if (!byName) members = [.. members.Where(m => number is { } x && (m.Snapshot.Id == x || m.Snapshot.Ports.Contains(x)))];
+            if (!MatchesProgram(members[0].Snapshot, search)) members = [.. members.Where(m => MatchesProcess(m.Snapshot, search))];
             if (members.Count > 0) yield return new ProcessGroup(group.Key, members);
         }
     }
+
+    /// <summary>Cada proceso por su cuenta: en desarrollo, veinte <c>node.exe</c> juntos no dicen nada.</summary>
+    public static IEnumerable<ProcessGroup> OneByOne(IEnumerable<ProcessUsage> processes, string search) => processes
+        .Where(p => MatchesProgram(p.Snapshot, search) || MatchesProcess(p.Snapshot, search))
+        .Select(p => new ProcessGroup(KeyOf(p.Snapshot), [p]));
+
+    /// <summary>La clave de un proceso suelto.</summary>
+    public static string KeyOf(ProcessSnapshot process) => $"{process.Id}:{process.StartTime}";
+
+    private static bool MatchesProgram(ProcessSnapshot process, string search) =>
+        search.Length == 0 || Contains(process.DisplayName, search) || Contains(process.ImageName, search);
+
+    private static bool MatchesProcess(ProcessSnapshot process, string search) =>
+        (int.TryParse(search, out int number) && (process.Id == number || process.Ports.Contains(number)))
+        || Contains(process.Dev?.Script, search) || Contains(process.Dev?.Project, search);
+
+    private static bool Contains(string? text, string search) =>
+        text?.Contains(search, StringComparison.CurrentCultureIgnoreCase) == true;
 }

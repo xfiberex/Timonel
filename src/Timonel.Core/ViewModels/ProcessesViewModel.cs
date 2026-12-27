@@ -2,17 +2,37 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Timonel.Core.Processes;
+using Timonel.Core.Storage;
+using Timonel.Core.Text;
 
 namespace Timonel.Core.ViewModels;
 
 /// <summary>Estado de la página Procesos.</summary>
-public sealed partial class ProcessesViewModel(
-    IProcessReader reader, ProcessGuard guard, ProcessKiller killer, int processors, CultureInfo culture) : ObservableObject
+public sealed partial class ProcessesViewModel : ObservableObject
 {
+    private readonly ProcessMonitor _monitor;
+    private readonly ProcessGuard _guard;
+    private readonly ProcessKiller _killer;
+    private readonly AppSettings _settings;
+    private readonly CultureInfo _culture;
+    private readonly ZombieFinder _zombies = new();
     private readonly HashSet<string> _expanded = new(StringComparer.OrdinalIgnoreCase);
-    private ProcessReading? _previous;
-    private IReadOnlyList<ProcessUsage> _processes = [];
-    private bool _isReading;
+    private IReadOnlyDictionary<(int, long), TimeSpan> _idle = new Dictionary<(int, long), TimeSpan>();
+    private bool _isActive;
+
+    /// <summary>El orden de la otra vista, para recuperarlo al volver. A Desarrollo se viene a buscar un puerto.</summary>
+    private (ProcessSort Sort, bool IsDescending) _otherOrder = (ProcessSort.Port, false);
+
+    public ProcessesViewModel(
+        ProcessMonitor monitor, ProcessGuard guard, ProcessKiller killer, AppSettings settings, CultureInfo culture)
+    {
+        _monitor = monitor;
+        _guard = guard;
+        _killer = killer;
+        _settings = settings;
+        _culture = culture;
+        monitor.Updated += OnUpdated;
+    }
 
     /// <summary>Las filas van a cambiar.</summary>
     public event Action? RowsChanging;
@@ -41,6 +61,14 @@ public sealed partial class ProcessesViewModel(
     [ObservableProperty]
     public partial bool IsDescending { get; private set; } = true;
 
+    /// <summary>Si solo se enseñan los procesos de desarrollo, uno a uno.</summary>
+    [ObservableProperty]
+    public partial bool IsDevelopment { get; private set; }
+
+    /// <summary>Cuánto se lleva en total lo que se está desarrollando.</summary>
+    [ObservableProperty]
+    public partial string Summary { get; private set; } = "";
+
     [ObservableProperty]
     public partial bool HasError { get; private set; }
 
@@ -54,35 +82,32 @@ public sealed partial class ProcessesViewModel(
     /// </summary>
     public bool HoldOrder { get; set; }
 
-    /// <summary>Lee los procesos y actualiza la tabla. Si la lectura anterior sigue en marcha, no hace nada.</summary>
-    public async Task RefreshAsync()
+    /// <summary>
+    /// Si la página está a la vista. Con ella cerrada, el Auto-Kill o el Zombie Finder pueden seguir leyendo, y no hay por
+    /// qué recolocar una tabla que nadie ve.
+    /// </summary>
+    public bool IsActive
     {
-        if (_isReading) return;
-
-        _isReading = true;
-        try
+        get => _isActive;
+        set
         {
-            ProcessReading reading = await Task.Run(reader.Read);
-            _processes = ProcessUsage.Between(_previous, reading, processors);
-            _previous = reading;
-            HasError = false;
-            Render(keepOrder: HoldOrder);
-        }
-        catch (System.ComponentModel.Win32Exception)
-        {
-            HasError = true;
-        }
-        finally
-        {
-            _isReading = false;
+            _isActive = value;
+            if (value) Render(keepOrder: false);
+            else HoldOrder = false;
         }
     }
 
-    /// <summary>La página dejó de verse: se olvida la lectura previa para no promediar el rato sin mirar.</summary>
-    public void Pause()
+    /// <summary>Pide una lectura; la tabla se actualiza cuando llega.</summary>
+    public Task RefreshAsync() => _monitor.RefreshAsync();
+
+    /// <summary>Cambia entre todos los procesos y los de desarrollo.</summary>
+    public void Show(bool development)
     {
-        _previous = null;
-        HoldOrder = false;
+        if (IsDevelopment == development) return;
+
+        IsDevelopment = development;
+        ((Sort, IsDescending), _otherOrder) = (_otherOrder, (Sort, IsDescending));
+        Render(keepOrder: false);
     }
 
     /// <summary>Ordena por una columna; si ya lo estaba, invierte el sentido. Los consumos empiezan por el mayor.</summary>
@@ -103,22 +128,43 @@ public sealed partial class ProcessesViewModel(
         Render(keepOrder: true);
     }
 
-    /// <summary>Cierra lo que representa la fila y vuelve a leer.</summary>
+    /// <summary>Cierra un proceso o un programa y vuelve a leer.</summary>
     public async Task<CloseReport> CloseAsync(IReadOnlyList<ProcessSnapshot> processes)
     {
-        CloseReport report = await Task.Run(() => killer.Close(processes));
-        await RefreshAsync();
+        CloseReport report = await Task.Run(() => _killer.Close(processes));
+        await _monitor.RefreshAfterChangeAsync();
         return report;
     }
+
+    /// <summary>Cierra varios procesos de desarrollo y vuelve a leer.</summary>
+    public async Task<BatchReport> CloseManyAsync(IReadOnlyList<ProcessSnapshot> processes)
+    {
+        BatchReport report = await Task.Run(() => _killer.CloseDevelopment(processes, CloseOrigin.Batch));
+        await _monitor.RefreshAfterChangeAsync();
+        return report;
+    }
+
+    /// <summary>Los procesos de desarrollo que se pueden cerrar, estén o no en la búsqueda actual.</summary>
+    public IReadOnlyList<ProcessSnapshot> ClosableDevelopment() =>
+        [.. _monitor.Development.Select(p => p.Snapshot).Where(p => _guard.Check(p) == Protection.None)];
 
     /// <summary>Vuelve a pintar las protecciones después de cambiarlas.</summary>
     public void RefreshProtection() => Render(keepOrder: true);
 
     partial void OnSearchChanged(string value) => Render(keepOrder: false);
 
+    private void OnUpdated()
+    {
+        HasError = _monitor.HasError;
+        if (HasError) return;
+
+        _idle = _zombies.Track(_monitor.Processes, _monitor.Timestamp, _settings.ZombieThreshold);
+        if (IsActive) Render(keepOrder: HoldOrder);
+    }
+
     private void Render(bool keepOrder)
     {
-        if (_processes.Count == 0) return;
+        if (_monitor.Processes.Count == 0) return;
 
         // El sitio que ocupa ahora cada fila. Con el orden retenido manda; lo nuevo va al final.
         Dictionary<string, int> places = keepOrder
@@ -129,29 +175,48 @@ public sealed partial class ProcessesViewModel(
         Dictionary<string, ProcessRow> existing = Rows.ToDictionary(r => r.Key);
         ProcessRow Reuse(string key, string? parent) => existing.GetValueOrDefault(key) ?? new ProcessRow(key, parent, Columns);
 
+        string search = Search.Trim();
+        IEnumerable<ProcessGroup> groups = IsDevelopment
+            ? ProcessGroup.OneByOne(_monitor.Development, search)
+            : ProcessGroup.ByProgram(_monitor.Processes, search);
+
         var rows = new List<ProcessRow>(Rows.Count + 8);
-        foreach (ProcessGroup group in ProcessGroup.From(_processes, Search).OrderBy(g => Place(g.Key)).ThenBy(g => g, GroupOrder))
+        foreach (ProcessGroup group in groups.OrderBy(g => Place(g.Key)).ThenBy(g => g, GroupOrder))
         {
-            Protection protection = guard.Check(group.ImageName);
             ProcessRow row = Reuse(group.Key, null);
-            row.Update(group, protection, _expanded.Contains(group.Key), culture);
+            row.Update(group, _guard, group.Members.Count == 1 ? IdleOf(group.Members[0]) : null, _expanded.Contains(group.Key), _culture);
             rows.Add(row);
             if (!row.IsExpanded) continue;
 
             foreach ((string key, ProcessUsage member) in group.Members
-                .Select(m => (Key: $"{m.Snapshot.Id}:{m.Snapshot.StartTime}", Member: m))
+                .Select(m => (Key: ProcessGroup.KeyOf(m.Snapshot), Member: m))
                 .OrderBy(m => Place(m.Key)).ThenBy(m => m.Member, MemberOrder))
             {
                 ProcessRow child = Reuse(key, group.Key);
-                child.Update(member, protection, culture);
+                child.Update(member, _guard, IdleOf(member), _culture);
                 rows.Add(child);
             }
         }
 
         Fill(rows);
+        Summary = IsDevelopment ? Summarize([.. _monitor.Development]) : "";
         EmptyText = rows.Count > 0 ? ""
-            : int.TryParse(Search.Trim(), out int number) ? $"Ningún proceso usa el puerto {number} ni tiene ese PID."
-            : $"Ningún proceso coincide con «{Search.Trim()}».";
+            : search.Length == 0 ? "No hay ningún proceso de desarrollo en marcha."
+            : IsDevelopment ? $"Ningún proceso de desarrollo coincide con «{search}». Prueba en Todos."
+            : int.TryParse(search, out int number) ? $"Ningún proceso usa el puerto {number} ni tiene ese PID."
+            : $"Ningún proceso coincide con «{search}».";
+    }
+
+    private TimeSpan? IdleOf(ProcessUsage process) => _idle.TryGetValue(process.Snapshot.Identity, out TimeSpan idle) ? idle : null;
+
+    private string Summarize(IReadOnlyList<ProcessUsage> processes)
+    {
+        if (processes.Count == 0) return "";
+
+        ulong memory = 0;
+        foreach (ProcessUsage process in processes) memory += process.Snapshot.MemoryBytes;
+        string count = processes.Count == 1 ? "1 proceso usa" : $"{processes.Count} procesos usan";
+        return $"{count} {Format.FinePercent(processes.Sum(p => p.Cpu), _culture)} de CPU y {Format.Bytes(memory, _culture)} de memoria";
     }
 
     private void Fill(IReadOnlyList<ProcessRow> rows)
@@ -174,7 +239,7 @@ public sealed partial class ProcessesViewModel(
             ProcessSort.Io => a.IoRate.CompareTo(b.IoRate),
             _ => a.MemoryBytes.CompareTo(b.MemoryBytes),
         },
-        string.Compare(a.DisplayName, b.DisplayName, culture, CompareOptions.IgnoreCase),
+        string.Compare(NameOf(a), NameOf(b), _culture, CompareOptions.IgnoreCase),
         string.CompareOrdinal(a.Key, b.Key)));
 
     private Comparer<ProcessUsage> MemberOrder => Comparer<ProcessUsage>.Create((a, b) => Compare(
@@ -197,6 +262,9 @@ public sealed partial class ProcessesViewModel(
         if (byColumn != 0) return IsDescending && !IsMissingPort(byColumn) ? -byColumn : byColumn;
         return byName != 0 ? byName : byIdentity;
     }
+
+    private static string NameOf(ProcessGroup group) =>
+        group.Members.Count == 1 ? group.Members[0].Snapshot.Label : group.DisplayName;
 
     private const int MissingPort = 1_000_000;
 

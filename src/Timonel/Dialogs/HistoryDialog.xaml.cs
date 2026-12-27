@@ -12,7 +12,15 @@ public sealed record HistoryLine(string Title, string Detail)
     {
         string count = record.Count == 1 ? "1 proceso" : $"{record.Count} procesos";
         string ports = record.Ports.Count > 0 ? $", puerto {string.Join(", ", record.Ports)}" : "";
-        return new HistoryLine(record.Name, $"{record.When.ToString("g", CultureInfo.CurrentCulture)}: {record.ImageName}, {count}{ports}");
+        string origin = record.Origin switch
+        {
+            CloseOrigin.Batch => ", en lote",
+            CloseOrigin.Hotkey => ", con el atajo",
+            CloseOrigin.AutoKill => ", por el Auto-Kill",
+            _ => "",
+        };
+        return new HistoryLine(
+            record.Name, $"{record.When.ToString("g", CultureInfo.CurrentCulture)}: {record.ImageName}, {count}{ports}{origin}");
     }
 
     public override string ToString() => $"{Title}, {Detail}";

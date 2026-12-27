@@ -20,14 +20,20 @@ cambia la carpeta; la usan los UI tests.
 ## Reglas
 
 - **Cerrar procesos.** Se puede cerrar un proceso o un programa entero, salvo los críticos de Windows y los protegidos.
-  Todo pasa por `ProcessKiller`. Los cierres de varios programas y los automáticos (Nuke All, Auto-Kill, atajo global)
-  solo actuarán sobre los procesos de desarrollo.
+  Todo pasa por `ProcessKiller`. Los cierres de varios programas y los automáticos («Cerrar todos», Auto-Kill, atajo
+  global) van por `CloseDevelopment`, que deja abierto lo que no sea de desarrollo.
+- **Lo que cierra sin preguntar viene apagado**, y sus límites tienen un mínimo que vale también para un `settings.json`
+  editado a mano.
+- **La línea de comandos de un proceso no se enseña ni se guarda.** Solo lo que `LaunchSummary` saca de ella.
 - **Un proceso es su PID y su hora de arranque.** Windows reutiliza los PID; con solo el número se cerraría otro.
 - **Las filas no se mueven mientras se usan**, con el ratón, el teclado o un menú abierto en la lista.
 - **Nada de COM mientras WinUI coloca elementos.** Una función de `x:Bind` se ejecuta en ese momento, y una llamada COM ahí
   deja entrar otros mensajes a mitad del trabajo: la carga de iconos cerraba la app de vez en cuando.
 - **Sin administrador por defecto.** La app corre como el usuario; lo que necesite elevación irá en un proceso aparte.
-- **Minimizada no trabaja.** Ninguna página lee nada mientras la ventana no se ve.
+- **Minimizada no trabaja.** Ninguna página lee nada mientras la ventana no se ve. La excepción es `DevelopmentWatch`, y
+  solo si el usuario enciende el Auto-Kill o el Zombie Finder.
+- **Los UI tests no pueden tocar los procesos de quien los lanza.** Los de cierre en lote arrancan la app con todos los
+  ejecutables de fábrica protegidos y usan una copia de `ping.exe` con nombre propio.
 - **Nada bloqueante en el hilo de la interfaz.** Las lecturas van en `Task.Run`.
 
 ## Decisiones
@@ -45,3 +51,7 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | Columna E/S y no Disco | El contador de Windows por proceso mezcla disco, red y dispositivos; llamarlo disco sería falso |
 | 2026-12-27 | La red suma solo adaptadores con puerta de enlace | Los virtuales de Hyper-V y WSL contarían dos veces el mismo tráfico |
 | 2026-12-27 | Un hueco en la gráfica y no un cero cuando no hay dato | Al minimizar o cambiar de red no se sabe qué pasó |
+| 2026-12-27 | En Desarrollo, una fila por proceso y no por programa | Veinte `node.exe` agrupados no dicen cuál es cuál, que es a lo que se viene |
+| 2026-12-27 | La carpeta de trabajo se lee de la memoria del proceso | Windows no la ofrece de otra forma; en procesos ajenos o elevados no se puede y se queda sin proyecto |
+| 2026-12-27 | Avisos con el icono de notificación clásico, sin icono propio en el aviso | Los modernos exigen un servidor COM en una app sin empaquetar. Con icono, Windows rechaza el aviso entero si no mide lo justo |
+| 2026-12-27 | El atajo pide siempre dos pulsaciones | En ProcessDevKill se podía quitar; un cierre masivo con una sola tecla mal pulsada no compensa |

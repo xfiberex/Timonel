@@ -22,6 +22,15 @@ public sealed record ProcessSnapshot
     /// <summary>Nombre para mostrar: la descripción del programa o, si no tiene, su ejecutable.</summary>
     public required string DisplayName { get; init; }
 
+    /// <summary>Script y proyecto, si es de desarrollo; si no, <c>null</c>.</summary>
+    public DevInfo? Dev { get; init; }
+
+    /// <summary>Lo que distingue a este proceso de cualquier otro, también de uno anterior con el mismo número.</summary>
+    public (int Id, long StartTime) Identity => (Id, StartTime);
+
+    /// <summary>El mejor nombre que se le puede dar: su proyecto y script o, si no se saben, el del programa.</summary>
+    public string Label => Dev is { Label.Length: > 0 } dev ? dev.Label : DisplayName;
+
     /// <summary>CPU consumida desde que arrancó, sumada entre todos los núcleos.</summary>
     public TimeSpan CpuTime { get; init; }
 

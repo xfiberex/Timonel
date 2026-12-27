@@ -37,7 +37,13 @@ public sealed partial class ProcessColumns : ObservableObject
     /// <summary>Ajusta las columnas al ancho disponible para la tabla.</summary>
     public void Fit(double width)
     {
+        bool narrow = width < 580;
         Id = width < 700 ? 0 : 76;
-        Io = width < 580 ? 0 : 100;
+        Io = narrow ? 0 : 100;
+
+        // Lo que se les quita a las demás es sitio para el nombre.
+        Port = narrow ? 80 : 96;
+        Cpu = narrow ? 62 : 76;
+        Memory = narrow ? 86 : 96;
     }
 }

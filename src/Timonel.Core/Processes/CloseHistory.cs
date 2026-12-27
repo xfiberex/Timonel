@@ -1,9 +1,28 @@
+using System.Text.Json.Serialization;
 using Timonel.Core.Storage;
 
 namespace Timonel.Core.Processes;
 
+/// <summary>Quién pidió un cierre.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<CloseOrigin>))]
+public enum CloseOrigin
+{
+    /// <summary>El usuario, en la lista.</summary>
+    List,
+
+    /// <summary>El usuario, a varios a la vez.</summary>
+    Batch,
+
+    /// <summary>El atajo global.</summary>
+    Hotkey,
+
+    /// <summary>El Auto-Kill, sin que nadie lo pidiera.</summary>
+    AutoKill,
+}
+
 /// <summary>Un cierre hecho desde Timonel.</summary>
-public sealed record CloseRecord(DateTimeOffset When, string Name, string ImageName, int Count, IReadOnlyList<int> Ports);
+public sealed record CloseRecord(
+    DateTimeOffset When, string Name, string ImageName, int Count, IReadOnlyList<int> Ports, CloseOrigin Origin = CloseOrigin.List);
 
 /// <summary>Los últimos cierres, guardados en disco. Se puede usar desde varios hilos.</summary>
 public sealed class CloseHistory
@@ -30,12 +49,12 @@ public sealed class CloseHistory
         }
     }
 
-    /// <summary>Anota un cierre.</summary>
-    public void Add(CloseRecord record)
+    /// <summary>Anota los cierres de una vez, en el orden en que ocurrieron.</summary>
+    public void Add(IReadOnlyList<CloseRecord> records)
     {
         lock (_lock)
         {
-            _records.Insert(0, record);
+            _records.InsertRange(0, records.Reverse());
             if (_records.Count > Capacity) _records.RemoveRange(Capacity, _records.Count - Capacity);
             _file.Save(_records);
         }

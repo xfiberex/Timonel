@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Definitions;
 using FlaUI.Core.Tools;
 using FlaUI.UIA3;
 
@@ -17,8 +18,10 @@ public sealed class AppSession : IDisposable
     private readonly FlaUI.Core.Application _app;
     private readonly string _data = Directory.CreateTempSubdirectory("timonel-ui").FullName;
 
-    public AppSession()
+    /// <param name="settings">Contenido de <c>settings.json</c> con el que arranca la app, o <c>null</c> para los de fábrica.</param>
+    public AppSession(string? settings = null)
     {
+        if (settings is not null) File.WriteAllText(Path.Combine(_data, "settings.json"), settings);
         var start = new ProcessStartInfo(AppPath) { UseShellExecute = false };
         start.Environment["TIMONEL_DATA"] = _data;
         _app = FlaUI.Core.Application.Launch(start);
@@ -28,6 +31,8 @@ public sealed class AppSession : IDisposable
     public Window Window { get; }
 
     public string HistoryPath => Path.Combine(_data, "history.json");
+
+    public string SettingsPath => Path.Combine(_data, "settings.json");
 
     // tests\Timonel.UiTests\bin\<config>\<tfm> → la app con la misma configuración.
     private static string AppPath
@@ -47,6 +52,25 @@ public sealed class AppSession : IDisposable
     public AutomationElement Find(string automationId) =>
         Retry.WhileNull(() => Window.FindFirstDescendant(cf => cf.ByAutomationId(automationId)), Timeout).Result
         ?? throw new InvalidOperationException($"No se encontró {automationId}.");
+
+    public AutomationElement[] Rows => Find("ProcessList").FindAllChildren(cf => cf.ByControlType(ControlType.ListItem));
+
+    public void SearchFor(string text)
+    {
+        AutomationElement box = Find("Search");
+        (box.FindFirstDescendant(cf => cf.ByControlType(ControlType.Edit)) ?? box).AsTextBox().Text = text;
+    }
+
+    /// <summary>Pulsa un botón o una opción de menú por su nombre, cuando aparezca.</summary>
+    public void Press(string name, ControlType type = ControlType.Button)
+    {
+        AutomationElement? found = null;
+        Until(
+            () => (found = Window.FindAllDescendants(cf => cf.ByControlType(type))
+                .FirstOrDefault(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) is not null,
+            $"No aparece «{name}».");
+        found!.Patterns.Invoke.Pattern.Invoke();
+    }
 
     public void Open(string section) => Find($"Nav_{section}").Patterns.SelectionItem.Pattern.Select();
 

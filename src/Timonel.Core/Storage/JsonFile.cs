@@ -35,11 +35,17 @@ public sealed class JsonFile<T>(string path) where T : new()
     /// Guarda en un archivo aparte y lo cambia por el bueno, para que un corte a medias no deje uno roto. Devuelve si se
     /// pudo.
     /// </summary>
-    public bool Save(T value) => TryDo(() =>
+    public bool Save(T value) => SaveText(Serialize(value));
+
+    /// <summary>El texto que se guardaría, para poder escribirlo después desde otro hilo.</summary>
+    public string Serialize(T value) => JsonSerializer.Serialize(value, _options);
+
+    /// <summary>Guarda un texto que salió de <see cref="Serialize"/>.</summary>
+    public bool SaveText(string text) => TryDo(() =>
     {
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
         string temporary = path + ".tmp";
-        File.WriteAllText(temporary, JsonSerializer.Serialize(value, _options));
+        File.WriteAllText(temporary, text);
         File.Move(temporary, path, overwrite: true);
     });
 

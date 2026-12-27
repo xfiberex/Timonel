@@ -26,6 +26,7 @@ public sealed partial class MainWindow : Window
         ["home"] = typeof(HomePage),
         ["processes"] = typeof(ProcessesPage),
         ["performance"] = typeof(PerformancePage),
+        ["settings"] = typeof(SettingsPage),
     };
 
     public MainWindow()
@@ -34,24 +35,34 @@ public sealed partial class MainWindow : Window
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
-        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico"));
+        AppWindow.SetIcon(IconPath);
         SizeAndCenter();
 
-        foreach (Section section in Sections.All)
-        {
-            var item = new NavigationViewItem
-            {
-                Content = section.Title,
-                Icon = new FontIcon { Glyph = section.Glyph },
-                Tag = section.Id,
-            };
-            AutomationProperties.SetAutomationId(item, $"Nav_{section.Id}");
-            Navigation.MenuItems.Add(item);
-        }
+        foreach (Section section in Sections.All) Navigation.MenuItems.Add(CreateItem(section));
+        Navigation.FooterMenuItems.Add(CreateItem(Sections.Settings));
 
         Navigation.SelectedItem = Navigation.MenuItems[0];
         Navigation.Loaded += OnLoaded;
-        Closed += (_, _) => App.Services.Heartbeat.Stop();
+        Closed += (_, _) =>
+        {
+            App.Services.Heartbeat.Stop();
+            App.Services.Watch.Detach();
+        };
+        App.Services.Watch.Attach(Win32Interop.GetWindowFromWindowId(AppWindow.Id), IconPath, DispatcherQueue);
+    }
+
+    private static string IconPath => Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
+
+    private static NavigationViewItem CreateItem(Section section)
+    {
+        var item = new NavigationViewItem
+        {
+            Content = section.Title,
+            Icon = new FontIcon { Glyph = section.Glyph },
+            Tag = section.Id,
+        };
+        AutomationProperties.SetAutomationId(item, $"Nav_{section.Id}");
+        return item;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)

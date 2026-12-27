@@ -3,14 +3,14 @@
     x:Class="Timonel.Dialogs.ProtectedDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="Programas protegidos"
+    Title="Protegidos"
     CloseButtonText="Cerrar"
     DefaultButton="Close">
 
     <StackPanel MinWidth="380" Spacing="12">
         <TextBlock
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            Text="Timonel no los cierra. Para añadir uno, pulsa con el botón derecho en su fila. Los procesos críticos de Windows están siempre protegidos."
+            Text="Timonel no los cierra: ni a mano, ni en lote, ni con el atajo o el Auto-Kill. Para añadir uno, pulsa con el botón derecho en su fila. Los procesos críticos de Windows están siempre protegidos."
             TextWrapping="Wrap" />
         <ListView x:Name="List" MaxHeight="320" SelectionMode="None">
             <ListView.ItemTemplate>
@@ -22,6 +22,6 @@
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>
-        <TextBlock x:Name="Empty" Text="No has protegido ninguno." />
+        <TextBlock x:Name="Empty" Text="No has protegido nada." />
     </StackPanel>
 </ContentDialog>

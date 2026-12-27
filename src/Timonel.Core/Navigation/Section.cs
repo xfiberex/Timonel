@@ -31,6 +31,9 @@ public static class Sections
             "Servicios de Windows: verlos, arrancarlos y detenerlos. Los de desarrollo llegan primero.", 3),
     ];
 
+    /// <summary>Los ajustes, que van al pie del menú.</summary>
+    public static Section Settings { get; } = new("settings", "Ajustes", "\uE713", "Cómo se comporta Timonel.", 3);
+
     /// <summary>La sección con ese identificador, o Inicio si no existe.</summary>
-    public static Section Find(string? id) => All.FirstOrDefault(s => s.Id == id) ?? Home;
+    public static Section Find(string? id) => id == Settings.Id ? Settings : All.FirstOrDefault(s => s.Id == id) ?? Home;
 }

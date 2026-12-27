@@ -12,7 +12,7 @@ public sealed class NavigationTests : IDisposable
     [Fact]
     public void EverySection_OpensItsPage()
     {
-        foreach (Section section in Sections.All.Skip(1).Append(Sections.Home))
+        foreach (Section section in Sections.All.Skip(1).Append(Sections.Settings).Append(Sections.Home))
         {
             _session.Open(section.Id);
             AppSession.Until(() => _session.Find("PageTitle").Name == section.Title, $"La sección {section.Title} no se abrió.");

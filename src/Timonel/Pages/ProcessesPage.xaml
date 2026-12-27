@@ -25,18 +25,31 @@
             Text="Procesos" />
 
         <StackPanel Grid.Row="1" Spacing="12">
+            <Grid>
+                <SelectorBar x:Name="ViewBar" Margin="-12,0,0,0" SelectionChanged="OnViewChanged">
+                    <SelectorBarItem x:Name="AllItem" AutomationProperties.AutomationId="ViewAll" Text="Todos" />
+                    <SelectorBarItem x:Name="DevelopmentItem" AutomationProperties.AutomationId="ViewDevelopment" Text="Desarrollo" />
+                </SelectorBar>
+                <TextBlock
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="Summary"
+                    Style="{StaticResource DetailStyle}"
+                    Text="{x:Bind ViewModel.Summary, Mode=OneWay}" />
+            </Grid>
             <Grid ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="100*" MaxWidth="360" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <AutoSuggestBox
                     x:Name="SearchBox"
                     AutomationProperties.AutomationId="Search"
-                    AutomationProperties.Name="Buscar procesos por nombre, PID o puerto"
-                    PlaceholderText="Nombre, PID o puerto"
+                    AutomationProperties.Name="Buscar procesos por nombre, proyecto, PID o puerto"
+                    PlaceholderText="Nombre, proyecto, PID o puerto"
                     QueryIcon="Find"
                     Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <Button
@@ -47,7 +60,14 @@
                     Content="Finalizar tarea"
                     IsEnabled="False" />
                 <Button
+                    x:Name="CloseAllButton"
                     Grid.Column="3"
+                    AutomationProperties.AutomationId="CloseAll"
+                    Click="OnCloseAllClick"
+                    Content="Cerrar todos"
+                    Visibility="{x:Bind ViewModel.IsDevelopment, Mode=OneWay}" />
+                <Button
+                    Grid.Column="4"
                     AutomationProperties.AutomationId="More"
                     AutomationProperties.Name="Más opciones"
                     ToolTipService.ToolTip="Más opciones">
@@ -55,7 +75,7 @@
                     <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
                             <MenuFlyoutItem Click="OnHistoryClick" Text="Historial de cierres" />
-                            <MenuFlyoutItem Click="OnProtectedClick" Text="Programas protegidos" />
+                            <MenuFlyoutItem Click="OnProtectedClick" Text="Protegidos" />
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
@@ -207,6 +227,7 @@
                                         <ColumnDefinition Width="20" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <Button
                                         Width="28"
@@ -227,10 +248,21 @@
                                     <TextBlock
                                         Grid.Column="2"
                                         VerticalAlignment="Center"
-                                        Text="{x:Bind Row.Name, Mode=OneWay}"
-                                        TextTrimming="CharacterEllipsis" />
+                                        TextTrimming="CharacterEllipsis"
+                                        ToolTipService.ToolTip="{x:Bind local:ProcessesPage.NameTip(Row.Name, Row.Detail), Mode=OneWay}">
+                                        <Run Text="{x:Bind Row.Name, Mode=OneWay}" /> <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Row.Detail, Mode=OneWay}" />
+                                    </TextBlock>
                                     <FontIcon
                                         Grid.Column="3"
+                                        Margin="0,0,8,0"
+                                        AutomationProperties.AutomationId="Idle"
+                                        FontSize="14"
+                                        Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                        Glyph="&#xE7BA;"
+                                        ToolTipService.ToolTip="{x:Bind Row.IdleText, Mode=OneWay}"
+                                        Visibility="{x:Bind local:ProcessesPage.IsIdle(Row.IdleText), Mode=OneWay}" />
+                                    <FontIcon
+                                        Grid.Column="4"
                                         Margin="0,0,8,0"
                                         FontSize="12"
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"

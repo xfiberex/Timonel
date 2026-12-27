@@ -13,6 +13,7 @@ public sealed class ProcessesViewModelTests : IDisposable
     private readonly FakeReader _reader = new();
     private readonly FakeCloser _closer = new();
     private readonly ProcessGuard _guard = new([]);
+    private readonly AppSettings _settings = new();
     private readonly CloseHistory _history;
     private readonly ProcessesViewModel _viewModel;
 
@@ -20,7 +21,8 @@ public sealed class ProcessesViewModelTests : IDisposable
     {
         _history = new CloseHistory(new JsonFile<List<CloseRecord>>(Path.Combine(_folder, "history.json")));
         var killer = new ProcessKiller(_closer, _guard, _history, TimeProvider.System);
-        _viewModel = new ProcessesViewModel(_reader, _guard, killer, processors: 4, CultureInfo.GetCultureInfo("es-ES"));
+        var monitor = new ProcessMonitor(_reader, processors: 4);
+        _viewModel = new ProcessesViewModel(monitor, _guard, killer, _settings, CultureInfo.GetCultureInfo("es-ES")) { IsActive = true };
         _reader.Processes =
         [
             Process(10, "chrome.exe", 300),
@@ -148,7 +150,7 @@ public sealed class ProcessesViewModelTests : IDisposable
     public async Task ClosingAProgram_ClosesAllItsProcessesAndRecordsIt()
     {
         await _viewModel.RefreshAsync();
-        CloseReport report = await _viewModel.CloseAsync(_viewModel.Rows[0].Processes);
+        CloseReport report = await _viewModel.CloseAsync(_viewModel.Rows[0].Closable);
 
         Assert.Equal([10, 11], _closer.Asked);
         Assert.Equal(2, report.Closed);
@@ -160,7 +162,7 @@ public sealed class ProcessesViewModelTests : IDisposable
     {
         await _viewModel.RefreshAsync();
         _closer.Results[11] = CloseResult.AlreadyGone;
-        CloseReport report = await _viewModel.CloseAsync(_viewModel.Rows[0].Processes);
+        CloseReport report = await _viewModel.CloseAsync(_viewModel.Rows[0].Closable);
 
         Assert.Equal((2, null), (report.Closed, report.Problem));
     }
@@ -169,7 +171,7 @@ public sealed class ProcessesViewModelTests : IDisposable
     public async Task Closing_ReportsTheFreedPort()
     {
         await _viewModel.RefreshAsync();
-        CloseReport report = await _viewModel.CloseAsync(_viewModel.Rows[1].Processes);
+        CloseReport report = await _viewModel.CloseAsync(_viewModel.Rows[1].Closable);
 
         Assert.Equal("Se cerró 1 proceso. Queda libre el puerto 3000.", CloseMessages.Describe(report));
     }
@@ -193,11 +195,11 @@ public sealed class ProcessesViewModelTests : IDisposable
     {
         _guard.SetProtected("api.exe", true);
 
-        Assert.Equal(Protection.ByUser, _guard.Check("API.exe"));
-        Assert.Equal(Protection.None, _guard.Check("rapid.exe"));
+        Assert.Equal(Protection.ByUser, _guard.Check(Process(1, "API.exe", 1)));
+        Assert.Equal(Protection.None, _guard.Check(Process(1, "rapid.exe", 1)));
 
         _guard.SetProtected("api", false);
-        Assert.Equal(Protection.None, _guard.Check("api.exe"));
+        Assert.Equal(Protection.None, _guard.Check(Process(1, "api.exe", 1)));
     }
 
     [Fact]
@@ -205,7 +207,7 @@ public sealed class ProcessesViewModelTests : IDisposable
     {
         string path = Path.Combine(_folder, "other.json");
         var record = new CloseRecord(DateTimeOffset.UnixEpoch, "Aplicación", "app.exe", 1, [3000]);
-        new CloseHistory(new(path)).Add(record);
+        new CloseHistory(new(path)).Add([record]);
 
         CloseRecord loaded = Assert.Single(new CloseHistory(new(path)).Records);
         Assert.Equal((record.When, record.Name, 3000), (loaded.When, loaded.Name, loaded.Ports[0]));
@@ -219,10 +221,105 @@ public sealed class ProcessesViewModelTests : IDisposable
     public void History_IsBounded()
     {
         for (int i = 0; i < CloseHistory.Capacity + 3; i++)
-            _history.Add(new CloseRecord(DateTimeOffset.UnixEpoch, $"{i}", "a.exe", 1, []));
+            _history.Add([new CloseRecord(DateTimeOffset.UnixEpoch, $"{i}", "a.exe", 1, [])]);
 
         Assert.Equal(CloseHistory.Capacity, _history.Records.Count);
         Assert.Equal($"{CloseHistory.Capacity + 2}", _history.Records[0].Name);
+    }
+
+    [Fact]
+    public async Task Development_ShowsOnlyItsProcessesOneByOne_StartingByPort()
+    {
+        AddDevelopment();
+        await _viewModel.RefreshAsync();
+        _viewModel.Show(development: true);
+
+        Assert.Equal(["api · server.js", "web · vite", "node"], Names);
+        Assert.Equal(["node.exe", "node.exe", ""], _viewModel.Rows.Select(r => r.Detail));
+        Assert.StartsWith("3 procesos usan", _viewModel.Summary);
+
+        _viewModel.Show(development: false);
+        Assert.Equal(ProcessSort.Memory, _viewModel.Sort);
+        Assert.Contains("node (3)", Names);
+    }
+
+    [Theory]
+    [InlineData("vite")]
+    [InlineData("WEB")]
+    [InlineData("5173")]
+    public async Task Search_FindsByScriptAndProject_InBothViews(string search)
+    {
+        AddDevelopment();
+        await _viewModel.RefreshAsync();
+        _viewModel.Search = search;
+        Assert.Equal(["web · vite"], Names);
+
+        _viewModel.Show(development: true);
+        Assert.Equal(["web · vite"], Names);
+    }
+
+    [Fact]
+    public async Task ProtectedProject_IsLeftOutOfItsProgram()
+    {
+        AddDevelopment();
+        _guard.SetProtected("web", true);
+        await _viewModel.RefreshAsync();
+
+        ProcessRow node = _viewModel.Rows.Single(r => r.Name == "node (3)");
+        Assert.Equal(Protection.None, node.Protection);
+        Assert.DoesNotContain(node.Closable, p => p.Dev?.Project == "web");
+        Assert.DoesNotContain(_viewModel.ClosableDevelopment(), p => p.Dev?.Project == "web");
+
+        _viewModel.Show(development: true);
+        Assert.Equal(Protection.ByUser, _viewModel.Rows.Single(r => r.Name == "web · vite").Protection);
+    }
+
+    [Fact]
+    public async Task ClosingMany_OnlyTouchesDevelopment()
+    {
+        AddDevelopment();
+        await _viewModel.RefreshAsync();
+        BatchReport report = await _viewModel.CloseManyAsync(_reader.Processes);
+
+        Assert.Equal([20, 21, 22], _closer.Asked);
+        Assert.Equal([3000, 5173], report.FreedPorts);
+        Assert.Equal(3, report.Survivors.Count);
+        Assert.All(_history.Records, r => Assert.Equal(CloseOrigin.Batch, r.Origin));
+        Assert.Equal("node", _history.Records[0].Name);
+    }
+
+    [Fact]
+    public async Task InactivePage_DoesNotRender()
+    {
+        _viewModel.IsActive = false;
+        await _viewModel.RefreshAsync();
+        Assert.Empty(_viewModel.Rows);
+
+        _viewModel.IsActive = true;
+        Assert.NotEmpty(_viewModel.Rows);
+    }
+
+    [Fact]
+    public async Task ZombieFinder_MarksTheRow()
+    {
+        AddDevelopment();
+        _settings.ZombieFinder = true;
+        _settings.ZombieMinutes = 10;
+        await _viewModel.RefreshAsync();
+        _reader.Timestamp = TimeSpan.FromMinutes(12);
+        await _viewModel.RefreshAsync();
+        _viewModel.Show(development: true);
+
+        Assert.Equal("Sin actividad desde hace 12 min y ocupa un puerto", _viewModel.Rows[0].IdleText);
+        Assert.Equal("", _viewModel.Rows[^1].IdleText);
+    }
+
+    private void AddDevelopment()
+    {
+        _reader.Processes.RemoveAt(2);
+        _reader.Processes.Add(Process(20, "node.exe", 200, 3000) with { Dev = new("server.js", "api") });
+        _reader.Processes.Add(Process(21, "node.exe", 150, 5173) with { Dev = new("vite", "web") });
+        _reader.Processes.Add(Process(22, "node.exe", 100) with { Dev = new(null, null) });
     }
 
     private string[] Names => [.. _viewModel.Rows.Select(r => r.Name)];

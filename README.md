@@ -13,10 +13,22 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
   PID o puerto, y se ordena por cualquier columna. Mientras el ratón o el teclado están en la lista, las filas no cambian
   de sitio.
 - **Cerrar sin equivocarse.** Pregunta antes y dice qué puertos quedan libres. Los procesos críticos de Windows no se
-  pueden cerrar, y se pueden proteger otros programas. Hay un historial de cierres.
+  pueden cerrar, y se pueden proteger otros por su ejecutable, su script o su proyecto. Hay un historial de cierres.
+- **Desarrollo**, dentro de Procesos. Solo Node, Python, .NET, Java, Deno, Bun y los ejecutables que añadas, cada uno con
+  su proyecto y su script (`mi-web · vite`) y ordenados por puerto. Se cierran de uno en uno, varios a la vez o todos.
+- **Sin mirar la lista**, y apagado de fábrica: el **Zombie Finder** señala lo que lleva un rato parado y ocupa un puerto,
+  el **Auto-Kill** cierra lo que pasa de un límite de memoria y un **atajo global** cierra todo lo de desarrollo con dos
+  pulsaciones. Se encienden en Ajustes y funcionan mientras Timonel esté abierto, también minimizado.
 - **Rendimiento.** Gráficas de CPU, memoria, disco y red con los dos últimos minutos.
 
 En la lista: <kbd>Supr</kbd> finaliza, <kbd>←</kbd> y <kbd>→</kbd> pliegan y despliegan, <kbd>Ctrl</kbd>+<kbd>F</kbd> busca.
+
+### Lo que Timonel lee de tus procesos
+
+De los de desarrollo, la línea de comandos y la carpeta, para sacar de ahí el nombre del script y del proyecto. La línea
+entera no se enseña ni se guarda, porque puede llevar claves. Una excepción que no se puede evitar: en
+`node --token abc server.js`, con una opción que Timonel no conoce y su valor aparte, se enseñaría `abc` como script. Con
+`--token=abc` no pasa. Nada sale del equipo.
 
 ## Desarrollo
 
