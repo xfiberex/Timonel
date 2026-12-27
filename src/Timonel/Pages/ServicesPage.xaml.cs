@@ -15,6 +15,7 @@ public sealed partial class ServicesPage : Page
         InitializeComponent();
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
+        ViewBar.SelectedItem = ViewModel.IsAll ? AllItem : DevelopmentItem;
     }
 
     public ServicesViewModel ViewModel { get; } = App.Services.Services;
@@ -30,7 +31,14 @@ public sealed partial class ServicesPage : Page
         App.Services.Heartbeat.Beat += OnBeat;
         ViewModel.PropertyChanged += OnViewModelChanged;
         UpdateButtons();
+        ViewModel.Forget();
         await RefreshAsync();
+    }
+
+    private async void OnViewChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        await ViewModel.ShowAsync(sender.SelectedItem == AllItem);
+        UpdateButtons();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -59,11 +67,11 @@ public sealed partial class ServicesPage : Page
     private void UpdateButtons()
     {
         bool free = ViewModel.Working.Length == 0;
-        ServiceState? state = Selected?.State;
+        ServiceState? state = Selected is { IsEssential: false } row ? row.State : null;
         StartButton.IsEnabled = free && state == ServiceState.Stopped;
         StopButton.IsEnabled = free && state == ServiceState.Running;
         RestartButton.IsEnabled = free && state == ServiceState.Running;
-        StartModeButton.IsEnabled = free && Selected is { StartMode: not StartMode.Unknown };
+        StartModeButton.IsEnabled = free && Selected is { CanChangeStart: true };
         ChangesButton.IsEnabled = free;
         ChangesButton.Visibility = ViewModel.Changes.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -90,9 +98,12 @@ public sealed partial class ServicesPage : Page
         }
 
         string port = row.PortText.Length > 0 ? $" Escucha en el puerto {row.PortText}." : "";
+        string effect = row.IsDevelopment ? "Lo que esté conectado a él perderá la conexión."
+            : verb == ServiceVerb.Stop ? "Lo que lo use dejará de funcionar hasta que vuelva a arrancar."
+            : "Lo que lo use dejará de funcionar un momento.";
         bool accepted = await DialogGate.AskAsync(
             XamlRoot, $"¿{action} {row.DisplayName}?",
-            $"Lo que esté conectado a él perderá la conexión.{port} Después, Windows te pedirá permiso.", action);
+            $"{effect}{port} Después, Windows te pedirá permiso.", action);
         if (accepted) await ControlAsync(row, verb);
     }
 
@@ -112,11 +123,19 @@ public sealed partial class ServicesPage : Page
             var item = new RadioMenuFlyoutItem { Text = ServiceMessages.NameOf(mode), IsChecked = row.StartMode == mode };
             item.Click += async (_, _) =>
             {
-                if (row.StartMode != mode) await SetStartModeAsync(row.Name, row.DisplayName, mode);
+                if (row.StartMode != mode && await ConfirmAsync(row, mode)) await SetStartModeAsync(row.Name, row.DisplayName, mode);
             };
             StartModeMenu.Items.Add(item);
         }
     }
+
+    /// <summary>Deshabilitar algo que no es de desarrollo se pregunta: el fallo aparece otro día y en otro programa.</summary>
+    private async Task<bool> ConfirmAsync(ServiceRow row, StartMode mode) => row.IsDevelopment || mode != StartMode.Disabled || await DialogGate.AskAsync(
+        XamlRoot,
+        $"¿Deshabilitar {row.DisplayName}?",
+        "No podrá arrancar aunque Windows o un programa lo necesiten. Se puede volver atrás con «Deshacer cambios». Si solo quieres que no arranque con Windows, elige Manual.",
+        "Deshabilitar",
+        isActionDefault: false);
 
     private async Task SetStartModeAsync(string name, string displayName, StartMode mode)
     {

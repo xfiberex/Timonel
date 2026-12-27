@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
@@ -37,6 +38,18 @@ public sealed partial class ServiceRow(string name, ServiceColumns columns) : Ob
 
     public StartMode StartMode { get; private set; }
 
+    /// <summary>Si Windows depende de él y no se toca.</summary>
+    public bool IsEssential { get; } = ServiceRules.IsEssential(name);
+
+    /// <summary>Si es de desarrollo.</summary>
+    public bool IsDevelopment { get; } = DevServices.Classify(name) is not null;
+
+    /// <summary>Si se puede cambiar cuándo arranca.</summary>
+    public bool CanChangeStart => !IsEssential && StartMode != StartMode.Unknown && !ServiceRules.IsPerSession(Name);
+
+    /// <summary>El nombre interno y, si no se puede tocar, por qué.</summary>
+    public string Detail => IsEssential ? $"{Name} · Windows depende de él" : Name;
+
     [ObservableProperty]
     public partial ServiceState State { get; private set; }
 
@@ -73,7 +86,8 @@ public sealed partial class ServiceRow(string name, ServiceColumns columns) : Ob
     {
         string port = PortText.Length > 0 ? $", puerto {PortText}" : "";
         string memory = MemoryText.Length > 0 ? $", memoria {MemoryText}" : "";
-        return $"{DisplayName}, {StateText}, arranque {StartText}{port}{memory}";
+        string essential = IsEssential ? ", Windows depende de él" : "";
+        return $"{DisplayName}, {StateText}, arranque {StartText}{port}{memory}{essential}";
     }
 }
 
@@ -81,6 +95,13 @@ public sealed partial class ServiceRow(string name, ServiceColumns columns) : Ob
 public sealed partial class ServicesViewModel(
     IServiceReader reader, ServiceManager manager, ProcessMonitor monitor, CultureInfo culture) : ObservableObject
 {
+    /// <summary>
+    /// Cuándo arranca cada uno. Preguntarlo de trescientos servicios cada dos segundos sería caro, y casi nunca cambia: se
+    /// olvida al entrar en la página y después de cada cambio.
+    /// </summary>
+    private readonly ConcurrentDictionary<string, StartMode> _startModes = new();
+
+    private IReadOnlyList<ServiceSnapshot> _services = [];
     private bool _isReading;
 
     /// <summary>Por motor y por nombre. El orden no depende del estado: detener uno no lo cambia de sitio.</summary>
@@ -91,9 +112,16 @@ public sealed partial class ServicesViewModel(
     [ObservableProperty]
     public partial bool HasError { get; private set; }
 
-    /// <summary>Si ya se leyó y no hay ninguno.</summary>
+    /// <summary>Si se enseñan todos los de Windows, y no solo los de desarrollo.</summary>
     [ObservableProperty]
-    public partial bool IsEmpty { get; private set; }
+    public partial bool IsAll { get; private set; }
+
+    [ObservableProperty]
+    public partial string Search { get; set; } = "";
+
+    /// <summary>Qué decir cuando no hay filas; vacío si las hay o si todavía no se ha leído nada.</summary>
+    [ObservableProperty]
+    public partial string EmptyText { get; private set; } = "";
 
     /// <summary>Qué se está haciendo; vacío si nada.</summary>
     [ObservableProperty]
@@ -102,18 +130,45 @@ public sealed partial class ServicesViewModel(
     /// <summary>Los cambios de arranque que se pueden deshacer.</summary>
     public IReadOnlyList<ServiceChange> Changes => manager.Changes;
 
+    /// <summary>Cambia entre los de desarrollo y todos.</summary>
+    public Task ShowAsync(bool all)
+    {
+        if (IsAll == all) return Task.CompletedTask;
+
+        IsAll = all;
+        _services = [];
+        Rows.Clear();
+        EmptyText = "";
+        return RefreshAsync();
+    }
+
+    /// <summary>Olvida cuándo arranca cada uno: pudo cambiar desde fuera.</summary>
+    public void Forget() => _startModes.Clear();
+
+    partial void OnSearchChanged(string value) => Show();
+
     /// <summary>Lee los servicios. Si la lectura anterior sigue en marcha, no hace nada.</summary>
     public async Task RefreshAsync()
     {
         if (_isReading) return;
 
         _isReading = true;
+        bool all = IsAll;
         try
         {
             await monitor.RefreshAsync();
             IReadOnlyList<ProcessSnapshot> processes = [.. monitor.Processes.Select(p => p.Snapshot)];
-            IReadOnlyList<ServiceSnapshot> services = await Task.Run(() => ServiceSnapshot.From(reader.ReadAll(), reader.ReadStartMode, processes));
-            Show(services);
+            StartMode StartModeOf(string name) => _startModes.GetOrAdd(name, reader.ReadStartMode);
+            IReadOnlyList<ServiceSnapshot> services = await Task.Run(() => all
+                ? ServiceSnapshot.All(reader.ReadAll(), StartModeOf, processes)
+                : ServiceSnapshot.From(reader.ReadAll(), StartModeOf, processes));
+
+            if (all == IsAll)
+            {
+                _services = services;
+                Show();
+            }
+
             HasError = false;
         }
         catch (Win32Exception)
@@ -124,6 +179,9 @@ public sealed partial class ServicesViewModel(
         {
             _isReading = false;
         }
+
+        // Se cambió de vista mientras se leía: esa lectura ya no era la que tocaba.
+        if (all != IsAll) await RefreshAsync();
     }
 
     /// <summary>Los que están en marcha y dependen de un servicio.</summary>
@@ -160,12 +218,20 @@ public sealed partial class ServicesViewModel(
         finally
         {
             Working = "";
+            Forget();
             await RefreshAsync();
         }
     }
 
-    private void Show(IReadOnlyList<ServiceSnapshot> services)
+    private void Show()
     {
+        string search = Search.Trim();
+        IReadOnlyList<ServiceSnapshot> services = search.Length == 0 ? _services :
+        [
+            .. _services.Where(s => s.Entry.DisplayName.Contains(search, StringComparison.CurrentCultureIgnoreCase)
+                || s.Entry.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || s.Ports.Any(p => p.ToString(CultureInfo.InvariantCulture) == search)),
+        ];
+
         // Instalar o quitar un servicio es raro: entonces se rehace la lista, y el resto de las veces solo se actualiza.
         if (!Rows.Select(r => r.Name).SequenceEqual(services.Select(s => s.Entry.Name)))
         {
@@ -179,6 +245,9 @@ public sealed partial class ServicesViewModel(
         }
 
         for (int i = 0; i < services.Count; i++) Rows[i].Update(services[i], culture);
-        IsEmpty = services.Count == 0;
+        EmptyText = services.Count > 0 ? ""
+            : search.Length == 0 ? "No hay ningún servicio de desarrollo instalado."
+            : IsAll ? $"Ningún servicio coincide con «{search}»."
+            : $"Ningún servicio de desarrollo coincide con «{search}». Prueba en Todos.";
     }
 }

@@ -18,7 +18,7 @@ public enum ServiceExit
     /// <summary>Los argumentos no se entienden.</summary>
     BadRequest = 10,
 
-    /// <summary>No es un servicio de desarrollo.</summary>
+    /// <summary>Es de los que no se tocan.</summary>
     NotAllowed = 11,
 
     /// <summary>Windows se negó.</summary>
@@ -52,9 +52,10 @@ public sealed record ServiceCommand
     /// <summary>El arranque que se pide; solo cuenta con <see cref="ServiceVerb.SetStartMode"/>.</summary>
     public StartMode Mode { get; }
 
-    /// <summary>Crea un encargo, o <c>null</c> si no es sobre un servicio de desarrollo o el arranque no es válido.</summary>
+    /// <summary>Crea un encargo, o <c>null</c> si es sobre un servicio que no se toca o el arranque no es válido.</summary>
     public static ServiceCommand? Create(ServiceVerb verb, string name, StartMode mode = StartMode.Unknown) =>
-        DevServices.Classify(name) is null || !IsPlain(name) || (verb == ServiceVerb.SetStartMode && mode == StartMode.Unknown)
+        ServiceRules.IsEssential(name) || !IsPlain(name)
+            || (verb == ServiceVerb.SetStartMode && (mode == StartMode.Unknown || ServiceRules.IsPerSession(name)))
             ? null
             : new ServiceCommand(verb, name, mode);
 
@@ -87,5 +88,5 @@ public sealed record ServiceCommand
     }
 
     /// <summary>Ningún servicio lleva estos caracteres, y en una línea de comandos cambiarían dónde acaba el argumento.</summary>
-    private static bool IsPlain(string name) => name.Length <= 255 && !name.Any(c => c is '"' or '\\' or '/' || char.IsControl(c));
+    private static bool IsPlain(string name) => name.Length is > 0 and <= 255 && !name.Any(c => c is '"' or '\\' or '/' || char.IsControl(c));
 }

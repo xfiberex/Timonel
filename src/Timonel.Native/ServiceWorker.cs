@@ -7,7 +7,7 @@ namespace Timonel.Native;
 
 /// <summary>
 /// Lo único de Timonel que corre con permisos de administrador: un proceso sin ventana que hace un encargo sobre un
-/// servicio de desarrollo y termina.
+/// servicio y termina.
 /// </summary>
 public static unsafe class ServiceWorker
 {

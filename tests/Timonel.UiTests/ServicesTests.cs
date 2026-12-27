@@ -43,8 +43,25 @@ public sealed class ServicesTests : IDisposable
         }
     }
 
+    [Fact]
+    public void AllServices_AreListed_AndThoseWindowsNeedsCannotBeTouched()
+    {
+        _session.Open("services");
+        _session.Find("ServicesAll").Patterns.SelectionItem.Pattern.Select();
+        _session.SearchFor("rpcss");
+        AppSession.Until(() => Rows.Length == 1 && Rows[0].Name.EndsWith("Windows depende de él", StringComparison.Ordinal), "No enseña un servicio de Windows, o no dice que no se toca.");
+        Rows[0].Patterns.SelectionItem.Pattern.Select();
+        Thread.Sleep(500);
+        Assert.All(["StartService", "StopService", "RestartService", "StartMode"], b => Assert.False(IsEnabled(b), b));
+
+        _session.SearchFor("spooler");
+        AppSession.Until(() => Rows.Length == 1 && !Rows[0].Name.Contains("depende de él"), "No encuentra la cola de impresión.");
+        Rows[0].Patterns.SelectionItem.Pattern.Select();
+        AppSession.Until(() => IsEnabled("StartMode"), "No deja cambiar un servicio corriente.");
+    }
+
     [Theory]
-    [InlineData(ServiceExit.NotAllowed, "Stop", "Spooler")]
+    [InlineData(ServiceExit.NotAllowed, "Stop", "RpcSs")]
     [InlineData(ServiceExit.BadRequest, "Delete", "MSSQLSERVER")]
     public void ServiceProcess_RejectsAndExitsWithoutAWindow(ServiceExit expected, params string[] arguments)
     {

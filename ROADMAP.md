@@ -11,7 +11,8 @@
 | **4c** | Programas: lote con un solo permiso de administrador, exportar e importar la lista, y aviso de novedades | ✅ Hecha |
 | **5a** | Arranque: ver, activar y desactivar lo que se abre con Windows | ✅ Hecha |
 | **5b** | Limpieza: temporales y archivos grandes | ✅ Hecha |
-| **6** | Resto de servicios, usuarios y detalles | Pendiente |
+| **6a** | Todos los servicios de Windows, con búsqueda | ✅ Hecha |
+| **6b** | Procesos: detalles y usuarios | Pendiente |
 
 ## Límites de coste
 

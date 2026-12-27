@@ -55,7 +55,11 @@ public sealed class ServicesTests : IDisposable
 
     /// <summary>Lo que recibe un proceso con permisos de administrador viene de fuera: aquí se rechaza.</summary>
     [Theory]
-    [InlineData(ServiceExit.NotAllowed, "--service", "Stop", "Spooler")]
+    [InlineData(ServiceExit.NotAllowed, "--service", "Stop", "rpcss")]
+    [InlineData(ServiceExit.NotAllowed, "--service", "SetStartMode", "mpssvc", "Disabled")]
+    [InlineData(ServiceExit.NotAllowed, "--service", "Stop", "webthreatdefusersvc_691b0")]
+    [InlineData(ServiceExit.NotAllowed, "--service", "SetStartMode", "WpnUserService_691b0", "Manual")]
+    [InlineData(ServiceExit.NotAllowed, "--service", "Stop", "")]
     [InlineData(ServiceExit.NotAllowed, "--service", "Stop", "WinDefend")]
     [InlineData(ServiceExit.NotAllowed, "--service", "Stop", "MSSQL$A\" Stop \"Spooler")]
     [InlineData(ServiceExit.NotAllowed, "--service", "Stop", @"MSSQL$A\")]
@@ -188,8 +192,66 @@ public sealed class ServicesTests : IDisposable
     }
 
     [Fact]
-    public void Worker_RefusesWhatIsNotDevelopment() =>
-        Assert.Equal(ServiceExit.NotAllowed, ServiceWorker.Run(["--service", "Stop", "Spooler"]));
+    public void Worker_RefusesWhatWindowsDependsOn() =>
+        Assert.Equal(ServiceExit.NotAllowed, ServiceWorker.Run(["--service", "Stop", "RpcSs"]));
+
+    [Theory]
+    [InlineData("Spooler", false, false)]
+    [InlineData("WpnUserService_691b0", false, true)]
+    [InlineData("MSSQL$PRUEBAS_2019", false, false)]
+    [InlineData("WinDefend", true, false)]
+    public void Rules_TellApartWhatIsEssentialAndWhatIsPerSession(string name, bool isEssential, bool isPerSession)
+    {
+        Assert.Equal(isEssential, ServiceRules.IsEssential(name));
+        Assert.Equal(isPerSession, ServiceRules.IsPerSession(name));
+        Assert.Equal(!isEssential, ServiceCommand.Create(ServiceVerb.Stop, name) is not null);
+    }
+
+    /// <summary>Cada nombre de la lista tiene que ser de un servicio de verdad: uno mal escrito no protege nada.</summary>
+    [Fact]
+    public void Rules_CoverTheHeartOfThisWindows()
+    {
+        string[] essential = [.. new ServiceReader().ReadAll().Select(s => s.Name).Where(ServiceRules.IsEssential)];
+
+        Assert.All(["RpcSs", "DcomLaunch", "LSM", "SamSs", "BFE", "mpssvc", "WinDefend", "EventLog", "PlugPlay", "Schedule"],
+            name => Assert.Contains(name, essential, StringComparer.OrdinalIgnoreCase));
+    }
+
+    /// <summary>De svchost cuelgan programas que no son del servicio, y a veces lo comparten varios.</summary>
+    [Fact]
+    public void AllServices_CountOnlyTheirOwnProcess()
+    {
+        ProcessSnapshot[] processes = [Process(10, parent: 1, started: 5, megabytes: 8, 135), Process(11, parent: 10, started: 6, megabytes: 100), Process(20, parent: 1, started: 5, megabytes: 30)];
+        IReadOnlyList<ServiceSnapshot> services = ServiceSnapshot.All(
+            [new("b", "Beta", ServiceState.Running, 10), new("c", "Gama", ServiceState.Running, 20), new("d", "Delta", ServiceState.Running, 20), new("a", "Alfa", ServiceState.Stopped, 0)],
+            _ => StartMode.Manual, processes);
+
+        Assert.Equal(["Alfa", "Beta", "Delta", "Gama"], services.Select(s => s.Entry.DisplayName));
+        Assert.Equal([null, 8ul * 1024 * 1024, null, null], services.Select(s => s.MemoryBytes));
+        Assert.Equal([135], services[1].Ports);
+    }
+
+    [Fact]
+    public async Task ViewModel_ShowsAllOnRequest_AndSearches()
+    {
+        var viewModel = new ServicesViewModel(_windows, _manager, new ProcessMonitor(new NoProcesses(), 4), CultureInfo.GetCultureInfo("es-ES"));
+        await viewModel.RefreshAsync();
+        viewModel.Search = "cola";
+        Assert.Contains("Prueba en Todos", viewModel.EmptyText);
+
+        await viewModel.ShowAsync(all: true);
+        Assert.Equal("Cola", Assert.Single(viewModel.Rows).DisplayName);
+        viewModel.Search = "";
+        Assert.Equal(["Cola", "Redis", "SQL Server"], viewModel.Rows.Select(r => r.DisplayName));
+        Assert.Equal([false, true, true], viewModel.Rows.Select(r => r.IsDevelopment));
+
+        // El arranque se recuerda entre lecturas, y se vuelve a preguntar después de un cambio.
+        _windows.Mode = StartMode.Manual;
+        await viewModel.RefreshAsync();
+        Assert.Equal(StartMode.Automatic, viewModel.Rows[0].StartMode);
+        await viewModel.SetStartModeAsync("Spooler", "Cola", StartMode.Disabled);
+        Assert.Equal(StartMode.Disabled, viewModel.Rows[0].StartMode);
+    }
 
     private ServiceManager CreateManager() =>
         new(_windows, _windows, new JsonFile<List<ServiceChange>>(Path.Combine(_folder, "services.json")), TimeProvider.System);

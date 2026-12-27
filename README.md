@@ -20,7 +20,8 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
   pulsaciones. Se encienden en Ajustes y funcionan mientras Timonel esté abierto, también minimizado.
 - **Servicios de desarrollo.** SQL Server, PostgreSQL, MySQL, MongoDB, Redis, Docker e IIS, con su estado, puerto y
   memoria. Se arrancan, se detienen, se reinician y se les cambia el arranque; Windows pide permiso solo en ese momento, y
-  los cambios de arranque se pueden deshacer.
+  los cambios de arranque se pueden deshacer. En «Todos» están también los demás de Windows; los que Windows necesita para
+  funcionar o para protegerse no se pueden tocar.
 - **Actualizar programas** con winget: uno, varios o todos, con el avance de cada uno y cuánto cambia la versión. Lo que
   falla dice por qué en su fila. Se puede omitir una versión u ocultar un programa, y hay un historial.
 - **Instalar y desinstalar.** Busca en el catálogo de winget e instala uno o varios. La lista de instalados incluye lo que no

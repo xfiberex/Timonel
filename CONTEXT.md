@@ -33,7 +33,8 @@ cambia la carpeta; la usan los UI tests.
 - **Sin administrador por defecto.** La app corre como el usuario. Lo que necesita permisos lo hace `ServiceWorker`: el
   mismo ejecutable abierto con `--service`, sin ventana, que cumple un encargo y termina.
 - **El proceso elevado no se fía de quien lo llama.** Vuelve a comprobar el encargo entero con `ServiceCommand.Parse`, y
-  solo acepta los servicios del catálogo `DevServices`. No lee ajustes ni recibe listas: no se puede ampliar desde fuera.
+  se niega con los servicios de `ServiceRules`: los que sostienen Windows y los que lo protegen. No lee ajustes ni recibe
+  listas: esa lista no se puede acortar desde fuera.
 - **Lo que Limpieza borra no vuelve**, así que solo toca lo que se puede rehacer, en carpetas de este usuario escritas en
   `CleanupCategory`. De los temporales, cada cosa se quita entera o no se toca, y solo tras una semana sin cambios. No
   sigue enlaces, y no limpia un navegador abierto. Lo que pide administrador se deja a la limpieza de Windows.
@@ -86,7 +87,7 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | Avisos con el icono de notificación clásico, sin icono propio en el aviso | Los modernos exigen un servidor COM en una app sin empaquetar. Con icono, Windows rechaza el aviso entero si no mide lo justo |
 | 2026-12-27 | El atajo pide siempre dos pulsaciones | En ProcessDevKill se podía quitar; un cierre masivo con una sola tecla mal pulsada no compensa |
 | 2026-12-27 | Un proceso elevado por encargo, y no la app entera elevada ni un servicio propio | Pide permiso solo cuando hace falta, y lo que corre con él son unas pocas líneas |
-| 2026-12-27 | Solo los servicios del catálogo, sin poder añadir otros | El resto de servicios de Windows llega en la fase 6, con sus propias reglas |
+| 2026-12-27 | Solo los servicios del catálogo, sin poder añadir otros | El resto de servicios de Windows llega en la fase 6, con sus propias reglas. Sustituida por la de `ServiceRules` |
 | 2026-12-27 | No se detienen en cadena los servicios que dependen de otro | Se dice cuáles son: detener algo que no se ha pedido sería una sorpresa |
 | 2026-12-27 | winget por su línea de comandos y no por su API COM | Es lo que ya usa WingetUSoft y está probado; la API no aporta aquí nada que falte |
 | 2026-12-27 | «Actualizar todo» deja fuera las versiones desconocidas | winget las sigue ofreciendo después de instalarlas: se reinstalarían cada vez. Se pueden elegir a mano |
@@ -100,3 +101,5 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | Lo que se instaló con otro instalador sale de «Actualizar todo» | winget nunca podrá con ello (`0x8A15008E`), y su consejo de desinstalar no sirve con Edge, que no se puede quitar |
 | 2026-12-27 | Arranque usa botones y no un interruptor en cada fila | Al reciclar filas, un interruptor puede avisar de un cambio que nadie hizo, y aquí cambiaría otro programa |
 | 2026-12-27 | Buscar archivos grandes con varios hilos y enseñarlos según aparecen | Con uno pasaba de 45 s en este equipo; con ocho son 20 |
+| 2026-12-27 | Se puede tocar cualquier servicio menos los de `ServiceRules` | Una lista de permitidos no llegaría a lo que instala cada uno. El antivirus, el firewall y las piezas de Windows quedan fuera |
+| 2026-12-27 | En Todos, la memoria de un servicio es solo la de su proceso | De los `svchost` cuelgan programas que no son suyos |

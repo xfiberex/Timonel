@@ -34,14 +34,14 @@ public enum StartMode
 /// <param name="ProcessId">Su proceso, o 0 si está detenido.</param>
 public sealed record ServiceEntry(string Name, string DisplayName, ServiceState State, int ProcessId);
 
-/// <summary>Un servicio de desarrollo con lo que consume.</summary>
+/// <summary>Un servicio con lo que consume.</summary>
 /// <param name="Entry">El servicio.</param>
-/// <param name="Family">Su motor.</param>
+/// <param name="Family">Su motor, o <c>null</c> si no es de desarrollo.</param>
 /// <param name="StartMode">Cuándo arranca.</param>
-/// <param name="MemoryBytes">Memoria de su proceso y los que cuelgan de él, o <c>null</c> si está detenido.</param>
+/// <param name="MemoryBytes">Su memoria, o <c>null</c> si está detenido o comparte proceso con otros.</param>
 /// <param name="Ports">Puertos TCP en los que escuchan.</param>
 public sealed record ServiceSnapshot(
-    ServiceEntry Entry, ServiceFamily Family, StartMode StartMode, ulong? MemoryBytes, IReadOnlyList<int> Ports)
+    ServiceEntry Entry, ServiceFamily? Family, StartMode StartMode, ulong? MemoryBytes, IReadOnlyList<int> Ports)
 {
     /// <summary>Junta cada servicio de desarrollo con sus procesos, por motor y por nombre.</summary>
     /// <param name="services">Todos los servicios de Windows.</param>
@@ -66,6 +66,30 @@ public sealed record ServiceSnapshot(
         }
 
         return [.. found.OrderBy(s => s.Family).ThenBy(s => s.Entry.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
+    /// <summary>
+    /// Todos los servicios, por nombre. De cada uno se cuenta solo su proceso: de los de Windows cuelgan programas que no
+    /// tienen nada que ver, porque los abren en nombre de otros.
+    /// </summary>
+    /// <param name="services">Todos los servicios de Windows.</param>
+    /// <param name="startModeOf">Consulta el arranque.</param>
+    /// <param name="processes">Los procesos en marcha.</param>
+    public static IReadOnlyList<ServiceSnapshot> All(
+        IReadOnlyList<ServiceEntry> services, Func<string, StartMode> startModeOf, IReadOnlyList<ProcessSnapshot> processes)
+    {
+        var byId = processes.ToDictionary(p => p.Id);
+        ILookup<int, ServiceEntry> sharing = services.ToLookup(s => s.ProcessId);
+        return
+        [
+            .. services.OrderBy(s => s.DisplayName, StringComparer.CurrentCultureIgnoreCase).ThenBy(s => s.Name, StringComparer.Ordinal).Select(s =>
+            {
+                ProcessSnapshot? process = byId.GetValueOrDefault(s.ProcessId);
+                return new ServiceSnapshot(
+                    s, DevServices.Classify(s.Name), startModeOf(s.Name),
+                    process is not null && sharing[s.ProcessId].Count() == 1 ? process.MemoryBytes : null, process?.Ports ?? []);
+            }),
+        ];
     }
 
     /// <summary>

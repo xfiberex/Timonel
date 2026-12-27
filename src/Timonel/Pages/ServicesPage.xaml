@@ -19,13 +19,25 @@
                 AutomationProperties.HeadingLevel="Level1"
                 Style="{ThemeResource TitleTextBlockStyle}"
                 Text="Servicios" />
-            <TextBlock
-                Style="{StaticResource DetailStyle}"
-                Text="Los de desarrollo: SQL Server, PostgreSQL, MySQL, MongoDB, Redis, Docker e IIS. Windows pide permiso para cambiarlos."
-                TextWrapping="Wrap" />
+            <SelectorBar x:Name="ViewBar" Margin="-12,0,0,0" SelectionChanged="OnViewChanged">
+                <SelectorBarItem x:Name="DevelopmentItem" AutomationProperties.AutomationId="ServicesDevelopment" Text="Desarrollo" />
+                <SelectorBarItem x:Name="AllItem" AutomationProperties.AutomationId="ServicesAll" Text="Todos" />
+            </SelectorBar>
         </StackPanel>
 
         <StackPanel Grid.Row="1" Spacing="12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="100*" MaxWidth="360" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <AutoSuggestBox
+                    AutomationProperties.AutomationId="Search"
+                    AutomationProperties.Name="Buscar servicios por nombre o puerto"
+                    PlaceholderText="Nombre o puerto"
+                    QueryIcon="Find"
+                    Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            </Grid>
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button
                     x:Name="StartButton"
@@ -118,7 +130,7 @@
                     Grid.Row="1"
                     Padding="0,2,0,8"
                     AutomationProperties.AutomationId="ServiceList"
-                    AutomationProperties.Name="Servicios de desarrollo"
+                    AutomationProperties.Name="Servicios"
                     ItemsSource="{x:Bind ViewModel.Rows}"
                     SelectionChanged="OnSelectionChanged"
                     SelectionMode="Single"
@@ -141,7 +153,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{x:Bind DisplayName}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind DisplayName}" />
-                                    <TextBlock Style="{StaticResource DetailStyle}" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Style="{StaticResource DetailStyle}" Text="{x:Bind Detail}" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                                 <StackPanel
                                     Grid.Column="1"
@@ -185,9 +197,8 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Text="No hay ningún servicio de desarrollo instalado."
-                    TextWrapping="Wrap"
-                    Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+                    Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}"
+                    TextWrapping="Wrap" />
             </Grid>
         </Border>
     </Grid>
