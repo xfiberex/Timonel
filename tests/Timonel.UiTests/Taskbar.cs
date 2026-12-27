@@ -16,6 +16,8 @@ public sealed unsafe partial class Taskbar : IDisposable
     /// <summary>La función nativa que recibe los mensajes es estática, y solo hay una barra.</summary>
     private static readonly ConcurrentDictionary<uint, string> _icons = new();
 
+    private static volatile bool _isBusy;
+
     private readonly Thread? _thread;
     private uint _threadId;
 
@@ -24,6 +26,7 @@ public sealed unsafe partial class Taskbar : IDisposable
         if (FindWindow(ClassName, null) != 0) return;
 
         _icons.Clear();
+        _isBusy = false;
         using var ready = new ManualResetEventSlim();
         _thread = new Thread(() => Run(ready));
         _thread.Start();
@@ -32,6 +35,13 @@ public sealed unsafe partial class Taskbar : IDisposable
 
     /// <summary>Si es la de Windows, porque las pruebas corren a la vista.</summary>
     public bool IsReal => _thread is null;
+
+    /// <summary>Si rechaza los iconos nuevos, como la de Windows cuando va cargado.</summary>
+    public bool IsBusy
+    {
+        get => _isBusy;
+        set => _isBusy = value;
+    }
 
     /// <summary>Si esa ventana tiene su icono puesto.</summary>
     public bool HasIcon(nint window)
@@ -84,7 +94,7 @@ public sealed unsafe partial class Taskbar : IDisposable
         switch (*(int*)(content + 4))
         {
             case Add:
-                return _icons.TryAdd(owner, "") ? 1 : 0;
+                return !_isBusy && _icons.TryAdd(owner, "") ? 1 : 0;
             case Modify when _icons.ContainsKey(owner):
                 if ((*(int*)(content + 20) & HasInfo) != 0) _icons[owner] = $"{new string((char*)(content + 812))}: {new string((char*)(content + 296))}";
                 return 1;

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
+using Microsoft.Win32;
 
 namespace Timonel.UiTests;
 
@@ -98,6 +99,95 @@ public sealed partial class TrayTests : IDisposable
         AppSession.Until(() => _taskbar.HasIcon(window), "No vuelve a poner el icono.");
     }
 
+    [Fact]
+    public void OpenWithWindows_IsOffAtFirst_AndIsWrittenWhenTurnedOn()
+    {
+        Start("{}");
+        _session!.Open("settings");
+        AutomationElement open = _session.Find("OpenWithWindows");
+        Assert.Equal(ToggleState.Off, open.Patterns.Toggle.Pattern.ToggleState.Value);
+        Assert.Null(RunEntry);
+
+        open.Patterns.Toggle.Pattern.Toggle();
+        AppSession.Until(() => RunEntry == $"\"{AppSession.AppPath}\" --background", "No se apunta para abrirse con Windows.");
+        open.Patterns.Toggle.Pattern.Toggle();
+        AppSession.Until(() => RunEntry is null, "No se quita.");
+    }
+
+    [Fact]
+    public void OpenedByWindows_StaysInTheTray_UntilTheIconIsUsed()
+    {
+        Start(Kept);
+        _session!.RestartInBackground();
+        AppSession.Until(() => HiddenWindow() is var w && w != 0 && _taskbar.HasIcon(w), "No pone el icono.");
+        nint window = HiddenWindow();
+        Thread.Sleep(2000);
+        Assert.False(IsWindowVisible(window), "Enseña la ventana.");
+
+        // Que Windows lo intente abrir otra vez no es razón para enseñarla.
+        using (Process second = _session.LaunchAgain("--background")) Assert.True(second.WaitForExit(AppSession.Timeout), "Quedan dos abiertos.");
+        Thread.Sleep(500);
+        Assert.False(IsWindowVisible(window), "Enseña la ventana sin que nadie la pida.");
+
+        Assert.True(PostMessage(window, IconMessage, 0, Selected));
+        AppSession.Until(() => IsWindowVisible(window), "El icono no la enseña.");
+        _session.AttachWindow();
+        AppSession.Until(() => _session.Find("CpuText").Name.EndsWith('%'), "Se enseña sin contenido.");
+        _session.Open("settings");
+        AppSession.Until(() => _session.Find("PageTitle").Name == "Ajustes", "No se puede usar.");
+    }
+
+    [Fact]
+    public void OpenedByWindows_WithoutTheTray_ShowsTheWindow()
+    {
+        Start("{}");
+        _session!.RestartInBackground();
+        _session.AttachWindow();
+        AppSession.Until(() => _session.Find("CpuText").Name.EndsWith('%'), "No enseña la ventana.");
+    }
+
+    /// <summary>Al iniciar sesión, la barra de tareas puede tardar en aceptar iconos.</summary>
+    [Fact]
+    public void OpenedByWindows_WaitsForTheTaskbar()
+    {
+        if (_taskbar.IsReal) return;
+
+        Start(Kept);
+        _taskbar.IsBusy = true;
+        _session!.RestartInBackground();
+        AppSession.Until(() => HiddenWindow() != 0, "No se abre.");
+        nint window = HiddenWindow();
+        Thread.Sleep(3000);
+        Assert.False(_taskbar.HasIcon(window));
+        Assert.False(IsWindowVisible(window), "No espera.");
+
+        _taskbar.IsBusy = false;
+        AppSession.Until(() => _taskbar.HasIcon(window), "No lo vuelve a intentar.");
+        Assert.False(IsWindowVisible(window), "Enseña la ventana aunque ya tiene icono.");
+    }
+
+    private string? RunEntry
+    {
+        get
+        {
+            using RegistryKey? run = Registry.CurrentUser.OpenSubKey($@"{_session!.UserRegistry}\Software\Microsoft\Windows\CurrentVersion\Run");
+            return run?.GetValue("Timonel") as string;
+        }
+    }
+
+    /// <summary>La ventana de la app aunque no se vea, que UI Automation no la enseña; 0 si todavía no existe.</summary>
+    private nint HiddenWindow()
+    {
+        nint window = 0;
+        while ((window = FindWindowEx(0, window, "WinUIDesktopWin32WindowClass", null)) != 0)
+        {
+            _ = GetWindowThreadProcessId(window, out int process);
+            if (process == _session!.Process.Id) return window;
+        }
+
+        return 0;
+    }
+
     /// <summary>Escondida y sin icono, no habría forma de volver a ella.</summary>
     [Fact]
     public void WithoutAnIcon_ClosingClosesEvenWithTheSetting()
@@ -136,6 +226,12 @@ public sealed partial class TrayTests : IDisposable
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool IsWindow(nint window);
+
+    [LibraryImport("user32.dll", EntryPoint = "FindWindowExW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial nint FindWindowEx(nint parent, nint after, string className, string? title);
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetWindowThreadProcessId(nint window, out int process);
 
     [LibraryImport("user32.dll", EntryPoint = "RegisterWindowMessageW", StringMarshalling = StringMarshalling.Utf16)]
     private static partial uint RegisterWindowMessage(string name);

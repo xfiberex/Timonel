@@ -61,6 +61,8 @@ cambia la carpeta; la usan los UI tests.
 - **Un solo diálogo a la vez**, con `DialogGate`. WinUI lanza si se abre un segundo.
 - **La ventana solo se esconde si el icono de la bandeja está puesto** (`Notifier.IsKept`). Sin él, la X cierra: no puede
   quedar un Timonel al que no se pueda llegar.
+- **Si Timonel se abre con Windows lo dice el registro**, no `settings.json`: también se cambia en Arranque y en el
+  Administrador de tareas. Lo abre con `--background`, que no enseña la ventana si hay icono en la bandeja.
 - **Un solo Timonel por carpeta de datos**, con `SingleInstance`. Dos se pisarían los ajustes.
 - **Los UI tests corren en un escritorio aparte**, con `tools\run-hidden.ps1`, para no molestar a quien los lanza. Allí no
   hay barra de tareas, y `Taskbar` pone una de mentira.

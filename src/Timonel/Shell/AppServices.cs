@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.UI.Dispatching;
+using Microsoft.Win32;
 using Timonel.Core.Cleanup;
 using Timonel.Core.Monitoring;
 using Timonel.Core.Processes;
@@ -79,7 +80,7 @@ internal sealed class AppServices
         UpdateReminder = new UpdateReminder(new UpdateWatch(Updates, _settings, TimeProvider.System), _settings, queue);
 
         Watch = new DevelopmentWatch(this, _settings, killer, queue);
-        Settings = new SettingsViewModel(_settings, programs, () =>
+        Settings = new SettingsViewModel(_settings, programs, new OwnStartup(UserRegistry, Environment.ProcessPath!), () =>
         {
             Watch.Apply();
             UpdateReminder.Apply();
@@ -107,13 +108,20 @@ internal sealed class AppServices
 #if DEBUG
             if (Environment.GetEnvironmentVariable("TIMONEL_REGISTRY") is { Length: > 0 } key)
             {
-                Microsoft.Win32.RegistryKey root = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(key);
-                return new StartupList(root.CreateSubKey("user"), root.CreateSubKey("machine"), Path.Combine(DataFolder, "inicio"), "", _ => StartupExit.Cancelled);
+                RegistryKey root = Registry.CurrentUser.CreateSubKey(key);
+                return new StartupList(UserRegistry, root.CreateSubKey("machine"), Path.Combine(DataFolder, "inicio"), "", _ => StartupExit.Cancelled);
             }
 #endif
             return StartupList.OfThisComputer(() => MainWindowHandle);
         }
     }
+
+    /// <summary>El registro de este usuario, o el de prueba.</summary>
+    private static RegistryKey UserRegistry =>
+#if DEBUG
+        Environment.GetEnvironmentVariable("TIMONEL_REGISTRY") is { Length: > 0 } key ? Registry.CurrentUser.CreateSubKey($@"{key}\user") :
+#endif
+        Registry.CurrentUser;
 
     /// <summary>El winget que usa el proceso elevado.</summary>
     public static string? ElevatedWingetPath => IsWingetFake ? WingetPath : PackagedWinget.Find();

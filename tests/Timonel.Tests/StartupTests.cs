@@ -48,6 +48,31 @@ public sealed class StartupTests : IDisposable
         Directory.Delete(_folder, recursive: true);
     }
 
+    [Fact]
+    public void OwnEntry_IsOffUntilAsked_AndAgreesWithTheTaskManager()
+    {
+        var own = new OwnStartup(_user, Exe);
+        Assert.False(own.IsOn);
+
+        Assert.True(own.Set(true));
+        Assert.True(own.IsOn);
+        StartupEntry entry = _list.Read().Single(e => e.Key == "Timonel");
+        Assert.Equal((Exe, true, false), (entry.Path, entry.IsEnabled, entry.IsMissing));
+
+        // Desactivado desde el Administrador de tareas o desde Arranque, y vuelto a encender en Ajustes.
+        Assert.Equal(StartupExit.Done, _list.Set(entry, false));
+        Assert.False(own.IsOn);
+        Assert.True(own.Set(true));
+        Assert.True(own.IsOn);
+
+        // La entrada de otra copia no es de esta.
+        Assert.False(new OwnStartup(_user, @"C:\Otra\Timonel.exe").IsOn);
+
+        Assert.True(own.Set(false));
+        Assert.False(own.IsOn);
+        Assert.DoesNotContain(_list.Read(), e => e.Key == "Timonel");
+    }
+
     [Theory]
     [InlineData(@"""C:\Con espacios\a.exe"" /fondo", @"C:\Con espacios\a.exe")]
     [InlineData(@"C:\Con espacios\a.exe /fondo", @"C:\Con espacios\a.exe")]

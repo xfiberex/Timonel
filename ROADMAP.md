@@ -15,6 +15,7 @@
 | **6b** | Procesos: detalles y usuarios | ✅ Hecha |
 | **7a** | Español e inglés | ✅ Hecha |
 | **7b** | Bandeja del sistema | ✅ Hecha |
+| **7c** | Abrirse con Windows, directamente en la bandeja | ✅ Hecha |
 
 ## Límites de coste
 
@@ -57,4 +58,3 @@ con la versión anterior, y no cambiaban ni el tamaño, ni el arranque, ni la me
 - **Cerrar procesos de otros usuarios o elevados.** Hoy se explica por qué no se puede; llegará con ese mismo proceso.
 - **GPU** en Rendimiento.
 - **Tareas programadas en Arranque.** Algunos programas se abren al iniciar sesión con una tarea, y esas no salen.
-- **Abrirse con Windows, en la bandeja.** Hoy hay que abrir Timonel a mano para que el Auto-Kill y el atajo funcionen.

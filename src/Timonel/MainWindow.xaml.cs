@@ -114,6 +114,23 @@ public sealed partial class MainWindow : Window
         App.Services.Heartbeat.Start();
     }
 
+    /// <summary>
+    /// Se queda en la bandeja sin enseñar la ventana. Sin bandeja, la enseña: apagada en los ajustes, o porque Windows, que al
+    /// iniciar sesión va cargado, no acepta el icono ni esperando.
+    /// </summary>
+    public async Task OpenInTrayAsync()
+    {
+        const int Attempts = 15;
+        for (int i = 0; i < Attempts && App.Services.Settings.KeepInTray && !_notifier.IsKept; i++)
+        {
+            await Task.Delay(1000);
+            App.Services.ApplyTray();
+        }
+
+        if (_notifier.IsKept) App.Services.Memory.ReleaseSoon();
+        else Activate();
+    }
+
     /// <summary>La X esconde la ventana si el icono de la bandeja está puesto. Si no, cierra.</summary>
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
@@ -135,7 +152,9 @@ public sealed partial class MainWindow : Window
     /// <summary>Enseña la ventana, esté escondida, minimizada o detrás de otras.</summary>
     private void BringToFront()
     {
+        // Activate y no solo Show: la primera vez, si se abrió en la bandeja, es quien pone el contenido.
         AppWindow.Show();
+        Activate();
         if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter) presenter.Restore();
         _ = SetForegroundWindow(App.Services.MainWindowHandle);
         App.Services.Heartbeat.Start();

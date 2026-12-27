@@ -39,6 +39,7 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
   Store. No desinstala nada.
 - **Rendimiento.** Gráficas de CPU, memoria, disco y red con los dos últimos minutos.
 - **En la bandeja del sistema**, si lo enciendes en Ajustes: al cerrar la ventana, Timonel sigue junto al reloj.
+  También puede abrirse con Windows, directamente allí.
 - **En español y en inglés.** Sigue el idioma de Windows, y se puede cambiar en Ajustes.
 
 En la lista: <kbd>Supr</kbd> finaliza, <kbd>←</kbd> y <kbd>→</kbd> pliegan y despliegan, <kbd>Ctrl</kbd>+<kbd>F</kbd> busca.

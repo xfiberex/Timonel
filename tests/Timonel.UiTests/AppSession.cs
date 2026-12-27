@@ -18,7 +18,7 @@ public sealed class AppSession : IDisposable
 
     private readonly UIA3Automation _automation = new();
     private readonly ProcessStartInfo _start = new(AppPath) { UseShellExecute = false };
-    private readonly FlaUI.Core.Application _app;
+    private FlaUI.Core.Application _app;
     private readonly string _data = Directory.CreateTempSubdirectory("timonel-ui").FullName;
 
     private readonly string _registry = $@"Software\Timonel.Tests\{Guid.NewGuid():N}";
@@ -37,8 +37,11 @@ public sealed class AppSession : IDisposable
         Prepare(Registry.CurrentUser.CreateSubKey($@"{_registry}\user\Software\Microsoft\Windows\CurrentVersion\Run"));
         _app = FlaUI.Core.Application.Launch(_start);
         Process = Process.GetProcessById(_app.ProcessId);
-        Window = Retry.WhileNull(FindWindow, Timeout, ignoreException: true).Result ?? throw new InvalidOperationException("La ventana no se abrió.");
+        Window = WaitForWindow();
     }
+
+    private Window WaitForWindow() =>
+        Retry.WhileNull(FindWindow, Timeout, ignoreException: true).Result ?? throw new InvalidOperationException("La ventana no se abrió.");
 
     /// <summary>
     /// La ventana de la app, por su clase. En un escritorio aparte, Windows añade a cada programa una ventana suya, y pedir la
@@ -53,15 +56,38 @@ public sealed class AppSession : IDisposable
         using (run) run.SetValue("Prueba", Path.Combine(Environment.SystemDirectory, "notepad.exe"));
     }
 
-    public Window Window { get; }
+    public Window Window { get; private set; }
 
-    public Process Process { get; }
+    public Process Process { get; private set; }
+
+    /// <summary>El registro de prueba que la app toma por el de este usuario.</summary>
+    public string UserRegistry => $@"{_registry}\user";
+
+    /// <summary>La cierra y la abre como lo hace Windows al iniciar sesión. Puede que no enseñe ninguna ventana.</summary>
+    public void RestartInBackground()
+    {
+        _app.Kill();
+        Process.WaitForExit();
+        Process.Dispose();
+        _app = FlaUI.Core.Application.Launch(StartWith("--background"));
+        Process = Process.GetProcessById(_app.ProcessId);
+    }
+
+    /// <summary>Vuelve a coger la ventana, cuando se ve.</summary>
+    public void AttachWindow() => Window = WaitForWindow();
 
     /// <summary>El menú de Windows que tenga abierto la app, que no cuelga de su ventana.</summary>
     public AutomationElement? Menu => _automation.GetDesktop().FindFirstChild(cf => cf.ByProcessId(_app.ProcessId).And(cf.ByClassName("#32768")));
 
     /// <summary>La abre otra vez, con la misma carpeta de datos.</summary>
-    public Process LaunchAgain() => Process.Start(_start)!;
+    public Process LaunchAgain(string argument = "") => Process.Start(StartWith(argument))!;
+
+    private ProcessStartInfo StartWith(string argument)
+    {
+        var start = new ProcessStartInfo(AppPath, argument) { UseShellExecute = false };
+        foreach (string name in _start.Environment.Keys.Where(k => k.StartsWith("TIMONEL_", StringComparison.Ordinal))) start.Environment[name] = _start.Environment[name];
+        return start;
+    }
 
     public string DataFolder => _data;
 

@@ -14,13 +14,17 @@ public partial class App : Application
 {
     private readonly JsonFile<AppSettings> _settingsFile = AppServices.CreateSettingsFile();
     private readonly AppSettings _settings;
-    private Window? _window;
+    private readonly bool _isBackground;
+    private MainWindow? _window;
 
     /// <summary>Las piezas compartidas por las páginas.</summary>
     internal static AppServices Services { get; private set; } = null!;
 
-    public App()
+    /// <param name="isBackground">Si la abre Windows al iniciar sesión.</param>
+    public App(bool isBackground)
     {
+        _isBackground = isBackground;
+
         // Antes que los recursos: los controles de WinUI traen sus propios textos, y los cogen al cargarse.
         _settings = _settingsFile.Load();
         Texts.Use(_settings.Language, CultureInfo.CurrentUICulture);
@@ -42,6 +46,7 @@ public partial class App : Application
     {
         Services = new AppServices(DispatcherQueue.GetForCurrentThread(), _settingsFile, _settings);
         _window = new MainWindow();
-        _window.Activate();
+        if (_isBackground) _ = _window.OpenInTrayAsync();
+        else _window.Activate();
     }
 }

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Timonel.Core.Processes;
+using Timonel.Core.Startup;
 using Timonel.Core.Storage;
 using Timonel.Core.Text;
 using static Timonel.Core.Text.Texts;
@@ -10,8 +11,9 @@ namespace Timonel.Core.ViewModels;
 /// <summary>Estado de la página Ajustes. Cada cambio se aplica y se guarda al momento.</summary>
 /// <param name="settings">Los ajustes en uso.</param>
 /// <param name="programs">Los ejecutables de desarrollo.</param>
+/// <param name="startup">Si se abre con Windows.</param>
 /// <param name="apply">Guarda y pone en marcha lo que haya cambiado.</param>
-public sealed partial class SettingsViewModel(AppSettings settings, DevPrograms programs, Action apply) : ObservableObject
+public sealed partial class SettingsViewModel(AppSettings settings, DevPrograms programs, IOwnStartup startup, Action apply) : ObservableObject
 {
     /// <summary>Los nombres de las combinaciones, en el orden de <see cref="HotkeyChoice"/>.</summary>
     public static IReadOnlyList<string> HotkeyNames => ["Ctrl+Alt+K", T("Ctrl+Alt+Mayús+K", "Ctrl+Alt+Shift+K"), "Ctrl+Alt+F12"];
@@ -29,6 +31,22 @@ public sealed partial class SettingsViewModel(AppSettings settings, DevPrograms 
     /// <summary>Por qué no funciona el atajo; vacío si funciona o está apagado.</summary>
     [ObservableProperty]
     public partial string HotkeyError { get; set; } = "";
+
+    /// <summary>Por qué no se pudo cambiar <see cref="OpenWithWindows"/>.</summary>
+    [ObservableProperty]
+    public partial string StartupError { get; private set; } = "";
+
+    public bool OpenWithWindows
+    {
+        get => startup.IsOn;
+        set
+        {
+            if (value == startup.IsOn) return;
+
+            StartupError = startup.Set(value) ? "" : T("Windows no dejó cambiarlo.", "Windows didn’t allow the change.");
+            OnPropertyChanged();
+        }
+    }
 
     public bool KeepInTray
     {

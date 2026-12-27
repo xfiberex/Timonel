@@ -73,6 +73,32 @@
                         Style="{StaticResource SwitchStyle}" />
                 </Grid>
             </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{controls:T Es='Abrir con Windows', En='Open with Windows'}" />
+                        <TextBlock
+                            Style="{StaticResource DetailStyle}"
+                            Text="{controls:T Es='Timonel se abre al iniciar sesión. Si sigue en la bandeja al cerrar la ventana, se abre directamente allí, sin enseñarla.', En='Timonel opens when you sign in. If it keeps running in the tray when you close the window, it opens straight there, without showing it.'}"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            Style="{StaticResource ErrorStyle}"
+                            Text="{x:Bind ViewModel.StartupError, Mode=OneWay}"
+                            Visibility="{x:Bind local:SettingsPage.HasText(ViewModel.StartupError), Mode=OneWay}" />
+                    </StackPanel>
+                    <ToggleSwitch
+                        Grid.Column="1"
+                        AutomationProperties.AutomationId="OpenWithWindows"
+                        AutomationProperties.Name="{controls:T Es='Abrir con Windows', En='Open with Windows'}"
+                        IsOn="{x:Bind ViewModel.OpenWithWindows, Mode=TwoWay}"
+                        Style="{StaticResource SwitchStyle}" />
+                </Grid>
+            </Border>
             <TextBlock
                 Margin="0,8,0,0"
                 AutomationProperties.HeadingLevel="Level2"

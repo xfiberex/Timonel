@@ -15,8 +15,9 @@ internal static partial class SingleInstance
     private static EventWaitHandle? _call;
     private static RegisteredWaitHandle? _wait;
 
-    /// <summary>Se queda el puesto. Si ya es de otro, le pide que se enseñe y devuelve <c>false</c>.</summary>
-    public static bool TryClaim()
+    /// <summary>Se queda el puesto, o devuelve <c>false</c> si ya es de otro.</summary>
+    /// <param name="showsOther">Si le pide al otro que se enseñe: no, cuando quien abre es Windows y no el usuario.</param>
+    public static bool TryClaim(bool showsOther)
     {
         string folder = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(AppServices.DataFolder.ToUpperInvariant())));
         try
@@ -31,8 +32,12 @@ internal static partial class SingleInstance
         }
 
         // Windows solo deja ponerse delante a quien el usuario acaba de abrir, y ese es este proceso.
-        _ = AllowSetForegroundWindow(AnyProcess);
-        _call.Set();
+        if (showsOther)
+        {
+            _ = AllowSetForegroundWindow(AnyProcess);
+            _call.Set();
+        }
+
         _call.Dispose();
         return false;
     }

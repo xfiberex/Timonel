@@ -22,21 +22,22 @@ internal static class Program
             if (StartupList.IsRequested(arguments)) return (int)StartupList.OfThisComputer(() => 0).Run(arguments);
             if (WingetWorker.IsRequested(arguments)) return WingetWorker.RunAsync(arguments, AppServices.ElevatedWingetPath).GetAwaiter().GetResult();
 
-            if (!SingleInstance.TryClaim()) return 0;
+            bool isBackground = arguments is [OwnStartup.Argument];
+            if (!SingleInstance.TryClaim(showsOther: !isBackground)) return 0;
 
             WinRT.ComWrappersSupport.InitializeComWrappers();
             Application.Start(p =>
             {
                 var context = new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread());
                 SynchronizationContext.SetSynchronizationContext(context);
-                _ = new App();
+                _ = new App(isBackground);
             });
             return 0;
         }
         catch (Exception ex)
         {
             CrashLog.Write("Program.Main", ex);
-            if (arguments.Length == 0) CrashLog.Notify();
+            if (arguments is [] or [OwnStartup.Argument]) CrashLog.Notify();
             return 1;
         }
     }

@@ -20,6 +20,9 @@ public sealed class StartupList(
     private const string Windows = @"Microsoft\Windows\CurrentVersion";
     private const string Approved = $@"Software\{Windows}\Explorer\StartupApproved";
 
+    /// <summary>Dónde están las entradas y las marcas de este usuario.</summary>
+    internal const string UserRun = $@"Software\{Windows}\Run", UserMarks = $@"{Approved}\Run";
+
     /// <summary>La de este equipo.</summary>
     /// <param name="ownerWindow">La ventana de la app, para que la pregunta de Windows salga delante de ella.</param>
     public static StartupList OfThisComputer(Func<nint> ownerWindow) => new(
@@ -75,7 +78,7 @@ public sealed class StartupList(
     {
         StartupSource.MachineRun32 => ($@"Software\WOW6432Node\{Windows}\Run", $@"{Approved}\Run32"),
         StartupSource.UserFolder or StartupSource.MachineFolder => ("", $@"{Approved}\StartupFolder"),
-        _ => ($@"Software\{Windows}\Run", $@"{Approved}\Run"),
+        _ => (UserRun, UserMarks),
     };
 
     private RegistryKey RootOf(StartupSource source) => StartupCommand.IsForEveryone(source) ? machine : user;
@@ -130,7 +133,7 @@ public sealed class StartupList(
     /// La marca del Administrador de tareas: doce bytes, y el primero dice si está desactivado cuando es impar. Sin marca,
     /// está activado.
     /// </summary>
-    private static bool IsEnabled(RegistryKey? marks, string name) => marks?.GetValue(name) is not byte[] { Length: > 0 } mark || (mark[0] & 1) == 0;
+    internal static bool IsEnabled(RegistryKey? marks, string name) => marks?.GetValue(name) is not byte[] { Length: > 0 } mark || (mark[0] & 1) == 0;
 
     private StartupExit Mark(StartupSource source, string key, bool isEnabled)
     {
