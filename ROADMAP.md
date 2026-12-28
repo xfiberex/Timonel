@@ -24,14 +24,6 @@
 | **12** | GPU en Rendimiento (0.2.0) | ✅ Hecha |
 | **13** | Tareas programadas en Arranque (0.3.0) | ✅ Hecha |
 
-## Ahora toca
-
-Antes de empezar otra función:
-
-- [ ] **Usar la 0.3.0 unos días** en los dos equipos, el de sobremesa y la laptop, y apuntar aquí lo que falte o moleste.
-- [ ] **Medir la 0.3.0 en la laptop** con `.\tools\measure.ps1 -Seconds 8` y completar con sus cifras la tabla de abajo. Hay que cerrar
-  antes Timonel, también en la bandeja.
-
 ## Límites de coste
 
 Se miden con `tools\measure.ps1` al cerrar cada fase, siempre en el mismo equipo: Ryzen 3 7320U con 7,2 GB de RAM.
@@ -80,6 +72,14 @@ medir las dos versiones seguidas.
 
 - **Red en Procesos.** Se mide en Conexiones, mientras se mira. Una columna en Procesos pediría permiso en otra sección más.
 - **Cortar una conexión.** Windows lo permite con TCP y permiso de administrador, pero muchos programas la vuelven a abrir.
+
+## Aplazado
+
+Por ahora no se van a hacer:
+
+- **Usar la 0.3.0 unos días** en los dos equipos, el de sobremesa y la laptop, y apuntar aquí lo que falte o moleste.
+- **Medir la 0.3.0 en la laptop** con `.\tools\measure.ps1 -Seconds 8` y completar con sus cifras la tabla de costes. Hay que cerrar
+  antes Timonel, también en la bandeja.
 
 ## Publicación
 
