@@ -8,6 +8,8 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-28
+
 ### Added
 - **The GPU, in Performance**: how busy it is, its name, and its memory. With several cards, each one has its own figures.
 

@@ -8,6 +8,8 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 
 ## [Sin publicar]
 
+## [0.2.0] — 2026-12-28
+
 ### Añadido
 - **La GPU, en Rendimiento**: cuánto trabaja, su nombre y su memoria. Con varias tarjetas, cada una con lo suyo.
 
