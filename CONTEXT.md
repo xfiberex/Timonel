@@ -25,7 +25,10 @@ cambia la carpeta; la usan los UI tests.
   global) van por `CloseDevelopment`, que deja abierto lo que no sea de desarrollo.
 - **Conexiones no pregunta nada fuera del equipo.** Se enseña la dirección y no su nombre, porque averiguarlo la enviaría al
   servidor de DNS. Si es internet o la red local sale del rango de la dirección.
-- **Lo que Windows no dice no se inventa.** De UDP no se sabe con quién habla, y un estado que no llega se enseña como «—».
+- **Lo que Windows no dice no se inventa.** De UDP no se sabe con quién habla sin medir, y un estado que no llega se enseña como «—».
+- **Medir la red es lo único que mantiene abierto un proceso con permiso**, `MeterWorker`. Solo cuenta, no recibe nada, y termina
+  cuando se suelta la tubería, también si Timonel se cae. Se para al salir de Conexiones y al esconder la ventana.
+- **La sesión de seguimiento es de Windows, no del proceso.** Lleva un nombre fijo, y al empezar se para la que quedara.
 - **Solo pide permiso para cerrar quien elige un programa a mano**: `ProcessKiller.Close`, si Windows no deja, y una vez para
   todos sus procesos. `CloseDevelopment` nunca lo pide, porque a veces no hay nadie delante.
 - **El proceso elevado que cierra no lee los ajustes**, así que los protegidos por el usuario se comprueban antes. Él vuelve a
@@ -78,6 +81,7 @@ cambia la carpeta; la usan los UI tests.
 - **Un cambio de servicio se comprueba leyéndolo después.** Windows contesta al aceptar la orden, no al cumplirla.
 - **Minimizada o en la bandeja no trabaja.** Ninguna página lee nada mientras la ventana no se ve. Las excepciones vienen apagadas:
   `DevelopmentWatch` (Auto-Kill y Zombie Finder) y `UpdateReminder`, que pregunta a winget una vez al día.
+  Y medir la red, si se minimiza sin salir de Conexiones: el total es desde que se empezó.
 - **Los UI tests no pueden tocar los procesos de quien los lanza.** Los de cierre en lote arrancan la app con todos los
   ejecutables de fábrica protegidos y usan una copia de `ping.exe` con nombre propio.
 - **Lo que se deja de usar se devuelve.** `MemoryKeeper` recoge al cambiar de sección, al minimizar y después de recorrer
@@ -134,3 +138,5 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | El idioma se aplica al volver a abrir | Los ViewModels guardan textos ya escritos: cambiarlo en marcha dejaría la app a medias |
 | 2026-12-27 | La bandeja viene apagada | Quien pulsa la X espera que el programa se cierre |
 | 2026-12-27 | En Conexiones, solo la dirección, sin opción para ver nombres | Timonel no envía nada fuera del equipo |
+| 2026-12-27 | El consumo, con el seguimiento de eventos y no con los contadores de cada conexión TCP | Los contadores también piden permiso, y se dejan UDP, que es buena parte de la navegación |
+| 2026-12-27 | El lado de aquí se busca en la tabla de conexiones | En lo recibido, Windows no deja claro a qué llama origen y a qué destino |

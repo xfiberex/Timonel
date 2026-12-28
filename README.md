@@ -40,6 +40,7 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
   Store. No desinstala nada.
 - **Conexiones.** Con qué equipos habla cada programa, por qué puerto y si es internet o la red local. También los puertos
   abiertos, y quién usa este equipo por Escritorio remoto. Solo direcciones: averiguar sus nombres las enviaría fuera.
+  Con permiso de administrador, mide además cuánto recibe y envía cada programa y cada conexión, mientras lo miras.
 - **Rendimiento.** Gráficas de CPU, memoria, disco y red con los dos últimos minutos.
 - **En la bandeja del sistema**, si lo enciendes en Ajustes: al cerrar la ventana, Timonel sigue junto al reloj.
   También puede abrirse con Windows, directamente allí.

@@ -14,11 +14,13 @@ public sealed class ConnectionsTests
 
     private readonly FakeReader _windows = new();
     private readonly FakeProcesses _processes = new();
+    private readonly FakeMeter _meter = new();
+    private readonly ManualTime _time = new();
     private readonly ConnectionsViewModel _viewModel;
 
     public ConnectionsTests()
     {
-        _viewModel = new ConnectionsViewModel(_windows, new ProcessMonitor(_processes, 4), CultureInfo.GetCultureInfo("es-ES"));
+        _viewModel = new ConnectionsViewModel(_windows, new ProcessMonitor(_processes, 4), _meter, _time, CultureInfo.GetCultureInfo("es-ES"));
         _windows.Connections =
         [
             Link(1, 50001, Web, 443), Link(1, 50002, Printer, 9100), Link(2, 50003, Web, 443),
@@ -196,6 +198,213 @@ public sealed class ConnectionsTests
     [Fact]
     public void RemoteSessions_CanBeAskedFor() => Assert.All(new ConnectionReader().ReadRemoteSessions(), s => Assert.True(s.Id >= 0));
 
+    // ── Consumo ────────────────────────────────────────────────────────────
+    [Fact]
+    public async Task Measuring_CountsEachConnectionAndProgram_BusiestFirst()
+    {
+        await StartAsync();
+        Sample(1, false, 50001, Web, 443, 2_000_000);
+        Sample(2, true, 50003, Web, 443, 6_000_000);
+        Sample(2, false, 50003, Web, 443, 1_000_000);
+        await PassAsync(2);
+
+        Assert.Equal(["servidor (2)", "navegador (2)"], Names);
+        Assert.Equal(("488 KB/s", "2,9 MB/s", "6,7 MB"), Usage(0));
+        Assert.StartsWith("Recibe 1,4 MB/s, envía 2,9 MB/s; 8,6 MB desde las ", _viewModel.Summary);
+
+        // Sin más tráfico, la velocidad baja a cero y el total se queda.
+        await PassAsync(2);
+        Assert.Equal(("0 B/s", "0 B/s", "6,7 MB"), Usage(0));
+
+        _viewModel.SetExpanded(_viewModel.Rows[0], true);
+        Assert.Equal([Web, Printer], [.. Names.Skip(1).Take(2)]);
+        Assert.EndsWith("recibe 0 B/s, envía 0 B/s, 6,7 MB en total", _viewModel.Rows[1].ToString());
+    }
+
+    /// <summary>En lo recibido, Windows puede llamar origen a cualquiera de los dos lados.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Received_GoesToItsConnection_WhicheverSideIsCalledSource(bool isReversed)
+    {
+        await StartAsync();
+        (IPEndPoint here, IPEndPoint there) = (End(Mine, 50001), End(Web, 443));
+        _meter.Samples.Add(new TrafficSample(ConnectionProtocol.Tcp, 1, false, isReversed ? here : there, isReversed ? there : here, 1024));
+        await PassAsync(1);
+        _viewModel.Search = Web;
+
+        Assert.Equal(("1 KB/s", "0 B/s", "1 KB"), Usage(0));
+        Assert.Equal(["navegador", "servidor"], [.. _viewModel.Rows.Where(r => !r.IsChild).Select(r => r.Name)]);
+    }
+
+    [Fact]
+    public async Task Received_WithoutAProcess_BelongsToWhoeverHasTheConnection()
+    {
+        await StartAsync();
+        _meter.Samples.Add(new TrafficSample(ConnectionProtocol.Tcp, -1, false, End(Web, 443), End(Mine, 50003), 1024));
+        await PassAsync(1);
+
+        Assert.Equal("servidor (2)", _viewModel.Rows[0].Name);
+    }
+
+    [Fact]
+    public async Task ClosedConnections_StillCountForTheirProgram()
+    {
+        await StartAsync();
+        Sample(1, false, 50001, Web, 443, 1024 * 1024);
+        await PassAsync(1);
+        _windows.Connections = [];
+        for (int i = 0; i < 3; i++) await PassAsync(40);
+
+        ConnectionRow row = Assert.Single(_viewModel.Rows);
+        Assert.Equal(("navegador", "1,0 MB", false), (row.Name, row.TotalText, row.CanExpand));
+    }
+
+    [Fact]
+    public async Task Udp_AppearsOnlyWhileMeasuring()
+    {
+        await StartAsync();
+        _windows.Ports = [new(ConnectionProtocol.Udp, End("0.0.0.0", 61000), 1)];
+        _meter.Samples.Add(new TrafficSample(ConnectionProtocol.Udp, 1, true, End(Mine, 61000), End("1.1.1.1", 443), 1500));
+        _meter.Samples.Add(new TrafficSample(ConnectionProtocol.Udp, 1, false, End("1.1.1.1", 443), End(Mine, 61000), 3000));
+        await PassAsync(1);
+        _viewModel.Search = "1.1.1.1";
+
+        ConnectionRow row = Assert.Single(_viewModel.Rows);
+        Assert.Equal(("navegador", "1.1.1.1 · UDP", "443"), (row.Name, row.Detail, row.PortText));
+        Assert.Equal(("3 KB/s", "1 KB/s", "4 KB"), Usage(0));
+    }
+
+    [Fact]
+    public async Task Filter_AlsoAppliesToTheUsage()
+    {
+        await StartAsync();
+        Sample(1, false, 50001, Web, 443, 1024);
+        Sample(1, true, 50002, Printer, 9100, 4096);
+        await PassAsync(1);
+        Assert.Equal("5 KB", _viewModel.Rows[0].TotalText);
+
+        _viewModel.FilterIndex = (int)ConnectionFilter.LocalNetwork;
+        Assert.Equal("4 KB", _viewModel.Rows[0].TotalText);
+    }
+
+    [Fact]
+    public async Task Rows_ThatMoveWithTheUsage_AreStillTheSame()
+    {
+        await StartAsync();
+        ConnectionRow browser = _viewModel.Rows[0];
+        Sample(2, false, 50003, Web, 443, 5000);
+        await PassAsync(1);
+
+        Assert.Equal("servidor (2)", _viewModel.Rows[0].Name);
+        Assert.Same(browser, _viewModel.Rows[1]);
+    }
+
+    [Theory]
+    [InlineData(MeterStart.Denied, "No diste permiso")]
+    [InlineData(MeterStart.NotAdministrator, "tiene que ser de administrador")]
+    [InlineData(MeterStart.Failed, "Windows no dejó medir")]
+    public async Task WithoutPermission_ItSaysWhy_AndNothingChanges(MeterStart start, string expected)
+    {
+        _meter.Start = start;
+        await StartAsync();
+
+        Assert.Contains(expected, _viewModel.MeterError);
+        Assert.False(_viewModel.IsMeasuring);
+        Assert.Equal((0, ""), (_viewModel.Columns.Rate, _viewModel.Rows[0].TotalText));
+    }
+
+    [Fact]
+    public async Task Stopping_KeepsTheTotals_AndLeavingForgetsThem()
+    {
+        await StartAsync();
+        Sample(1, false, 50001, Web, 443, 1024);
+        await PassAsync(1);
+        _viewModel.StopMeasuring();
+        Assert.False(_meter.IsRunning);
+        Assert.Equal(("0 B/s", "0 B/s", "1 KB"), Usage(0));
+        Assert.EndsWith("sin medir ya", _viewModel.Summary);
+
+        _viewModel.Leave();
+        await _viewModel.RefreshAsync();
+        Assert.Equal((0, ""), (_viewModel.Columns.Rate, _viewModel.Rows[0].TotalText));
+    }
+
+    [Fact]
+    public async Task Leaving_WhileWindowsAsks_DoesNotLeaveItMeasuring()
+    {
+        await _viewModel.RefreshAsync();
+        _meter.Answer = new TaskCompletionSource();
+        Task starting = _viewModel.StartMeasuringAsync();
+        Assert.True(_viewModel.IsStarting);
+        _viewModel.Leave();
+        _meter.Answer.SetResult();
+        await starting;
+
+        Assert.False(_meter.IsRunning);
+        Assert.False(_viewModel.IsMeasuring);
+    }
+
+    [Fact]
+    public async Task WhenItIsCutOff_ItSaysSo_AndKeepsWhatItHad()
+    {
+        await StartAsync();
+        Sample(1, false, 50001, Web, 443, 1024);
+        _meter.IsRunning = false;
+        await PassAsync(1);
+
+        Assert.StartsWith("La medición se ha cortado", _viewModel.MeterError);
+        Assert.False(_viewModel.IsMeasuring);
+        Assert.Equal("1 KB", _viewModel.Rows[0].TotalText);
+    }
+
+    private async Task StartAsync()
+    {
+        await _viewModel.RefreshAsync();
+        await _viewModel.StartMeasuringAsync();
+    }
+
+    private Task PassAsync(int seconds)
+    {
+        _time.Advance(TimeSpan.FromSeconds(seconds));
+        return _viewModel.RefreshAsync();
+    }
+
+    private void Sample(int process, bool isSent, int local, string remote, int port, long bytes)
+    {
+        (IPEndPoint here, IPEndPoint there) = (End(Mine, local), End(remote, port));
+        _meter.Samples.Add(new TrafficSample(ConnectionProtocol.Tcp, process, isSent, isSent ? here : there, isSent ? there : here, bytes));
+    }
+
+    private (string, string, string) Usage(int row) => (_viewModel.Rows[row].ReceivedText, _viewModel.Rows[row].SentText, _viewModel.Rows[row].TotalText);
+
+    private sealed class FakeMeter : ITrafficMeter
+    {
+        public MeterStart Start { get; set; } = MeterStart.Started;
+
+        public TaskCompletionSource? Answer { get; set; }
+
+        public List<TrafficSample> Samples { get; } = [];
+
+        public bool IsRunning { get; set; }
+
+        public async Task<MeterStart> StartAsync()
+        {
+            if (Answer is not null) await Answer.Task;
+            IsRunning = Start == MeterStart.Started;
+            return Start;
+        }
+
+        public void Stop() => IsRunning = false;
+
+        public IReadOnlyList<TrafficSample> Take()
+        {
+            TrafficSample[] taken = [.. Samples];
+            Samples.Clear();
+            return taken;
+        }
+    }
+
     private static IPEndPoint End(string address, int port) => new(IPAddress.Parse(address), port);
 
     private static Connection Link(int process, int local, string remote, int port) => new(End(Mine, local), End(remote, port), ConnectionState.Connected, process);
@@ -218,5 +427,20 @@ public sealed class ConnectionsTests
         public ProcessReading Read() => new(TimeSpan.Zero, [Of(1, "navegador"), Of(2, "servidor")]);
 
         private static ProcessSnapshot Of(int id, string name) => new() { Id = id, StartTime = 1, ImageName = $"{name}.exe", DisplayName = name, Path = $@"C:\{name}.exe" };
+    }
+
+    private sealed class ManualTime : TimeProvider
+    {
+        private long _now;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+
+        public override long GetTimestamp() => _now;
+
+        public override DateTimeOffset GetUtcNow() => new DateTimeOffset(2026, 12, 27, 12, 0, 0, TimeSpan.Zero).AddTicks(_now);
+
+        public void Advance(TimeSpan time) => _now += time.Ticks;
     }
 }

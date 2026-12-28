@@ -16,8 +16,6 @@ namespace Timonel.Native;
 /// <param name="isAvailable">Si en esta cuenta sirve de algo.</param>
 public sealed partial class ElevatedWinget(Func<IReadOnlyList<string>, Task> launch, bool isAvailable) : IElevatedWinget
 {
-    private const int CancelledByUser = 1223;
-    private const int ElevationType = 18, Limited = 3;
     private static readonly TimeSpan _patience = TimeSpan.FromSeconds(20);
 
     /// <inheritdoc />
@@ -26,7 +24,7 @@ public sealed partial class ElevatedWinget(Func<IReadOnlyList<string>, Task> lau
     /// <summary>El de verdad: abre este mismo ejecutable como administrador.</summary>
     /// <param name="ownerWindow">La ventana de la app, para que la pregunta de Windows salga delante de ella.</param>
     public static ElevatedWinget AsAdministrator(Func<nint> ownerWindow) =>
-        new(arguments => Launch(arguments, asAdministrator: true, ownerWindow()), IsLimitedAdministrator());
+        new(arguments => Launch(arguments, asAdministrator: true, ownerWindow()), Elevation.IsLimitedAdministrator());
 
     /// <summary>El de los UI tests, que no pueden contestar a la pregunta de Windows: el mismo proceso, sin permisos.</summary>
     public static ElevatedWinget WithoutPermission() => new(arguments => Launch(arguments, asAdministrator: false, 0), true);
@@ -58,20 +56,11 @@ public sealed partial class ElevatedWinget(Func<IReadOnlyList<string>, Task> lau
 
     private static Task Launch(IReadOnlyList<string> arguments, bool asAdministrator, nint ownerWindow)
     {
-        var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = asAdministrator, CreateNoWindow = true };
-        if (asAdministrator)
-        {
-            start.Verb = "runas";
-            start.WindowStyle = ProcessWindowStyle.Hidden;
-            start.ErrorDialogParentHandle = ownerWindow;
-        }
-
-        foreach (string argument in arguments) start.ArgumentList.Add(argument);
         try
         {
-            return WaitAsync(Process.Start(start)!);
+            return Elevation.Open(Environment.ProcessPath!, arguments, asAdministrator, ownerWindow);
         }
-        catch (Win32Exception ex) when (ex.NativeErrorCode == CancelledByUser)
+        catch (Win32Exception ex) when (ex.NativeErrorCode == Elevation.CancelledByUser)
         {
             throw new PermissionDeniedException();
         }
@@ -82,23 +71,6 @@ public sealed partial class ElevatedWinget(Func<IReadOnlyList<string>, Task> lau
                 $"Windows didn’t allow the administrator process to open: {ex.Message}"));
         }
     }
-
-    private static async Task WaitAsync(Process process)
-    {
-        using (process) await process.WaitForExitAsync();
-    }
-
-    /// <summary>
-    /// Si esta cuenta es de administrador y corre sin sus permisos, que es lo normal: entonces el proceso elevado es del
-    /// mismo usuario.
-    /// </summary>
-    private static bool IsLimitedAdministrator() =>
-        GetTokenInformation(-4, ElevationType, out int type, sizeof(int), out _) && type == Limited;
-
-    /// <param name="token">-4 es el de este proceso, sin tener que abrirlo ni cerrarlo.</param>
-    [LibraryImport("advapi32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool GetTokenInformation(nint token, int kind, out int information, int length, out int returned);
 
     private sealed class Batch(NamedPipeServerStream pipe, IReadOnlyList<string> ids) : IElevatedBatch
     {

@@ -33,7 +33,8 @@ public sealed partial class AppSession : IDisposable
 
     /// <param name="settings">Contenido de <c>settings.json</c> con el que arranca la app, o <c>null</c> para los de fábrica.</param>
     /// <param name="winget">Un winget de mentira. Sin él, la página Programas preguntaría al de verdad.</param>
-    public AppSession(string? settings = null, string? winget = null)
+    /// <param name="traffic">Quien mide la red de mentira. Sin él corre el de verdad, que sin permiso no puede.</param>
+    public AppSession(string? settings = null, string? winget = null, string? traffic = null)
     {
         // El idioma se fija: los textos que buscan las pruebas no pueden depender del Windows en el que corran.
         JsonObject json = JsonNode.Parse(settings ?? "{}")!.AsObject();
@@ -42,6 +43,7 @@ public sealed partial class AppSession : IDisposable
         _start.Environment["TIMONEL_DATA"] = _data;
         _start.Environment["TIMONEL_WINGET"] = winget ?? Path.Combine(_data, "sin-winget.exe");
         _start.Environment["TIMONEL_REGISTRY"] = _registry;
+        if (traffic is not null) _start.Environment["TIMONEL_TRAFFIC"] = traffic;
         Prepare(Registry.CurrentUser.CreateSubKey($@"{_registry}\user\Software\Microsoft\Windows\CurrentVersion\Run"));
         _app = FlaUI.Core.Application.Launch(_start);
         Process = Process.GetProcessById(_app.ProcessId);

@@ -21,6 +21,7 @@ internal static class Program
 
             if (StartupList.IsRequested(arguments)) return (int)StartupList.OfThisComputer(() => 0).Run(arguments);
             if (CloseWorker.IsRequested(arguments)) return (int)CloseWorker.Run(arguments);
+            if (MeterWorker.IsRequested(arguments)) return MeterWorker.RunAsync(arguments).GetAwaiter().GetResult();
             if (WingetWorker.IsRequested(arguments)) return WingetWorker.RunAsync(arguments, AppServices.ElevatedWingetPath).GetAwaiter().GetResult();
 
             bool isBackground = arguments is [OwnStartup.Argument];

@@ -11,6 +11,7 @@ namespace Timonel.Pages;
 
 public sealed partial class ConnectionsPage : Page
 {
+    private ConnectionRow? _selected;
     private bool _pointerInList;
     private bool _menuOpen;
 
@@ -48,20 +49,22 @@ public sealed partial class ConnectionsPage : Page
             "Where a program waits to be contacted. Being open to the network doesn’t mean it can be reached: the firewall may prevent it."),
         ConnectionView.RemoteDesktop => T("Quién usa este equipo desde otro.", "Who is using this PC from another one."),
         _ => T(
-            "Con quién habla cada programa por TCP. De UDP, Windows no dice con quién: sus puertos están en Puertos abiertos.",
-            "Who each program talks to over TCP. For UDP, Windows doesn’t say who: its ports are in Open ports."),
+            "Con quién habla cada programa por TCP. Lo que va por UDP, como parte de la navegación, solo se ve al medir el consumo.",
+            "Who each program talks to over TCP. What goes over UDP, such as part of web browsing, only shows when measuring usage."),
     };
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         App.Services.Heartbeat.Beat += OnBeat;
+        ViewModel.RowsChanged += OnRowsChanged;
         await ViewModel.RefreshAsync();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         App.Services.Heartbeat.Beat -= OnBeat;
-        ViewModel.Hold = false;
+        ViewModel.RowsChanged -= OnRowsChanged;
+        ViewModel.Leave();
     }
 
     private async void OnBeat()
@@ -72,6 +75,34 @@ public sealed partial class ConnectionsPage : Page
 
     private void OnViewChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args) =>
         ViewModel.Show((ConnectionView)sender.Items.IndexOf(sender.SelectedItem));
+
+    // ── Consumo ────────────────────────────────────────────────────────────
+    public static string MeasureText(bool isMeasuring) => isMeasuring ? T("Parar", "Stop") : T("Medir consumo", "Measure usage");
+
+    public static bool Not(bool value) => !value;
+
+    public static bool HasText(string text) => text.Length > 0;
+
+    private async void OnMeasureClick(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.IsMeasuring) ViewModel.StopMeasuring();
+        else await ViewModel.StartMeasuringAsync();
+    }
+
+    // ── Selección ──────────────────────────────────────────────────────────
+    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (List.SelectedItem is ConnectionRow row) _selected = row;
+    }
+
+    /// <summary>Mover una fila le quita la selección, y al medir se mueven con el consumo.</summary>
+    private void OnRowsChanged()
+    {
+        if (_selected is null || ReferenceEquals(List.SelectedItem, _selected)) return;
+
+        if (ViewModel.Rows.Contains(_selected)) List.SelectedItem = _selected;
+        else _selected = null;
+    }
 
     // ── Las filas no se mueven mientras se usan ────────────────────────────
     private void UpdateHold()

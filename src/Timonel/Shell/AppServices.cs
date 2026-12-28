@@ -65,7 +65,7 @@ internal sealed class AppServices
             new JsonFile<List<ServiceChange>>(Path.Combine(DataFolder, "services.json")), TimeProvider.System);
         Services = new ServicesViewModel(services, manager, Monitor, culture);
 
-        Connections = new ConnectionsViewModel(new ConnectionReader(), Monitor, culture);
+        Connections = new ConnectionsViewModel(new ConnectionReader(), Monitor, TrafficMeter, TimeProvider.System, culture);
 
         Startup = new StartupViewModel(StartupList, Monitor, culture);
 
@@ -126,6 +126,15 @@ internal sealed class AppServices
         Environment.GetEnvironmentVariable("TIMONEL_REGISTRY") is { Length: > 0 } key ? Registry.CurrentUser.CreateSubKey($@"{key}\user") :
 #endif
         Registry.CurrentUser;
+
+    /// <summary>
+    /// Quien mide la red. En los UI tests corre sin permiso, y <c>TIMONEL_TRAFFIC</c> pone en su lugar uno de mentira.
+    /// </summary>
+    private TrafficMeter TrafficMeter =>
+#if DEBUG
+        IsWingetFake ? TrafficMeter.WithoutPermission(Environment.GetEnvironmentVariable("TIMONEL_TRAFFIC") is { Length: > 0 } fake ? fake : null) :
+#endif
+        TrafficMeter.AsAdministrator(() => MainWindowHandle);
 
     /// <summary>El winget que usa el proceso elevado.</summary>
     public static string? ElevatedWingetPath => IsWingetFake ? WingetPath : PackagedWinget.Find();

@@ -64,6 +64,7 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             SingleInstance.Release();
+            App.Services.Connections.StopMeasuring();
             App.Services.Heartbeat.Stop();
             App.Services.Watch.Detach();
             App.Services.UpdateReminder.Detach();
@@ -142,6 +143,9 @@ public sealed partial class MainWindow : Window
             args.Cancel = true;
             sender.Hide();
             App.Services.Heartbeat.Stop();
+
+            // Medir la red cuesta, y para quien ha cerrado la ventana se ha acabado.
+            App.Services.Connections.StopMeasuring();
         }
         else if (App.Services.ProgramWorker.IsRunning)
         {

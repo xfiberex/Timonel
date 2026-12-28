@@ -7,7 +7,8 @@ namespace Timonel.Core.ViewModels;
 /// <summary>Los anchos de las columnas de la página Conexiones, que cambian con el de la ventana.</summary>
 public sealed partial class ConnectionColumns : ObservableObject
 {
-    private bool _isNarrow;
+    private double _width = 790;
+    private bool _isMeasuring;
     private ConnectionView _view;
 
     [ObservableProperty]
@@ -25,26 +26,38 @@ public sealed partial class ConnectionColumns : ObservableObject
     [ObservableProperty]
     public partial double State { get; private set; } = 120;
 
+    /// <summary>La de lo recibido y la de lo enviado por segundo.</summary>
+    [ObservableProperty]
+    public partial double Rate { get; private set; }
+
+    [ObservableProperty]
+    public partial double Total { get; private set; }
+
     /// <summary>En una ventana estrecha se quedan las que contestan con quién y por dónde.</summary>
     public void Fit(double width)
     {
-        _isNarrow = width < 640;
+        _width = width;
         Update();
     }
 
-    internal void Show(ConnectionView view)
+    internal void Show(ConnectionView view, bool isMeasuring)
     {
         _view = view;
+        _isMeasuring = isMeasuring && view == ConnectionView.Connections;
         Update();
     }
 
     private void Update()
     {
+        // Al medir, el sentido y el estado dejan su sitio al consumo si no caben todos.
+        bool hasRoom = _width >= (_isMeasuring ? 1000 : 640);
         Port = _view == ConnectionView.RemoteDesktop ? 0 : 72;
         Protocol = _view == ConnectionView.Ports ? 90 : 0;
-        Place = _view == ConnectionView.RemoteDesktop ? 220 : 176;
-        Direction = _view == ConnectionView.Connections && !_isNarrow ? 90 : 0;
-        State = _view == ConnectionView.Ports || (_isNarrow && _view == ConnectionView.Connections) ? 0 : 120;
+        Place = _view == ConnectionView.RemoteDesktop ? 220 : _isMeasuring && _width < 640 ? 0 : 176;
+        Direction = _view == ConnectionView.Connections && hasRoom ? 90 : 0;
+        State = _view == ConnectionView.Ports || (!hasRoom && _view == ConnectionView.Connections) ? 0 : 120;
+        Rate = _isMeasuring ? 90 : 0;
+        Total = _isMeasuring ? 84 : 0;
     }
 }
 
@@ -89,6 +102,15 @@ public sealed partial class ConnectionRow(string key, bool isChild, ConnectionCo
     public partial string StateText { get; internal set; } = "";
 
     [ObservableProperty]
+    public partial string ReceivedText { get; internal set; } = "";
+
+    [ObservableProperty]
+    public partial string SentText { get; internal set; } = "";
+
+    [ObservableProperty]
+    public partial string TotalText { get; internal set; } = "";
+
+    [ObservableProperty]
     public partial bool CanExpand { get; internal set; }
 
     [ObservableProperty]
@@ -98,5 +120,6 @@ public sealed partial class ConnectionRow(string key, bool isChild, ConnectionCo
     public override string ToString() => string.Join(", ", new[]
     {
         Name, Detail, PortText.Length > 0 ? $"{T("puerto", "port")} {PortText}" : "", ProtocolText, PlaceText, DirectionText, StateText,
+        TotalText.Length > 0 ? T($"recibe {ReceivedText}, envía {SentText}, {TotalText} en total", $"receiving {ReceivedText}, sending {SentText}, {TotalText} in total") : "",
     }.Where(t => t.Length > 0));
 }

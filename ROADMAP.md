@@ -18,7 +18,7 @@
 | **7c** | Abrirse con Windows, directamente en la bandeja | ✅ Hecha |
 | **8** | Cerrar procesos elevados o de otros usuarios, con permiso en cada cierre | ✅ Hecha |
 | **9a** | Conexiones: con qué equipos habla cada programa, y quién está conectado a este | ✅ Hecha |
-| **9b** | Conexiones: cuánto consume cada una | ⏳ Pendiente |
+| **9b** | Conexiones: cuánto consume cada una | ✅ Hecha |
 
 ## Límites de coste
 
@@ -43,19 +43,8 @@ El arranque es el de una copia recién publicada, y la primera vez varía mucho,
 | Limpieza | — | — | — | — | — | — | — | 121,9 MB, 0,10 % | 141,4 MB, 0,07 % | 92,2 MB, 0,05 % |
 | Minimizada | 60,6 MB, 0,01 % | 96,8 MB, 0,03 % | 104,7 MB, 0,01 % | 109,9 MB, 0,00 % | 113,4 MB, 0,03 % | 118,6 MB, 0,05 % | 111,8 MB, 0,05 % | 122,1 MB, 0,05 % | 141,5 MB, 0,10 % | 91,4 MB, 0,10 % |
 
-**Falta medir las fases 7, 8 y 9a, y .NET 11.** Se hicieron en otro equipo, y las cifras no se podrían comparar. La 7a se comparó allí
+**Falta medir las fases 7, 8 y 9, y .NET 11.** Se hicieron en otro equipo, y las cifras no se podrían comparar. La 7a se comparó allí
 con la versión anterior, y no cambiaban ni el tamaño, ni el arranque, ni la memoria.
-
-## Lo siguiente: el consumo de cada conexión
-
-**Fase 9b, con permiso de administrador.** Lo que recibe y envía cada conexión y cada programa, por segundo y en total desde
-que se empieza a medir. Windows solo lo da con un seguimiento de eventos, que hay que mantener abierto: el proceso elevado de
-hoy cumple un encargo y termina, y este duraría mientras se mire. Apagado de fábrica. De aquí sale también la red por programa
-en Procesos.
-
-Por decidir:
-
-- **Cortar una conexión.** Windows lo permite con TCP y permiso de administrador, pero muchos programas la vuelven a abrir.
 
 ## Fuera de alcance
 
@@ -66,7 +55,8 @@ Por decidir:
 
 ## Pendiente dentro de lo ya hecho
 
-- **Red por proceso.** Llega con la fase 9b.
+- **Red en Procesos.** Se mide en Conexiones, mientras se mira. Una columna en Procesos pediría permiso en otra sección más.
+- **Cortar una conexión.** Windows lo permite con TCP y permiso de administrador, pero muchos programas la vuelven a abrir.
 - **Cerrar la sesión de otro usuario.** La vista Usuarios enseña lo que consume cada uno, pero no actúa sobre ellos.
 - **GPU** en Rendimiento.
 - **Tareas programadas en Arranque.** Algunos programas se abren al iniciar sesión con una tarea, y esas no salen.
