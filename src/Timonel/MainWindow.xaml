@@ -3,6 +3,7 @@
     x:Class="Timonel.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Timonel.Controls"
     Title="Timonel">
 
     <Window.SystemBackdrop>
@@ -34,7 +35,27 @@
             IsSettingsVisible="False"
             OpenPaneLength="240"
             SelectionChanged="OnSelectionChanged">
-            <Frame x:Name="ContentFrame" />
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <InfoBar
+                    x:Name="UpdateBar"
+                    Margin="36,16,36,0"
+                    AutomationProperties.AutomationId="UpdateBar"
+                    CloseButtonClick="OnUpdateBarClosed"
+                    Severity="Informational"
+                    Visibility="{x:Bind UpdateBar.IsOpen, Mode=OneWay}">
+                    <InfoBar.ActionButton>
+                        <Button
+                            AutomationProperties.AutomationId="ShowUpdate"
+                            Click="OnShowUpdateClick"
+                            Content="{controls:T Es='Ver y actualizar', En='See and update'}" />
+                    </InfoBar.ActionButton>
+                </InfoBar>
+                <Frame x:Name="ContentFrame" Grid.Row="1" />
+            </Grid>
         </NavigationView>
     </Grid>
 </Window>

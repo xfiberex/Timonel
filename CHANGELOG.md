@@ -1,0 +1,22 @@
+# Registro de cambios
+
+Qué cambia en cada versión de Timonel, contado para quien lo usa. En inglés está en [CHANGELOG.en.md](CHANGELOG.en.md). El
+porqué de cada decisión está en [CONTEXT.md](CONTEXT.md).
+
+Las versiones siguen [Versionado Semántico](https://semver.org/lang/es/). Lo nuevo se escribe en «Sin publicar», en los dos
+archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
+
+## [Sin publicar]
+
+La primera versión de Timonel.
+
+### Añadido
+- **Procesos**, por programa, uno a uno o por usuario, con sus puertos. Los de desarrollo salen con su proyecto y su script.
+- **Rendimiento**, con gráficas de CPU, memoria, disco y red.
+- **Conexiones** de cada programa, y cuánto consume cada una.
+- **Programas**: instalar, actualizar y desinstalar con winget, y llevarte tu lista a otro equipo.
+- **Limpieza** de temporales y cachés, y búsqueda de archivos grandes.
+- **Arranque**: qué se abre con Windows, y desactivarlo sin desinstalar nada.
+- **Servicios** de Windows, con los de desarrollo aparte.
+- En español y en inglés, y puede quedarse junto al reloj.
+- Timonel avisa de sus versiones nuevas y se actualiza solo si se lo pides.

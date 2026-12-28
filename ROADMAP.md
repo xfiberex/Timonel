@@ -20,6 +20,7 @@
 | **9a** | Conexiones: con qué equipos habla cada programa, y quién está conectado a este | ✅ Hecha |
 | **9b** | Conexiones: cuánto consume cada una | ✅ Hecha |
 | **10** | Instalador | ✅ Hecha |
+| **11** | Publicación: licencia, corte de versiones y actualizarse solo | ✅ Hecha |
 
 ## Límites de coste
 
@@ -66,7 +67,6 @@ el consumo en marcha, porque pide permiso.
 
 ## Antes de publicarlo
 
-- **El código tiene que estar a la vista.** La GPL lo pide al dar el instalador a otros, y el repositorio es privado.
-- **Permiso para WinUI.** No es software libre. Conviene añadir a la licencia la excepción de la sección 7 de la GPL que permite
-  juntarlos.
-- **Firma.** Sin certificado, Windows avisa de que no conoce al editor.
+- **Hacer público el repositorio.** La GPL pide que el código esté a la vista al dar el instalador a otros, y Timonel pregunta a
+  GitHub sin identificarse: mientras sea privado, las copias instaladas no ven ninguna versión nueva.
+- **Firma.** Sin certificado, Windows avisa de que no conoce al editor. En ProcessDevKill se decidió no comprarlo.

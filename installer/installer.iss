@@ -61,8 +61,8 @@ CloseApplications=yes
 RestartApplications=no
 
 [Languages]
-Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
-Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"; LicenseFile: "license.es.txt"
+Name: "en"; MessagesFile: "compiler:Default.isl"; LicenseFile: "license.en.txt"
 
 [CustomMessages]
 es.ForeignFolder=La carpeta de destino ya existe y no es de Timonel:%n%1%n%nEl instalador la vaciaría antes de copiar, así que no sigue.
@@ -97,7 +97,12 @@ Type: dirifempty; Name: "{app}"
 Name: "{autoprograms}\{#Name}"; Filename: "{app}\{#Exe}"
 Name: "{autodesktop}\{#Name}"; Filename: "{app}\{#Exe}"; Tasks: desktopicon
 
+#endif
+
 [Run]
+; Timonel se ha actualizado a sí mismo, y vuelve a abrirse.
+Filename: "{app}\{#Exe}"; Flags: nowait runasoriginaluser; Check: IsSelfUpdate
+#ifndef Test
 ; Como el usuario y no con los permisos del instalador: Timonel los pide cuando le hacen falta.
 Filename: "{app}\{#Exe}"; Description: "{cm:LaunchProgram,{#Name}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 #endif
@@ -107,6 +112,12 @@ const
   RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
   MarksKey = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run';
   NeedsRestartCode = 3010;
+
+// Lo pasa Timonel cuando abre el instalador de su versión nueva.
+function IsSelfUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:update|0}') = '1';
+end;
 
 function HasEntries(const Folder: String): Boolean;
 var

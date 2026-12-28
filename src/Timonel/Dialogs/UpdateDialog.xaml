@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="Timonel.Dialogs.UpdateDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Timonel.Controls"
+    CloseButtonClick="OnCloseClick"
+    CloseButtonText="{controls:T Es='Ahora no', En='Not now'}"
+    DefaultButton="Primary"
+    PrimaryButtonClick="OnUpdateClick"
+    PrimaryButtonText="{controls:T Es='Actualizar', En='Update'}">
+
+    <Grid MinWidth="400" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer MaxHeight="280">
+            <TextBlock
+                x:Name="Notes"
+                AutomationProperties.AutomationId="UpdateNotes"
+                IsTextSelectionEnabled="True"
+                TextWrapping="Wrap" />
+        </ScrollViewer>
+        <TextBlock
+            Grid.Row="1"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Text="{controls:T Es='Se descarga de GitHub y se comprueba. Windows te pedirá permiso, y Timonel se cerrará y volverá a abrirse.', En='It’s downloaded from GitHub and checked. Windows will ask for permission, and Timonel will close and open again.'}"
+            TextWrapping="Wrap" />
+        <ProgressBar
+            x:Name="Progress"
+            Grid.Row="2"
+            AutomationProperties.Name="{controls:T Es='Descarga', En='Download'}"
+            Visibility="Collapsed" />
+        <TextBlock
+            x:Name="Problem"
+            Grid.Row="3"
+            AutomationProperties.AutomationId="UpdateProblem"
+            AutomationProperties.LiveSetting="Polite"
+            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+            TextWrapping="Wrap"
+            Visibility="Collapsed" />
+    </Grid>
+</ContentDialog>

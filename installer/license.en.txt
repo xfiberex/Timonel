@@ -1,0 +1,7 @@
+﻿Timonel is free software under the GNU GPL version 3, with an additional permission to combine it with the Windows App SDK. You can use it, study it, change it, and share it. It comes with no warranty.
+
+The code is at https://github.com/xfiberex/Timonel
+
+The installer also includes Microsoft's Windows App SDK, which is not free software. By installing Timonel you also accept its terms: they are in the "licenses" folder of the installation and at https://www.nuget.org/packages/Microsoft.WindowsAppSDK.WinUI/2.7.2/License
+
+Accepting confirms that you agree to the terms of that Microsoft part. You don't need to accept the GPL to use the program.

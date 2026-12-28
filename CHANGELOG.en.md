@@ -1,0 +1,22 @@
+# Changelog
+
+What changes in each version of Timonel, written for the people who use it. The Spanish original is
+[CHANGELOG.md](CHANGELOG.md): when the two disagree, the Spanish one is right.
+
+Versions follow [Semantic Versioning](https://semver.org/). New changes go under “Unreleased”, in both files, and
+`release.ps1` adds the number and the date when it publishes them.
+
+## [Unreleased]
+
+The first version of Timonel.
+
+### Added
+- **Processes**, by program, one by one, or by user, with their ports. Development ones show their project and script.
+- **Performance**, with CPU, memory, disk, and network charts.
+- **Connections** of each program, and how much each one uses.
+- **Programs**: install, update, and uninstall with winget, and take your list to another computer.
+- **Cleanup** of temporary files and caches, and a search for large files.
+- **Startup**: what opens with Windows, and how to turn it off without uninstalling anything.
+- Windows **services**, with the development ones on their own.
+- In Spanish and English, and it can stay next to the clock.
+- Timonel tells you about its new versions and updates itself only when you ask.

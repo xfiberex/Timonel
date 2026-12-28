@@ -55,6 +55,29 @@ entera no se enseña ni se guarda, porque puede llevar claves. Una excepción qu
 `node --token abc server.js`, con una opción que Timonel no conoce y su valor aparte, se enseñaría `abc` como script. Con
 `--token=abc` no pasa. Nada sale del equipo.
 
+### Lo que Timonel pide a internet
+
+Al abrirse y una vez al día le pregunta a GitHub si hay una versión nueva; se apaga en Ajustes. No envía nada tuyo, y no
+instala nada sin que lo pidas. Antes de ejecutar el instalador comprueba que su SHA-256 es el publicado. Lo demás lo hace
+winget, cuando usas Programas.
+
+## Instalar
+
+Descarga `Timonel-Setup-X.Y.Z.exe` de la [última versión](https://github.com/xfiberex/Timonel/releases/latest). Hace falta
+Windows 10 (19041) u 11 de 64 bits. Si falta .NET 11, el instalador lo descarga de Microsoft.
+
+El instalador no está firmado, así que Windows avisará de que no conoce al editor: *Más información → Ejecutar de todas
+formas*. Para comprobar que es el auténtico, compara su SHA-256 con el del archivo `.sha256` que lo acompaña:
+
+```powershell
+Get-FileHash .\Timonel-Setup-X.Y.Z.exe
+```
+
+## Apoyar el proyecto
+
+Timonel es gratis y no guarda nada para quien paga. Si te sirve y te apetece, puedes
+[apoyarlo por PayPal](https://www.paypal.me/RJimenez1820).
+
 ## Desarrollo
 
 Hacen falta Windows 10 (19041) u 11 y el SDK de .NET 11.
@@ -72,11 +95,14 @@ dotnet run --project src/Timonel
 | Redibujar el icono | `.\tools\new-icon.ps1` |
 | Crear el instalador, en `installer\Output` | `.\installer\build.ps1` |
 | Ensayar el instalador sin tocar el equipo | `.\installer\test.ps1` |
+| Ver qué se publicaría, sin publicar nada | `.\release.ps1 -Version X.Y.Z -DryRun` |
+| Publicar una versión | `.\release.ps1 -Version X.Y.Z` |
 
 La arquitectura y el porqué de cada decisión están en [CONTEXT.md](CONTEXT.md).
 
 ## Licencia
 
-Software libre bajo la [GNU General Public License v3.0](LICENSE): puedes usarlo, estudiarlo, modificarlo y
+Software libre bajo la [GNU General Public License v3.0](LICENSE), con un [permiso adicional](LICENSE-EXCEPTION.md) para
+combinarlo con WinUI: puedes usarlo, estudiarlo, modificarlo y
 redistribuirlo, siempre que los derivados conserven la misma licencia y publiquen su código fuente. Se ofrece sin ninguna
 garantía. El instalador lleva también WinUI, que tiene su propia licencia: ver [avisos de terceros](THIRD-PARTY-NOTICES.txt).

@@ -33,8 +33,9 @@ public sealed partial class AppSession : IDisposable
 
     /// <param name="settings">Contenido de <c>settings.json</c> con el que arranca la app, o <c>null</c> para los de fábrica.</param>
     /// <param name="winget">Un winget de mentira. Sin él, la página Programas preguntaría al de verdad.</param>
+    /// <param name="releases">Una carpeta que hace de GitHub. Sin ella no hay ninguna versión publicada.</param>
     /// <param name="traffic">Quien mide la red de mentira. Sin él corre el de verdad, que sin permiso no puede.</param>
-    public AppSession(string? settings = null, string? winget = null, string? traffic = null)
+    public AppSession(string? settings = null, string? winget = null, string? traffic = null, string? releases = null)
     {
         // El idioma se fija: los textos que buscan las pruebas no pueden depender del Windows en el que corran.
         JsonObject json = JsonNode.Parse(settings ?? "{}")!.AsObject();
@@ -43,6 +44,7 @@ public sealed partial class AppSession : IDisposable
         _start.Environment["TIMONEL_DATA"] = _data;
         _start.Environment["TIMONEL_WINGET"] = winget ?? Path.Combine(_data, "sin-winget.exe");
         _start.Environment["TIMONEL_REGISTRY"] = _registry;
+        if (releases is not null) _start.Environment["TIMONEL_RELEASES"] = releases;
         if (traffic is not null) _start.Environment["TIMONEL_TRAFFIC"] = traffic;
         Prepare(Registry.CurrentUser.CreateSubKey($@"{_registry}\user\Software\Microsoft\Windows\CurrentVersion\Run"));
         _app = FlaUI.Core.Application.Launch(_start);
@@ -173,8 +175,11 @@ public sealed partial class AppSession : IDisposable
 
     public void Open(string section) => Find($"Nav_{section}").Patterns.SelectionItem.Pattern.Select();
 
-    public static void Until(Func<bool> condition, string otherwise) =>
-        Assert.True(Retry.WhileFalse(condition, Timeout, ignoreException: true).Result, otherwise);
+    /// <param name="condition">Lo que tiene que llegar a cumplirse.</param>
+    /// <param name="otherwise">Qué decir si no llega.</param>
+    /// <param name="patience">Cuánto esperar, si no basta con <see cref="Timeout"/>.</param>
+    public static void Until(Func<bool> condition, string otherwise, TimeSpan? patience = null) =>
+        Assert.True(Retry.WhileFalse(condition, patience ?? Timeout, ignoreException: true).Result, otherwise);
 
     public void Dispose()
     {

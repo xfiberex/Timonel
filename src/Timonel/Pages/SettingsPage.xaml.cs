@@ -1,6 +1,8 @@
+using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Timonel.Core.Updating;
 using Timonel.Core.ViewModels;
 using Windows.System;
 
@@ -8,11 +10,40 @@ namespace Timonel.Pages;
 
 public sealed partial class SettingsPage : Page
 {
-    public SettingsPage() => InitializeComponent();
+    public SettingsPage()
+    {
+        InitializeComponent();
+        Loaded += (_, _) =>
+        {
+            AppUpdate.PropertyChanged += OnAppUpdateChanged;
+            UpdateButtons();
+        };
+        Unloaded += (_, _) => AppUpdate.PropertyChanged -= OnAppUpdateChanged;
+    }
 
     public SettingsViewModel ViewModel { get; } = App.Services.Settings;
 
+    public AppUpdateViewModel AppUpdate { get; } = App.Services.AppUpdate;
+
+    public static Uri SupportUri { get; } = new(AppLinks.Support);
+
+    public static Uri RepositoryUri { get; } = new(AppLinks.Repository);
+
+    public static Uri ReleasesUri { get; } = new(AppLinks.Releases);
+
     public static Visibility HasText(string text) => text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    private void OnAppUpdateChanged(object? sender, PropertyChangedEventArgs e) => UpdateButtons();
+
+    private void UpdateButtons()
+    {
+        CheckButton.IsEnabled = !AppUpdate.IsChecking;
+        UpdateButton.Visibility = AppUpdate.CanUpdate ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void OnCheckClick(object sender, RoutedEventArgs e) => await AppUpdate.CheckAsync();
+
+    private void OnUpdateClick(object sender, RoutedEventArgs e) => App.Services.ShowAppUpdate?.Invoke();
 
     private void OnAddProgramClick(object sender, RoutedEventArgs e) => AddProgram();
 

@@ -8,6 +8,7 @@ using Timonel.Core.Programs;
 using Timonel.Core.Services;
 using Timonel.Core.Startup;
 using Timonel.Core.Storage;
+using Timonel.Core.Updating;
 using Timonel.Core.ViewModels;
 using Timonel.Native;
 
@@ -81,7 +82,8 @@ internal sealed class AppServices
         Updates = new UpdatesViewModel(winget, ProgramWorker, permission, UpdateHistory, _settings, () => _ = SaveAsync(), TimeProvider.System, culture);
         Installed = new InstalledViewModel(winget, ProgramWorker, FindLeftovers, _settings, culture);
         Catalogue = new CatalogueViewModel(winget, ProgramWorker, permission, Installed, _settings);
-        UpdateReminder = new UpdateReminder(new UpdateWatch(Updates, _settings, TimeProvider.System), _settings, queue);
+        AppUpdate = CreateAppUpdate();
+        UpdateReminder = new UpdateReminder(new UpdateWatch(Updates, _settings, TimeProvider.System), AppUpdate, _settings, Heartbeat, queue);
 
         Watch = new DevelopmentWatch(this, _settings, killer, queue);
         Settings = new SettingsViewModel(_settings, programs, new OwnStartup(UserRegistry, Environment.ProcessPath!), () =>
@@ -136,6 +138,27 @@ internal sealed class AppServices
 #endif
         TrafficMeter.AsAdministrator(() => MainWindowHandle);
 
+    /// <summary>
+    /// Las versiones nuevas de Timonel. En los UI tests, <c>TIMONEL_RELEASES</c> es una carpeta que hace de GitHub; sin ella no
+    /// se pregunta a nadie.
+    /// </summary>
+    private AppUpdateViewModel CreateAppUpdate()
+    {
+        Version version = typeof(AppServices).Assembly.GetName().Version!;
+        string downloads = Path.Combine(DataFolder, "update");
+#if DEBUG
+        if (TestFolder is not null)
+        {
+            string releases = Environment.GetEnvironmentVariable("TIMONEL_RELEASES") ?? DataFolder;
+            return new AppUpdateViewModel(new AppUpdater(new TestReleases(releases), version, downloads), TestReleases.Launch, true, _settings, () => _ = SaveAsync(), TimeProvider.System);
+        }
+#endif
+
+        // El desinstalador solo está en la copia que puso el instalador.
+        bool isInstalled = File.Exists(Path.Combine(AppContext.BaseDirectory, "unins000.exe"));
+        return new AppUpdateViewModel(new AppUpdater(new GitHubReleases(), version, downloads), GitHubReleases.Launch, isInstalled, _settings, () => _ = SaveAsync(), TimeProvider.System);
+    }
+
     /// <summary>El winget que usa el proceso elevado.</summary>
     public static string? ElevatedWingetPath => IsWingetFake ? WingetPath : PackagedWinget.Find();
 
@@ -172,6 +195,12 @@ internal sealed class AppServices
     public DevelopmentWatch Watch { get; }
 
     public UpdateReminder UpdateReminder { get; }
+
+    /// <summary>Las versiones nuevas de Timonel.</summary>
+    public AppUpdateViewModel AppUpdate { get; }
+
+    /// <summary>Enseña la versión nueva y, si el usuario quiere, la instala. Lo pone la ventana.</summary>
+    public Action? ShowAppUpdate { get; set; }
 
     public HomeViewModel Home { get; }
 

@@ -90,6 +90,14 @@ cambia la carpeta; la usan los UI tests.
   XAML. `TextsTests` busca en el código los que falten. No se guardan en un campo estático: se quedarían en el idioma del
   primer uso. Las enumeraciones van con `Texts.List`, y lo que cuenta cosas concuerda en número.
 - **Las fechas y los decimales siguen la región de Windows**, no el idioma de la app.
+- **Timonel solo ejecuta su propia actualización si es exactamente la publicada.** `AppRelease.Parse` no acepta otro nombre,
+  otra dirección ni un release sin `.sha256`, y el archivo se queda cogido desde antes de comprobarlo hasta que está en marcha.
+  El hash sale del mismo sitio que el instalador: protege de una descarga alterada, no de que alguien entre en la cuenta de
+  GitHub.
+- **Nunca ofrece una versión anterior.** Una versión mala se arregla publicando otra mayor.
+- **Las notas de una versión se cortan por sus títulos** (`## English` y `## Descarga / Download`). Los escribe `release.ps1` y los
+  lee `AppRelease`: si cambian en uno, cambian en el otro.
+- **La versión solo está en `Directory.Build.props`**, y la cambia `release.ps1`.
 - **Timonel se instala en Program Files.** Se vuelve a abrir a sí mismo como administrador, y en una carpeta del usuario
   cualquier programa podría cambiarle el ejecutable antes.
 - **Cuando Windows o un instalador piden cerrar, Timonel se cierra**, también en la bandeja (`Notifier.Ending`). Con una
@@ -147,3 +155,7 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | El lado de aquí se busca en la tabla de conexiones | En lo recibido, Windows no deja claro a qué llama origen y a qué destino |
 | 2026-12-28 | Inno Setup, como en WingetUSoft y FormatDiskPro | Ya está probado y funciona sin empaquetar la app |
 | 2026-12-28 | El instalador descarga .NET 11 si falta, con versión y SHA-256 fijos | Se ejecuta como administrador: tiene que ser justo el que se comprobó. Dentro, la instalación ocuparía unos 84 MB más |
+| 2026-12-28 | GPL con un permiso adicional para el Windows App SDK | WinUI no es software libre. Sin ese permiso, quien redistribuyera una versión modificada no lo tendría claro |
+| 2026-12-28 | Avisar de versiones nuevas viene encendido | Es lo único que Timonel pide a internet por su cuenta. Sin él, casi nadie recibiría los arreglos. No envía nada, y nada se instala sin pedirlo |
+| 2026-12-28 | Solo se actualiza la copia que puso el instalador | A una compilada a mano le instalaría otra al lado |
+| 2026-12-28 | `release.ps1` lo lanza el usuario | Sube a GitHub y publica, y eso no se puede deshacer del todo |

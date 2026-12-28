@@ -29,6 +29,12 @@ public sealed class AppSettings
     /// <summary>Si la X esconde la ventana y Timonel sigue en la bandeja del sistema.</summary>
     public bool KeepInTray { get; set; }
 
+    /// <summary>Si pregunta a GitHub, al abrirse y una vez al día, si hay una versión nueva de Timonel.</summary>
+    public bool CheckForNewVersion { get; set; } = true;
+
+    /// <summary>La versión de Timonel cuyo aviso cerró el usuario, para no repetirlo.</summary>
+    public string DismissedVersion { get; set; } = "";
+
     /// <summary>Lo que Timonel no deja cerrar: ejecutables, scripts o proyectos.</summary>
     public List<string> ProtectedPrograms { get; set; } = [];
 

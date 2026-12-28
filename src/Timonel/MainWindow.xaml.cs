@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
 using Timonel.Core.Navigation;
 using Timonel.Core.Windowing;
+using Timonel.Dialogs;
 using Timonel.Pages;
 using Timonel.Shell;
 using Windows.Graphics;
@@ -74,6 +75,13 @@ public sealed partial class MainWindow : Window
         };
         App.Services.Watch.Attach(App.Services.MainWindowHandle, _notifier);
         App.Services.UpdateReminder.Attach(_notifier);
+        App.Services.ShowAppUpdate = () => _ = ShowAppUpdateAsync();
+        App.Services.AppUpdate.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(App.Services.AppUpdate.BannerText)) return;
+            UpdateBar.Message = App.Services.AppUpdate.BannerText;
+            UpdateBar.IsOpen = UpdateBar.Message.Length > 0;
+        };
         App.Services.Updates.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(App.Services.Updates.PendingCount)) ShowPendingUpdates();
@@ -192,6 +200,33 @@ public sealed partial class MainWindow : Window
             T("Cerrar igualmente", "Close anyway"),
             T("Seguir", "Keep going"),
             isActionDefault: false);
+    }
+
+    private void OnShowUpdateClick(object sender, RoutedEventArgs e) => _ = ShowAppUpdateAsync();
+
+    private void OnUpdateBarClosed(InfoBar sender, object args) => App.Services.AppUpdate.DismissBanner();
+
+    private async Task ShowAppUpdateAsync()
+    {
+        if (App.Services.AppUpdate.Available is not { } release) return;
+
+        // El instalador cerraría Timonel con un programa a medio instalar.
+        if (App.Services.ProgramWorker.IsRunning)
+        {
+            await DialogGate.ShowAsync(
+                new ContentDialog
+                {
+                    Title = T("Hay una instalación en marcha", "An installation is in progress"),
+                    Content = T("Cuando termine podrás actualizar Timonel.", "You’ll be able to update Timonel when it finishes."),
+                    CloseButtonText = T("Cerrar", "Close"),
+                },
+                Navigation.XamlRoot);
+            return;
+        }
+
+        var dialog = new UpdateDialog(App.Services.AppUpdate, release);
+        await DialogGate.ShowAsync(dialog, Navigation.XamlRoot);
+        if (dialog.HasStarted) Exit();
     }
 
     private void OnPaneToggleRequested(TitleBar sender, object args) =>

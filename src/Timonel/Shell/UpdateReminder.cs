@@ -1,12 +1,13 @@
 using Microsoft.UI.Dispatching;
 using Timonel.Core.Programs;
 using Timonel.Core.Storage;
+using Timonel.Core.ViewModels;
 
 namespace Timonel.Shell;
 
 /// <summary>
-/// El reloj que hace mirar si hay actualizaciones nuevas, también con la ventana minimizada. Apagado, como viene, no hace
-/// nada. Despierta cada hora, pero a winget solo se le pregunta una vez al día.
+/// El reloj que hace mirar si hay versiones nuevas, de los programas y del propio Timonel, también con la ventana minimizada.
+/// Despierta cada hora, pero solo se pregunta una vez al día, y con las dos cosas apagadas no hace nada.
 /// </summary>
 internal sealed class UpdateReminder
 {
@@ -17,8 +18,13 @@ internal sealed class UpdateReminder
     private readonly DispatcherQueueTimer _timer;
     private Notifier? _notifier;
 
-    public UpdateReminder(UpdateWatch watch, AppSettings settings, DispatcherQueue queue)
+    public UpdateReminder(UpdateWatch watch, AppUpdateViewModel app, AppSettings settings, Heartbeat heartbeat, DispatcherQueue queue)
     {
+        // Con la ventana a la vista ya lo dice ella.
+        app.Found += text =>
+        {
+            if (!heartbeat.IsRunning) _notifier?.Show("Timonel", text);
+        };
         _settings = settings;
         watch.Found += (title, text) => _notifier?.Show(title, text);
         _timer = queue.CreateTimer();
@@ -27,6 +33,7 @@ internal sealed class UpdateReminder
         {
             _timer.Interval = _next;
             _ = watch.CheckAsync();
+            _ = app.CheckAutomaticallyAsync();
         };
     }
 
@@ -41,7 +48,7 @@ internal sealed class UpdateReminder
     /// <summary>Se pone en marcha o se para según los ajustes.</summary>
     public void Apply()
     {
-        if (!_settings.NotifyUpdates)
+        if (!_settings.NotifyUpdates && !_settings.CheckForNewVersion)
         {
             _timer.Stop();
             _timer.Interval = _first;

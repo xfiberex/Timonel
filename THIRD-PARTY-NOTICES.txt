@@ -8,8 +8,8 @@ Timonel is distributed under the GNU GPL v3.0 (LICENSE file). The installer also
 its own license. Their full texts are in the "licenses" folder of the installation.
 
 1) Windows App SDK / WinUI 3 — © Microsoft Corporation
-   Microsoft Software License Terms. No es software libre: la GPL no se le aplica.
-   Not free software: the GPL does not apply to it.
+   Microsoft Software License Terms. No es software libre: la GPL no se le aplica. LICENSE-EXCEPTION.md permite juntarlos.
+   Not free software: the GPL does not apply to it. LICENSE-EXCEPTION.md allows combining both.
    https://github.com/microsoft/WindowsAppSDK
 
 2) CommunityToolkit.Mvvm — © .NET Foundation and Contributors

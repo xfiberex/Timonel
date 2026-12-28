@@ -54,6 +54,12 @@ public sealed partial class SettingsViewModel(AppSettings settings, DevPrograms 
         set => Change(settings.KeepInTray != value, () => settings.KeepInTray = value, nameof(KeepInTray));
     }
 
+    public bool CheckForNewVersion
+    {
+        get => settings.CheckForNewVersion;
+        set => Change(settings.CheckForNewVersion != value, () => settings.CheckForNewVersion = value, nameof(CheckForNewVersion));
+    }
+
     public bool ZombieFinder
     {
         get => settings.ZombieFinder;

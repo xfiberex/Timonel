@@ -26,8 +26,8 @@ function Check([string]$what, [bool]$isTrue) {
     if ($isTrue) { Write-Host "[OK] $what" -ForegroundColor Green } else { Write-Host "[X] $what" -ForegroundColor Red; $script:failures++ }
 }
 
-function Invoke-Setup([string]$file, [string]$folder, [string]$log) {
-    (Start-Process $file "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=`"$folder`"", "/LOG=`"$work\$log.log`"" -Wait -PassThru).ExitCode
+function Invoke-Setup([string]$file, [string]$folder, [string]$log, [string]$extra = "/update=0") {
+    (Start-Process $file $extra, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=`"$folder`"", "/LOG=`"$work\$log.log`"" -Wait -PassThru).ExitCode
 }
 
 $publish = New-Publish
@@ -51,9 +51,13 @@ try {
     Check "No quedan archivos de la versión anterior" (-not (Test-Path (Join-Path $app "sobra.dll")))
     Check "Los datos siguen ahí" (Test-Path (Join-Path $env:TIMONEL_DATA "settings.json"))
 
-    # Desinstalar con la app abierta no puede dejarla a medias.
-    $running = Start-Process $exe "--background" -PassThru
+    # Como cuando se actualiza a sí mismo: al terminar tiene que volver a abrirse.
+    $code = Invoke-Setup $second $app "sola" "/update=1"
     Start-Sleep -Seconds 6
+    $running = Get-Process Timonel -ErrorAction SilentlyContinue | Where-Object Path -eq $exe | Select-Object -First 1
+    Check "Tras actualizarse a sí mismo vuelve a abrirse" ($code -eq 0 -and $null -ne $running)
+
+    # Desinstalar con la app abierta no puede dejarla a medias.
     $uninstaller = Join-Path $app "unins000.exe"
     Start-Process $uninstaller "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
     Check "No se desinstala con Timonel abierto" ((Test-Path $exe) -and -not $running.HasExited)

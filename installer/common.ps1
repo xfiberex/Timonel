@@ -14,7 +14,7 @@ function New-Publish {
     & dotnet publish (Join-Path $root "src\Timonel\Timonel.csproj") -c Release --nologo -v q -p:DebugType=none -o $out | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "No se pudo publicar." }
 
-    Copy-Item (Join-Path $root "LICENSE"), (Join-Path $root "THIRD-PARTY-NOTICES.txt") $out
+    Copy-Item (Join-Path $root "LICENSE"), (Join-Path $root "LICENSE-EXCEPTION.md"), (Join-Path $root "THIRD-PARTY-NOTICES.txt") $out
     $licenses = New-Item -ItemType Directory (Join-Path $out "licenses")
     $assets = Get-Content (Join-Path $root "src\Timonel\obj\project.assets.json") -Raw | ConvertFrom-Json
     $packages = @($assets.packageFolders.PSObject.Properties.Name)[0]
