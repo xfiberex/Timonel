@@ -90,6 +90,11 @@ cambia la carpeta; la usan los UI tests.
   XAML. `TextsTests` busca en el código los que falten. No se guardan en un campo estático: se quedarían en el idioma del
   primer uso. Las enumeraciones van con `Texts.List`, y lo que cuenta cosas concuerda en número.
 - **Las fechas y los decimales siguen la región de Windows**, no el idioma de la app.
+- **Timonel se instala en Program Files.** Se vuelve a abrir a sí mismo como administrador, y en una carpeta del usuario
+  cualquier programa podría cambiarle el ejecutable antes.
+- **Cuando Windows o un instalador piden cerrar, Timonel se cierra**, también en la bandeja (`Notifier.Ending`). Con una
+  instalación en marcha dice que no.
+- **El instalador vacía su carpeta antes de copiar**, así que no deja elegirla y se niega con una que no sea de Timonel.
 - **Nada bloqueante en el hilo de la interfaz.** Las lecturas van en `Task.Run`.
 
 ## Decisiones
@@ -140,3 +145,5 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | En Conexiones, solo la dirección, sin opción para ver nombres | Timonel no envía nada fuera del equipo |
 | 2026-12-27 | El consumo, con el seguimiento de eventos y no con los contadores de cada conexión TCP | Los contadores también piden permiso, y se dejan UDP, que es buena parte de la navegación |
 | 2026-12-27 | El lado de aquí se busca en la tabla de conexiones | En lo recibido, Windows no deja claro a qué llama origen y a qué destino |
+| 2026-12-28 | Inno Setup, como en WingetUSoft y FormatDiskPro | Ya está probado y funciona sin empaquetar la app |
+| 2026-12-28 | El instalador descarga .NET 11 si falta, con versión y SHA-256 fijos | Se ejecuta como administrador: tiene que ser justo el que se comprobó. Dentro, la instalación ocuparía unos 84 MB más |

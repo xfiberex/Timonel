@@ -58,6 +58,8 @@ public sealed partial class MainWindow : Window
         _notifier = new Notifier(App.Services.MainWindowHandle, IconPath, DispatcherQueue);
         _notifier.Opened += BringToFront;
         _notifier.ExitRequested += () => _ = ExitAsync();
+        _notifier.MayEnd = () => !App.Services.ProgramWorker.IsRunning;
+        _notifier.Ending += Exit;
         App.Services.Notifier = _notifier;
         App.Services.ApplyTray();
         SingleInstance.Listen(() => DispatcherQueue.TryEnqueue(BringToFront));
@@ -168,8 +170,11 @@ public sealed partial class MainWindow : Window
     /// <summary>Cierra la app. A mitad de una instalación pregunta antes: se quedaría sin nadie que cuente cómo acabó.</summary>
     private async Task ExitAsync()
     {
-        if (App.Services.ProgramWorker.IsRunning && !await ConfirmExitAsync()) return;
+        if (!App.Services.ProgramWorker.IsRunning || await ConfirmExitAsync()) Exit();
+    }
 
+    private void Exit()
+    {
         _isExiting = true;
         App.Services.ProgramWorker.Cancel();
         Close();

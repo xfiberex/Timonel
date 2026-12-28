@@ -19,6 +19,7 @@
 | **8** | Cerrar procesos elevados o de otros usuarios, con permiso en cada cierre | ✅ Hecha |
 | **9a** | Conexiones: con qué equipos habla cada programa, y quién está conectado a este | ✅ Hecha |
 | **9b** | Conexiones: cuánto consume cada una | ✅ Hecha |
+| **10** | Instalador | ✅ Hecha |
 
 ## Límites de coste
 
@@ -62,3 +63,10 @@ el consumo en marcha, porque pide permiso.
 - **Cerrar la sesión de otro usuario.** La vista Usuarios enseña lo que consume cada uno, pero no actúa sobre ellos.
 - **GPU** en Rendimiento.
 - **Tareas programadas en Arranque.** Algunos programas se abren al iniciar sesión con una tarea, y esas no salen.
+
+## Antes de publicarlo
+
+- **El código tiene que estar a la vista.** La GPL lo pide al dar el instalador a otros, y el repositorio es privado.
+- **Permiso para WinUI.** No es software libre. Conviene añadir a la licencia la excepción de la sección 7 de la GPL que permite
+  juntarlos.
+- **Firma.** Sin certificado, Windows avisa de que no conoce al editor.

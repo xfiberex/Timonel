@@ -1,0 +1,28 @@
+Timonel — Avisos de terceros / Third-party notices
+==================================================
+
+Timonel se distribuye con la licencia GNU GPL v3.0 (archivo LICENSE). El instalador incluye además estos componentes,
+cada uno con su propia licencia. Sus textos completos están en la carpeta «licenses» de la instalación.
+
+Timonel is distributed under the GNU GPL v3.0 (LICENSE file). The installer also includes these components, each under
+its own license. Their full texts are in the "licenses" folder of the installation.
+
+1) Windows App SDK / WinUI 3 — © Microsoft Corporation
+   Microsoft Software License Terms. No es software libre: la GPL no se le aplica.
+   Not free software: the GPL does not apply to it.
+   https://github.com/microsoft/WindowsAppSDK
+
+2) CommunityToolkit.Mvvm — © .NET Foundation and Contributors
+   MIT License.
+   https://github.com/CommunityToolkit/dotnet
+
+No van dentro del instalador / Not included in the installer:
+
+   .NET Runtime — © .NET Foundation and Contributors — MIT License
+   Se descarga de Microsoft si falta. / Downloaded from Microsoft if missing.
+
+   winget — © Microsoft Corporation — MIT License
+   Timonel usa el que ya trae Windows. / Timonel uses the one that comes with Windows.
+
+Partes del código vienen de WingetUSoft (MIT) y ProcessDevKill (GPL v3.0), del mismo autor.
+Parts of the code come from WingetUSoft (MIT) and ProcessDevKill (GPL v3.0), by the same author.

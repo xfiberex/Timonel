@@ -70,6 +70,8 @@ dotnet run --project src/Timonel
 | Ver las ventanas mientras corren los UI tests | `dotnet test tests\Timonel.UiTests` |
 | Medir tamaño, arranque, memoria y CPU | `.\tools\measure.ps1` |
 | Redibujar el icono | `.\tools\new-icon.ps1` |
+| Crear el instalador, en `installer\Output` | `.\installer\build.ps1` |
+| Ensayar el instalador sin tocar el equipo | `.\installer\test.ps1` |
 
 La arquitectura y el porqué de cada decisión están en [CONTEXT.md](CONTEXT.md).
 
@@ -77,4 +79,4 @@ La arquitectura y el porqué de cada decisión están en [CONTEXT.md](CONTEXT.md
 
 Software libre bajo la [GNU General Public License v3.0](LICENSE): puedes usarlo, estudiarlo, modificarlo y
 redistribuirlo, siempre que los derivados conserven la misma licencia y publiquen su código fuente. Se ofrece sin ninguna
-garantía.
+garantía. El instalador lleva también WinUI, que tiene su propia licencia: ver [avisos de terceros](THIRD-PARTY-NOTICES.txt).

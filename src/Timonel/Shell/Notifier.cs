@@ -20,6 +20,8 @@ internal sealed unsafe partial class Notifier
     private const uint IconMessage = 0x8001;
     private const uint ContextMenu = 0x7B, Selected = 0x400, KeySelected = 0x401, NoticeClicked = 0x405;
 
+    private const uint QueryEndSession = 0x11, EndSession = 0x16;
+
     private const int SubclassId = 2;
     private const nuint OpenItem = 1, ExitItem = 2;
     private const uint ReturnsChoice = 0x100, OpensUpwards = 0x20, RightButton = 0x2;
@@ -55,6 +57,12 @@ internal sealed unsafe partial class Notifier
 
     /// <summary>Han elegido salir.</summary>
     public event Action? ExitRequested;
+
+    /// <summary>Windows o un instalador preguntan si la app se puede cerrar.</summary>
+    public Func<bool>? MayEnd { get; set; }
+
+    /// <summary>La app se tiene que cerrar ya, sin preguntar.</summary>
+    public event Action? Ending;
 
     /// <summary>Si el icono está puesto y se va a quedar: solo entonces se puede esconder la ventana sin perderla.</summary>
     public bool IsKept => _isKept && _isShown;
@@ -151,6 +159,10 @@ internal sealed unsafe partial class Notifier
             _current?.OnIcon((uint)lParam & 0xFFFF, (short)(wParam & 0xFFFF), (short)((wParam >> 16) & 0xFFFF));
             return 0;
         }
+
+        // Lo manda Windows al apagarse, y un instalador que quiere cambiar los archivos de la app.
+        if (message == QueryEndSession && _current?.MayEnd?.Invoke() == false) return 0;
+        if (message == EndSession && wParam != 0) _current?._queue.TryEnqueue(() => _current?.Ending?.Invoke());
 
         if (message == _taskbarCreated) _current?.OnTaskbarCreated();
         return DefSubclassProc(window, message, wParam, lParam);

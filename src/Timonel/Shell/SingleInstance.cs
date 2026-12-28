@@ -12,6 +12,9 @@ internal static partial class SingleInstance
 {
     private const int AnyProcess = -1;
 
+    /// <summary>Con un nombre fijo, para que el desinstalador sepa que hay un Timonel abierto.</summary>
+    private static Mutex? _presence;
+
     private static EventWaitHandle? _call;
     private static RegisteredWaitHandle? _wait;
 
@@ -45,6 +48,7 @@ internal static partial class SingleInstance
     /// <summary>Atiende a los que vengan después. Avisa desde otro hilo.</summary>
     public static void Listen(Action show)
     {
+        _presence = new Mutex(false, @"Local\Timonel");
         if (_call is not null) _wait = ThreadPool.RegisterWaitForSingleObject(_call, (_, _) => show(), null, Timeout.Infinite, executeOnlyOnce: false);
     }
 
