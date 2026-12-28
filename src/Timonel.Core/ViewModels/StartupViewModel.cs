@@ -147,6 +147,9 @@ public sealed partial class StartupViewModel(IStartupList list, ProcessMonitor m
             if (exit == StartupExit.Done && now?.IsEnabled != isEnabled) exit = StartupExit.Refused;
             return exit switch
             {
+                StartupExit.Done when row.Entry.IsMissing => (isEnabled
+                    ? T("Está activado, pero no se abrirá: su archivo ya no existe.", "It’s enabled, but it won’t open: its file no longer exists.")
+                    : T("Windows ya no intentará abrirlo. Su archivo ya no existe.", "Windows won’t try to open it anymore. Its file no longer exists."), true),
                 StartupExit.Done => (isEnabled
                     ? T("Se abrirá la próxima vez que inicies sesión.", "It will open the next time you sign in.")
                     : row.Entry.RunsAtOtherTimes ? T(

@@ -178,6 +178,11 @@ public sealed class StartupTests : IDisposable
         Assert.Contains("Sigue instalado", message);
         Assert.Equal(("Atajo", false), (viewModel.Rows[0].Name, viewModel.Rows[0].IsEnabled));
 
+        // De lo que ya no está no se dice que siga instalado ni que se vaya a abrir.
+        StartupRow missing = viewModel.Rows.Single(r => r.Entry.Key == "Viejo");
+        Assert.Equal(("Windows ya no intentará abrirlo. Su archivo ya no existe.", true), await viewModel.SetAsync(missing, false));
+        Assert.Equal(("Está activado, pero no se abrirá: su archivo ya no existe.", true), await viewModel.SetAsync(missing, true));
+
         // Lo que se desinstaló entretanto no se da por cambiado.
         _machine.DeleteSubKeyTree(Run);
         (message, isFine) = await viewModel.SetAsync(viewModel.Rows.Single(r => r.Entry.Key == "Común"), false);

@@ -12,6 +12,9 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 - **Scheduled tasks, in Startup**: programs that a scheduled task opens when you sign in are listed too, and you can disable
   them. Windows’ own tasks aren’t shown.
 
+### Fixed
+- In Startup, when you disabled a program whose file no longer exists, Timonel said it was still installed.
+
 ## [0.2.0] — 2026-12-28
 
 ### Added

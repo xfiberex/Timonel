@@ -12,6 +12,9 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 - **Las tareas programadas, en Arranque**: los programas que se abren al iniciar sesión con una tarea también salen, y se
   pueden desactivar. Las de Windows no se enseñan.
 
+### Corregido
+- En Arranque, al desactivar un programa cuyo archivo ya no existe, Timonel decía que seguía instalado.
+
 ## [0.2.0] — 2026-12-28
 
 ### Añadido
