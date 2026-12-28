@@ -24,6 +24,14 @@
 | **12** | GPU en Rendimiento (0.2.0) | ✅ Hecha |
 | **13** | Tareas programadas en Arranque (0.3.0) | ✅ Hecha |
 
+## Ahora toca
+
+Antes de empezar otra función:
+
+- [ ] **Usar la 0.3.0 unos días** en los dos equipos, el de sobremesa y la laptop, y apuntar aquí lo que falte o moleste.
+- [ ] **Medir la 0.3.0 en la laptop** con `.\tools\measure.ps1 -Seconds 8` y completar con sus cifras la tabla de abajo. Hay que cerrar
+  antes Timonel, también en la bandeja.
+
 ## Límites de coste
 
 Se miden con `tools\measure.ps1` al cerrar cada fase, siempre en el mismo equipo: Ryzen 3 7320U con 7,2 GB de RAM.
@@ -57,8 +65,7 @@ la mañana había dado 72 con batería: el equipo cambia más las cifras que las
 medir las dos versiones seguidas.
 
 **Fase 13, las tareas programadas.** Medida solo en Arranque y a la vez que la 0.2.0, el 2026-12-28, en el equipo de sobremesa
-(Ryzen 7 5800XT, 32 GB), así que no se compara con la tabla. Tras tres visitas, 84,1 MB frente a 87,5 MB, y la misma CPU. Falta la
-medición completa en el equipo de siempre.
+(Ryzen 7 5800XT, 32 GB), así que no se compara con la tabla. Tras tres visitas, 84,1 MB frente a 87,5 MB, y la misma CPU.
 
 ## Fuera de alcance
 
