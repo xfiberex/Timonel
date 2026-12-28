@@ -24,27 +24,29 @@
 
 Se miden con `tools\measure.ps1` al cerrar cada fase, siempre en el mismo equipo: Ryzen 3 7320U con 7,2 GB de RAM.
 
-Todas son del 2026-12-27. La CPU es del equipo entero, y el tamaño no cuenta el runtime de .NET. Desde la fase 4c, cada sección se mide 8 segundos y no 15.
+Son del 2026-12-27, salvo la última. La CPU es del equipo entero, y el tamaño no cuenta el runtime de .NET. Desde la fase 4c, cada sección se mide 8 segundos y no 15.
 
 El arranque es el de una copia recién publicada, y la primera vez varía mucho, de 1,5 a 3 s. Las siguientes son unos 0,75 s.
 
-| | Fase 1 | Fase 2 | Fase 3a | Fase 3b | Fase 4a | Fase 4b | Fase 4c | Fase 5 | Fase 6 | Memoria |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Tamaño publicado | 94,4 MB | 94,7 MB | 94,8 MB | 94,9 MB | 95,1 MB | 95,2 MB | 95,3 MB | 95,4 MB | 95,5 MB | 95,5 MB |
-| Arranque hasta que existe la ventana | 2,5 s | 1,3 y 1,7 s | 1,5 s | 1,5 s | 1,7 s | 1,7 s | 1,6 s | 1,7 s | 1,7 s | 3,1 s |
-| Inicio | 60,6 MB, 0,63 % | 63,3 MB, 0,48 % | 71,8 MB, 0,56 % | 72,4 MB, 0,60 % | 72,5 MB, 0,61 % | 72,4 MB, 0,62 % | 72,5 MB, 0,51 % | 74 MB, 0,56 % | 75,4 MB, 0,90 % | 72,4 MB, 0,59 % |
-| Procesos | — | 98,1 MB, 0,59 % | 104 MB, 0,52 % | 108,2 MB, 0,70 % | 103,8 MB, 0,89 % | 108,9 MB, 0,86 % | 103,2 MB, 0,71 % | 104,6 MB, 0,46 % | 103,8 MB, 0,44 % | 90,2 MB, 0,27 % |
-| Procesos, detalles | — | — | — | — | — | — | — | — | 113,3 MB, 0,46 % | 92,6 MB, 0,24 % |
-| Rendimiento | — | 100,4 MB, 0,18 % | 108,7 MB, 0,20 % | 107 MB, 0,25 % | 107 MB, 0,30 % | 113 MB, 0,20 % | 110,1 MB, 0,27 % | 109,9 MB, 0,24 % | 116,7 MB, 0,39 % | 96,1 MB, 0,29 % |
-| Servicios | — | — | — | 110 MB, 0,16 % | 109,5 MB, 0,27 % | 114,5 MB, 0,25 % | 107,4 MB, 0,22 % | 107,2 MB, 0,17 % | 112,9 MB, 0,24 % | 89,8 MB, 0,12 % |
-| Servicios, todos | — | — | — | — | — | — | — | — | 117,1 MB, 0,15 % | 93,4 MB, 0,17 % |
-| Programas | — | — | — | — | 113,4 MB, 0,12 % | 118,6 MB, 0,10 % | 111,8 MB, 0,02 % | 110,6 MB, 0,07 % | 121 MB, 0,17 % | 92,4 MB, 0,10 % |
-| Arranque (sección) | — | — | — | — | — | — | — | 113,6 MB, 0,02 % | 125 MB, 0,05 % | 94,2 MB, 0,07 % |
-| Limpieza | — | — | — | — | — | — | — | 121,9 MB, 0,10 % | 141,4 MB, 0,07 % | 92,2 MB, 0,05 % |
-| Minimizada | 60,6 MB, 0,01 % | 96,8 MB, 0,03 % | 104,7 MB, 0,01 % | 109,9 MB, 0,00 % | 113,4 MB, 0,03 % | 118,6 MB, 0,05 % | 111,8 MB, 0,05 % | 122,1 MB, 0,05 % | 141,5 MB, 0,10 % | 91,4 MB, 0,10 % |
+| | Fase 1 | Fase 2 | Fase 3a | Fase 3b | Fase 4a | Fase 4b | Fase 4c | Fase 5 | Fase 6 | Memoria | Fases 7 a 9 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Tamaño publicado | 94,4 MB | 94,7 MB | 94,8 MB | 94,9 MB | 95,1 MB | 95,2 MB | 95,3 MB | 95,4 MB | 95,5 MB | 95,5 MB | 95,9 MB |
+| Arranque hasta que existe la ventana | 2,5 s | 1,3 y 1,7 s | 1,5 s | 1,5 s | 1,7 s | 1,7 s | 1,6 s | 1,7 s | 1,7 s | 3,1 s | 1,8 s |
+| Inicio | 60,6 MB, 0,63 % | 63,3 MB, 0,48 % | 71,8 MB, 0,56 % | 72,4 MB, 0,60 % | 72,5 MB, 0,61 % | 72,4 MB, 0,62 % | 72,5 MB, 0,51 % | 74 MB, 0,56 % | 75,4 MB, 0,90 % | 72,4 MB, 0,59 % | 71,9 MB, 0,63 % |
+| Procesos | — | 98,1 MB, 0,59 % | 104 MB, 0,52 % | 108,2 MB, 0,70 % | 103,8 MB, 0,89 % | 108,9 MB, 0,86 % | 103,2 MB, 0,71 % | 104,6 MB, 0,46 % | 103,8 MB, 0,44 % | 90,2 MB, 0,27 % | 89,8 MB, 0,66 % |
+| Procesos, detalles | — | — | — | — | — | — | — | — | 113,3 MB, 0,46 % | 92,6 MB, 0,24 % | 91,9 MB, 0,29 % |
+| Rendimiento | — | 100,4 MB, 0,18 % | 108,7 MB, 0,20 % | 107 MB, 0,25 % | 107 MB, 0,30 % | 113 MB, 0,20 % | 110,1 MB, 0,27 % | 109,9 MB, 0,24 % | 116,7 MB, 0,39 % | 96,1 MB, 0,29 % | 96,8 MB, 0,41 % |
+| Conexiones | — | — | — | — | — | — | — | — | — | — | 92,7 MB, 0,24 % |
+| Servicios | — | — | — | 110 MB, 0,16 % | 109,5 MB, 0,27 % | 114,5 MB, 0,25 % | 107,4 MB, 0,22 % | 107,2 MB, 0,17 % | 112,9 MB, 0,24 % | 89,8 MB, 0,12 % | 91,6 MB, 0,19 % |
+| Servicios, todos | — | — | — | — | — | — | — | — | 117,1 MB, 0,15 % | 93,4 MB, 0,17 % | 95,7 MB, 0,22 % |
+| Programas | — | — | — | — | 113,4 MB, 0,12 % | 118,6 MB, 0,10 % | 111,8 MB, 0,02 % | 110,6 MB, 0,07 % | 121 MB, 0,17 % | 92,4 MB, 0,10 % | 94,3 MB, 0,07 % |
+| Arranque (sección) | — | — | — | — | — | — | — | 113,6 MB, 0,02 % | 125 MB, 0,05 % | 94,2 MB, 0,07 % | 102,5 MB, 0,24 % |
+| Limpieza | — | — | — | — | — | — | — | 121,9 MB, 0,10 % | 141,4 MB, 0,07 % | 92,2 MB, 0,05 % | 93,1 MB, 0,07 % |
+| Minimizada | 60,6 MB, 0,01 % | 96,8 MB, 0,03 % | 104,7 MB, 0,01 % | 109,9 MB, 0,00 % | 113,4 MB, 0,03 % | 118,6 MB, 0,05 % | 111,8 MB, 0,05 % | 122,1 MB, 0,05 % | 141,5 MB, 0,10 % | 91,4 MB, 0,10 % | 92,8 MB, 0,10 % |
 
-**Falta medir las fases 7, 8 y 9, y .NET 11.** Se hicieron en otro equipo, y las cifras no se podrían comparar. La 7a se comparó allí
-con la versión anterior, y no cambiaban ni el tamaño, ni el arranque, ni la memoria.
+La columna «Fases 7 a 9» es del 2026-12-28, con .NET 11, batería y poca memoria libre. La CPU de Procesos es ruido de medir solo
+8 segundos: en tandas de 30, esta versión y la anterior dan lo mismo, cerca del 0,4 %, también con .NET 11. Conexiones se midió sin
+el consumo en marcha, porque pide permiso.
 
 ## Fuera de alcance
 
