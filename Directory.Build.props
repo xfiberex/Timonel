@@ -6,7 +6,7 @@
     <LangVersion>latest</LangVersion>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <NeutralLanguage>es</NeutralLanguage>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Product>Timonel</Product>
     <Authors>xfiberex</Authors>
   </PropertyGroup>
