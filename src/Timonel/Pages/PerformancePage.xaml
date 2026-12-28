@@ -23,6 +23,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <StackPanel Grid.ColumnSpan="2" Spacing="4">
@@ -146,6 +147,34 @@
                         SecondaryName="{controls:T Es='Envía', En='Send'}"
                         SecondaryValues="{x:Bind ViewModel.Sent, Mode=OneWay}"
                         Values="{x:Bind ViewModel.Received, Mode=OneWay}" />
+                </Grid>
+            </Border>
+            <Border x:Name="Card5" Style="{StaticResource CardStyle}" Visibility="{x:Bind ViewModel.HasGpu, Mode=OneWay}">
+                <Grid RowSpacing="4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="GPU" />
+                        <TextBlock
+                            HorizontalAlignment="Right"
+                            AutomationProperties.AutomationId="GpuNow"
+                            Style="{ThemeResource BodyStrongTextBlockStyle}"
+                            Text="{x:Bind ViewModel.GpuText, Mode=OneWay}" />
+                    </Grid>
+                    <TextBlock
+                        Grid.Row="1"
+                        AutomationProperties.AutomationId="GpuDetail"
+                        Style="{StaticResource DetailStyle}"
+                        Text="{x:Bind ViewModel.GpuDetail, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                    <controls:LineChart
+                        Grid.Row="2"
+                        AutomationProperties.AutomationId="ChartGpu"
+                        AutomationProperties.Name="{controls:T Es='Gráfica de GPU, últimos dos minutos', En='GPU chart, last two minutes'}"
+                        Values="{x:Bind ViewModel.Gpu, Mode=OneWay}" />
                 </Grid>
             </Border>
         </Grid>

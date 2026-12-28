@@ -6,11 +6,14 @@ using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Core.ViewModels;
 
-/// <summary>Estado de la página Rendimiento: cuatro gráficas con los dos últimos minutos.</summary>
+/// <summary>Estado de la página Rendimiento: las gráficas de los dos últimos minutos.</summary>
 public sealed partial class PerformanceViewModel : ObservableObject
 {
     private readonly SystemMonitor _monitor;
     private readonly CultureInfo _culture;
+
+    /// <summary>La lectura anterior, para el porcentaje de cada tarjeta gráfica por separado.</summary>
+    private SystemReading? _previous;
 
     public PerformanceViewModel(SystemMonitor monitor, string processorName, CultureInfo culture)
     {
@@ -52,6 +55,21 @@ public sealed partial class PerformanceViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string DiskDetail { get; private set; } = "";
+
+    /// <summary>Si hay alguna tarjeta gráfica que enseñar.</summary>
+    [ObservableProperty]
+    public partial bool HasGpu { get; private set; }
+
+    /// <summary>La más ocupada en cada momento.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<double?> Gpu { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial string GpuText { get; private set; } = HomeViewModel.Unknown;
+
+    /// <summary>Cuál es y su memoria. Con varias, una por línea y con su porcentaje.</summary>
+    [ObservableProperty]
+    public partial string GpuDetail { get; private set; } = "";
 
     [ObservableProperty]
     public partial IReadOnlyList<double?> Received { get; private set; } = [];
@@ -107,11 +125,31 @@ public sealed partial class PerformanceViewModel : ObservableObject
         DiskText = Percent(last.DiskActive);
         DiskDetail = T($"Lee {Rate(last.DiskRead)}, escribe {Rate(last.DiskWrite)}", $"Reads {Rate(last.DiskRead)}, writes {Rate(last.DiskWrite)}");
 
+        HasGpu = reading.Gpus.Count > 0;
+        Gpu = [.. history.Select(s => s.Gpu)];
+        GpuText = Percent(last.Gpu);
+        
+        // Sin dato en la gráfica tampoco lo hay para cada una: la lectura anterior es de antes de una pausa.
+        double seconds = last.Gpu is null || _previous is null ? 0 : (reading.Timestamp - _previous.Timestamp).TotalSeconds;
+        GpuDetail = string.Join("\n", reading.Gpus.Select(g => Describe(g, seconds, isAlone: reading.Gpus.Count == 1)));
+        _previous = reading;
+
         Received = [.. history.Select(s => s.Received)];
         Sent = [.. history.Select(s => s.Sent)];
         ReceivedText = Rate(last.Received);
         SentText = Rate(last.Sent);
         NetworkMaximum = RoundScale(history.Max(s => Math.Max(s.Received ?? 0, s.Sent ?? 0)));
+    }
+
+    private string Describe(GpuCounters gpu, double seconds, bool isAlone)
+    {
+        // Las integradas usan la memoria del equipo, y su memoria propia puede ser nada.
+        Capacity memory = gpu.Dedicated.Total > 0 ? gpu.Dedicated : gpu.Shared;
+        string used = $"{Format.Bytes(memory.Used, _culture)} {T("de", "of")} {Format.Bytes(memory.Total, _culture)}";
+        if (isAlone) return $"{gpu.Name}, {used}";
+
+        double? usage = GpuCounters.UsagePercent(_previous?.Gpus.FirstOrDefault(p => p.Id == gpu.Id), gpu, seconds);
+        return $"{gpu.Name}: {Percent(usage)}, {used}";
     }
 
     private string Percent(double? value) => value is { } v ? Format.Percent(v, _culture) : HomeViewModel.Unknown;

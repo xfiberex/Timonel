@@ -159,3 +159,4 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-28 | Avisar de versiones nuevas viene encendido | Es lo único que Timonel pide a internet por su cuenta. Sin él, casi nadie recibiría los arreglos. No envía nada, y nada se instala sin pedirlo |
 | 2026-12-28 | Solo se actualiza la copia que puso el instalador | A una compilada a mano le instalaría otra al lado |
 | 2026-12-28 | `release.ps1` lo lanza el usuario | Sube a GitHub y publica, y eso no se puede deshacer del todo |
+| 2026-12-28 | La GPU se lee con `D3DKMTQueryStatistics` y no con los contadores de rendimiento | Dan lo mismo, comprobado, pero los contadores tardaron 3 segundos en este equipo y esto 8 ms. La estructura está poco documentada: si Windows la cambiara, la GPU no se enseñaría o lo cazaría `Gpus_HaveSensibleFigures` |

@@ -39,5 +39,10 @@ public sealed class NavigationTests : IDisposable
 
         foreach (string id in new[] { "CpuNow", "MemoryNow", "DiskNow" })
             AppSession.Until(() => _session.Find(id).Name.EndsWith('%'), $"{id} sigue sin valor.");
+
+        // En una máquina virtual puede no haber tarjeta gráfica, y entonces no se enseña.
+        if (_session.Window.FindFirstDescendant(cf => cf.ByAutomationId("ChartGpu")) is not { } gpu) return;
+        Assert.Equal("Gráfica de GPU, últimos dos minutos", gpu.Name);
+        AppSession.Until(() => _session.Find("GpuNow").Name.EndsWith('%'), "La GPU sigue sin valor.");
     }
 }

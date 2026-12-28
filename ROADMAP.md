@@ -21,6 +21,7 @@
 | **9b** | Conexiones: cuánto consume cada una | ✅ Hecha |
 | **10** | Instalador | ✅ Hecha |
 | **11** | Publicación: licencia, corte de versiones y actualizarse solo | ✅ Hecha |
+| **12** | GPU en Rendimiento (0.2.0) | ✅ Hecha |
 
 ## Límites de coste
 
@@ -50,6 +51,10 @@ La columna «Fases 7 a 9» es del 2026-12-28, con .NET 11, batería y poca memor
 8 segundos: en tandas de 30, esta versión y la anterior dan lo mismo, cerca del 0,4 %, también con .NET 11. Conexiones se midió sin
 el consumo en marcha, porque pide permiso.
 
+**0.2.0, con la GPU.** 96 MB publicados. El 2026-12-28, con corriente, Inicio daba unos 82 MB en esta versión, en la 0.1.0 y en la que por
+la mañana había dado 72 con batería: el equipo cambia más las cifras que las versiones. Para saber si algo ha engordado hay que
+medir las dos versiones seguidas.
+
 ## Fuera de alcance
 
 - **«Liberar memoria».** Vaciar la memoria de los procesos baja el porcentaje un momento, pero Windows tiene que volver a
@@ -62,7 +67,6 @@ el consumo en marcha, porque pide permiso.
 - **Red en Procesos.** Se mide en Conexiones, mientras se mira. Una columna en Procesos pediría permiso en otra sección más.
 - **Cortar una conexión.** Windows lo permite con TCP y permiso de administrador, pero muchos programas la vuelven a abrir.
 - **Cerrar la sesión de otro usuario.** La vista Usuarios enseña lo que consume cada uno, pero no actúa sobre ellos.
-- **GPU** en Rendimiento.
 - **Tareas programadas en Arranque.** Algunos programas se abren al iniciar sesión con una tarea, y esas no salen.
 
 ## Antes de publicarlo

@@ -24,6 +24,9 @@ public sealed record SystemReading
     /// <summary>Tráfico de red, o <c>null</c> sin conexión.</summary>
     public NetworkCounters? Network { get; init; }
 
+    /// <summary>Las tarjetas gráficas; vacío si Windows no las da.</summary>
+    public IReadOnlyList<GpuCounters> Gpus { get; init; } = [];
+
     /// <summary>Procesos en ejecución.</summary>
     public int ProcessCount { get; init; }
 

@@ -107,7 +107,7 @@ public sealed partial class TextsTests : IDisposable
     [Fact]
     public void Xaml_HasNoTextInASingleLanguage()
     {
-        string[] names = ["Timonel", "CPU", "Auto-Kill", "Zombie Finder"];
+        string[] names = ["Timonel", "CPU", "GPU", "Auto-Kill", "Zombie Finder"];
 
         Assert.Empty(Sources("*.xaml").SelectMany(f => LooseAttribute().Matches(File.ReadAllText(f))
             .Where(m => !names.Contains(m.Groups[1].Value)).Select(m => $"{Path.GetFileName(f)}: {m.Value}")));

@@ -44,6 +44,16 @@ public class SystemReaderTests
         Assert.InRange(usage.Value, 0, 100);
     }
 
+    /// <summary>La estructura de Windows que se lee no está documentada del todo: si cambiara, saldrían números absurdos.</summary>
+    [Fact]
+    public void Gpus_HaveSensibleFigures() => Assert.All(_reading.Gpus, g =>
+    {
+        Assert.NotEqual("", g.Name);
+        Assert.InRange(g.Engines.Count, 1, 128);
+        Assert.InRange(g.Shared.Total, 1ul, _reading.Memory.Total);
+        Assert.InRange(g.Dedicated.Total, 0ul, 256ul << 30);
+    });
+
     [Fact]
     public void Disk_CountersAreAvailableWithoutAdministrator()
     {

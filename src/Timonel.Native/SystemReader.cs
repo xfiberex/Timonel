@@ -14,6 +14,8 @@ public sealed partial class SystemReader : ISystemReader
 {
     private const uint DiskPerformanceControl = 0x70020;
 
+    private readonly GpuReader _gpus = new();
+
     /// <summary>Nombre comercial del procesador.</summary>
     public static string ProcessorName { get; } =
         (Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString", null) as string)?.Trim()
@@ -35,6 +37,7 @@ public sealed partial class SystemReader : ISystemReader
             SystemDrive = ReadDrive(root),
             Disk = ReadDisk(drive),
             Network = ReadNetwork(),
+            Gpus = _gpus.Read(),
             ProcessCount = (int)info.ProcessCount,
             ThreadCount = (int)info.ThreadCount,
             Uptime = TimeSpan.FromMilliseconds(Environment.TickCount64),

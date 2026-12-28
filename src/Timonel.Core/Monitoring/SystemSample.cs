@@ -10,8 +10,9 @@ namespace Timonel.Core.Monitoring;
 /// <param name="DiskWrite">Bytes escritos por segundo.</param>
 /// <param name="Received">Bytes recibidos de la red por segundo.</param>
 /// <param name="Sent">Bytes enviados a la red por segundo.</param>
+/// <param name="Gpu">Lo que trabajó la tarjeta gráfica más ocupada, de 0 a 100.</param>
 public readonly record struct SystemSample(
-    double? Cpu, double? Memory, double? DiskActive, double? DiskRead, double? DiskWrite, double? Received, double? Sent)
+    double? Cpu, double? Memory, double? DiskActive, double? DiskRead, double? DiskWrite, double? Received, double? Sent, double? Gpu)
 {
     /// <summary>Compara dos lecturas; sin una anterior solo se conoce la memoria.</summary>
     public static SystemSample Between(SystemReading? previous, SystemReading current)
@@ -41,7 +42,7 @@ public readonly record struct SystemSample(
             };
         }
 
-        return sample;
+        return sample with { Gpu = current.Gpus.Max(g => GpuCounters.UsagePercent(previous.Gpus.FirstOrDefault(p => p.Id == g.Id), g, seconds)) };
     }
 
     /// <summary>Aumento por segundo de un contador, o <c>null</c> si retrocedió o no pasó el tiempo.</summary>

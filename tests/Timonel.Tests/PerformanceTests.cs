@@ -40,6 +40,60 @@ public class PerformanceTests
     }
 
     [Fact]
+    public async Task Gpu_IsAsBusyAsItsBusiestEngine()
+    {
+        _reader.Next = _reader.Next with { Gpus = [Gpu(1, "Integrada", dedicated: 0, 0, 0)] };
+        await _monitor.RefreshAsync();
+        Assert.True(_viewModel.HasGpu);
+        Assert.Equal("—", _viewModel.GpuText);
+
+        // Un segundo de vídeo y medio de 3D en dos segundos.
+        _reader.Next = _reader.Next with { Timestamp = TimeSpan.FromSeconds(2), Gpus = [Gpu(1, "Integrada", dedicated: 0, 5_000_000, 10_000_000)] };
+        await _monitor.RefreshAsync();
+        Assert.Equal("50 %", _viewModel.GpuText);
+        Assert.Equal("Integrada, 1,0 GB de 4,0 GB", _viewModel.GpuDetail);
+    }
+
+    [Fact]
+    public async Task SeveralGpus_ShowTheBusiest_AndTellThemApart()
+    {
+        _reader.Next = _reader.Next with { Gpus = [Gpu(1, "Integrada", 0, 0), Gpu(2, "Dedicada", 8, 0)] };
+        await _monitor.RefreshAsync();
+        _reader.Next = _reader.Next with { Timestamp = TimeSpan.FromSeconds(1), Gpus = [Gpu(1, "Integrada", 0, 1_000_000), Gpu(2, "Dedicada", 8, 8_000_000)] };
+        await _monitor.RefreshAsync();
+
+        Assert.Equal("80 %", _viewModel.GpuText);
+        Assert.Equal("Integrada: 10 %, 1,0 GB de 4,0 GB\nDedicada: 80 %, 2,0 GB de 8,0 GB", _viewModel.GpuDetail);
+
+        // Tras una pausa no se sabe lo que pasó: ni en la gráfica ni en cada una.
+        _monitor.Pause();
+        _reader.Next = _reader.Next with { Timestamp = TimeSpan.FromSeconds(100) };
+        await _monitor.RefreshAsync();
+        Assert.StartsWith("Integrada: —", _viewModel.GpuDetail);
+    }
+
+    [Fact]
+    public async Task ReplacedGpu_OrNone_LeavesAGapInsteadOfASpike()
+    {
+        _reader.Next = _reader.Next with { Gpus = [Gpu(1, "Vieja", 0, 0)] };
+        await _monitor.RefreshAsync();
+        _reader.Next = _reader.Next with { Timestamp = TimeSpan.FromSeconds(1), Gpus = [Gpu(2, "Nueva", 0, 9_000_000_000)] };
+        await _monitor.RefreshAsync();
+        Assert.Null(_viewModel.Gpu[^1]);
+
+        _reader.Next = _reader.Next with { Timestamp = TimeSpan.FromSeconds(2), Gpus = [] };
+        await _monitor.RefreshAsync();
+        Assert.False(_viewModel.HasGpu);
+        Assert.Null(_viewModel.Gpu[^1]);
+    }
+
+    private static GpuCounters Gpu(long id, string name, ulong dedicated, params ulong[] engines)
+    {
+        const ulong Gb = 1024ul * 1024 * 1024;
+        return new GpuCounters(id, name, engines, new Capacity(dedicated * Gb, dedicated == 0 ? 0 : (dedicated - 2) * Gb), new Capacity(4 * Gb, 3 * Gb));
+    }
+
+    [Fact]
     public async Task ChangingNetwork_LeavesAGapInsteadOfASpike()
     {
         await _monitor.RefreshAsync();
