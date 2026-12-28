@@ -22,7 +22,7 @@
 | **10** | Instalador | ✅ Hecha |
 | **11** | Publicación: licencia, corte de versiones y actualizarse solo | ✅ Hecha |
 | **12** | GPU en Rendimiento (0.2.0) | ✅ Hecha |
-| **13** | Tareas programadas en Arranque | ✅ Hecha |
+| **13** | Tareas programadas en Arranque (0.3.0) | ✅ Hecha |
 
 ## Límites de coste
 
@@ -66,12 +66,13 @@ medición completa en el equipo de siempre.
   cargarla. En su lugar, la app dirá qué consume y dejará cerrarlo o quitarlo del arranque.
 - **Antivirus y recortes con OCR.** Como mucho, un acceso a los de Windows.
 - **Salud de discos.** Es terreno de FormatDiskPro.
+- **Cerrar la sesión de otro usuario.** Solo sirve en equipos compartidos, puede hacer perder trabajo sin guardar y ya está en el
+  Administrador de tareas. La vista Usuarios se queda en enseñar lo que consume cada uno.
 
 ## Pendiente dentro de lo ya hecho
 
 - **Red en Procesos.** Se mide en Conexiones, mientras se mira. Una columna en Procesos pediría permiso en otra sección más.
 - **Cortar una conexión.** Windows lo permite con TCP y permiso de administrador, pero muchos programas la vuelven a abrir.
-- **Cerrar la sesión de otro usuario.** La vista Usuarios enseña lo que consume cada uno, pero no actúa sobre ellos.
 
 ## Publicación
 

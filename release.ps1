@@ -32,6 +32,11 @@
     Solo el paso 7, sobre una versión ya publicada.
 
 .EXAMPLE
+    .\release.ps1 -Version 0.2.0
+
+    Lo normal: prueba y, solo si todo pasa, publica.
+
+.EXAMPLE
     .\release.ps1 -Version 0.2.0 -DryRun
     .\release.ps1 -Version 0.2.0 -SkipTests
     .\release.ps1 -Version 0.2.0 -VerifyOnly
