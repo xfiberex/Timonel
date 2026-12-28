@@ -104,7 +104,7 @@
                                     Source="{x:Bind controls:IconCache.Get(IconPath)}" />
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Name}" />
-                                    <TextBlock Style="{StaticResource DetailStyle}" Text="{x:Bind Detail}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Style="{StaticResource DetailStyle}" Text="{x:Bind Detail}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Detail}" />
                                 </StackPanel>
                                 <StackPanel
                                     Grid.Column="2"

@@ -37,7 +37,7 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
 - **Limpieza.** Archivos temporales, cachés de navegadores y de paquetes (npm, pnpm, NuGet…) y la papelera, con lo que ocupa
   cada cosa. Y los archivos de más de 100 MB, que se envían a la papelera.
 - **Arranque.** Qué se abre con Windows, cuánto ocupa ahora, y activarlo o desactivarlo. También las aplicaciones de Microsoft
-  Store. No desinstala nada.
+  Store y las tareas programadas que se ejecutan al iniciar sesión. No desinstala nada.
 - **Conexiones.** Con qué equipos habla cada programa, por qué puerto y si es internet o la red local. También los puertos
   abiertos, y quién usa este equipo por Escritorio remoto. Solo direcciones: averiguar sus nombres las enviaría fuera.
   Con permiso de administrador, mide además cuánto recibe y envía cada programa y cada conexión, mientras lo miras.

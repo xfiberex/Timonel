@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Timonel.Core.Processes;
 using Timonel.Core.Startup;
@@ -29,6 +30,7 @@ public sealed partial class StartupRow(StartupEntry entry, string memoryText) : 
                 StartupSource.StoreApp => "Microsoft Store",
                 StartupSource.UserFolder => T("Carpeta Inicio", "Startup folder"),
                 StartupSource.MachineFolder => T("Carpeta Inicio, para todos los usuarios", "Startup folder, for all users"),
+                StartupSource.Task => DescribeTask(),
                 _ => Entry.NeedsAdministrator ? T("Para todos los usuarios", "For all users") : "",
             };
             return string.Join(" · ", new[] { Entry.IsMissing ? T("El archivo ya no existe", "The file no longer exists") : Entry.Publisher, origin }.Where(t => t.Length > 0));
@@ -58,6 +60,21 @@ public sealed partial class StartupRow(StartupEntry entry, string memoryText) : 
         IsEnabled = entry.IsEnabled;
         StateText = Describe(entry);
     }
+
+    /// <summary>Con el nombre de la tarea, que es como se busca en el Programador, salvo que ya sea el de la fila.</summary>
+    private string DescribeTask()
+    {
+        string kind = Entry.RunsAtOtherTimes
+            ? T("Tarea programada, también en otros momentos", "Scheduled task, also at other times")
+            : T("Tarea programada", "Scheduled task");
+
+        // Algunas acaban en el identificador de la cuenta, que no dice nada y el lector de pantalla leería entero.
+        string name = AccountId().Replace(Entry.TaskName, "");
+        return Entry.TaskName == Entry.Name || name.Length == 0 ? kind : $"{kind}: {name}";
+    }
+
+    [GeneratedRegex(@"[-_ ]*S-1-5-21(-\d+)+$")]
+    private static partial Regex AccountId();
 
     private static string Describe(StartupEntry entry) => entry.IsEnabled ? T("Activado", "Enabled") : T("Desactivado", "Disabled");
 }
@@ -132,6 +149,9 @@ public sealed partial class StartupViewModel(IStartupList list, ProcessMonitor m
             {
                 StartupExit.Done => (isEnabled
                     ? T("Se abrirá la próxima vez que inicies sesión.", "It will open the next time you sign in.")
+                    : row.Entry.RunsAtOtherTimes ? T(
+                        "Ya no se abrirá con Windows ni en los demás momentos que tenía programados. Sigue instalado, y puedes volver a activarlo.",
+                        "It won’t open with Windows anymore, or at the other times it was scheduled for. It’s still installed, and you can enable it again.")
                     : T(
                         "Ya no se abrirá con Windows. Sigue instalado, y puedes abrirlo cuando quieras.",
                         "It won’t open with Windows anymore. It’s still installed, and you can open it whenever you like."), true),

@@ -20,6 +20,9 @@ public enum StartupSource
 
     /// <summary>Una aplicación de Microsoft Store.</summary>
     StoreApp,
+
+    /// <summary>Una tarea programada que se ejecuta al iniciar sesión.</summary>
+    Task,
 }
 
 /// <summary>Algo que se abre al iniciar sesión, o que se abriría si no estuviera desactivado.</summary>
@@ -40,11 +43,22 @@ public sealed record StartupEntry(StartupSource Source, string Key, string Name,
     /// <summary>Si lo decide una directiva y no se puede cambiar desde aquí.</summary>
     public bool IsLocked { get; init; }
 
-    /// <summary>Si es de todos los usuarios, y por eso hace falta permiso.</summary>
+    /// <summary>El nombre de la tarea, si es una; si no, vacío.</summary>
+    public string TaskName { get; init; } = "";
+
+    /// <summary>Si la tarea se ejecuta también en otros momentos, y al desactivarla deja de hacerlo en todos.</summary>
+    public bool RunsAtOtherTimes { get; init; }
+
+    /// <summary>Si el ejecutable es una herramienta de Windows, como PowerShell: lo que ocupen las que haya abiertas no es de este.</summary>
+    public bool IsSharedTool { get; init; }
+
+    /// <summary>
+    /// Si es de todos los usuarios, y por eso hace falta permiso. Con una tarea no se sabe hasta que Windows dice que no.
+    /// </summary>
     public bool NeedsAdministrator => StartupCommand.IsForEveryone(Source);
 
     /// <summary>Si un ejecutable en marcha es de este programa.</summary>
-    public bool Owns(string? path) => path is not null && (Folder.Length > 0
+    public bool Owns(string? path) => path is not null && !IsSharedTool && (Folder.Length > 0
         ? path.StartsWith(Folder.TrimEnd('\\') + '\\', StringComparison.OrdinalIgnoreCase)
         : Path.Length > 0 && path.Equals(Path, StringComparison.OrdinalIgnoreCase));
 }
@@ -74,15 +88,15 @@ public interface IStartupList
     IReadOnlyList<StartupEntry> Read();
 
     /// <summary>
-    /// Activa o desactiva uno. No borra nada: usa la misma marca que el Administrador de tareas. Bloquea mientras el usuario
-    /// contesta a Windows.
+    /// Activa o desactiva uno. No borra nada: usa la misma marca que el Administrador de tareas o, si es una tarea, la del
+    /// Programador. Bloquea mientras el usuario contesta a Windows.
     /// </summary>
     StartupExit Set(StartupEntry entry, bool isEnabled);
 }
 
 /// <summary>
 /// Un encargo para el proceso elevado, y su traducción a la línea de comandos. Solo sirve para activar o desactivar algo que
-/// ya esté en la lista de todos los usuarios.
+/// ya esté en la lista de todos los usuarios, o una tarea que se ejecute al iniciar sesión y no sea de Windows.
 /// </summary>
 public sealed record StartupCommand
 {
@@ -105,7 +119,8 @@ public sealed record StartupCommand
 
     /// <summary>Crea un encargo, o <c>null</c> si no hace falta permiso o el nombre no vale.</summary>
     public static StartupCommand? Create(StartupSource source, string key, bool isEnabled) =>
-        IsForEveryone(source) && key.Length is > 0 and <= 255 && !key.Any(c => c == '"' || char.IsControl(c)) ? new StartupCommand(source, key, isEnabled) : null;
+        (source == StartupSource.Task ? key.StartsWith('\\') && !LogonTask.IsOfWindows(key) : IsForEveryone(source))
+            && key.Length is > 0 and <= 255 && !key.Any(c => c == '"' || char.IsControl(c)) ? new StartupCommand(source, key, isEnabled) : null;
 
     /// <summary>Los argumentos con los que se lanza el proceso elevado.</summary>
     public IReadOnlyList<string> ToArguments() => [Switch, IsEnabled ? Enable : Disable, $"{Source}", Key];

@@ -6,16 +6,18 @@ using Timonel.Core.Startup;
 namespace Timonel.Native;
 
 /// <summary>
-/// Lo que se abre al iniciar sesión: el registro, las carpetas Inicio y las aplicaciones de la Store. No mira las tareas
-/// programadas ni los servicios.
+/// Lo que se abre al iniciar sesión: el registro, las carpetas Inicio, las aplicaciones de la Store y las tareas programadas.
+/// No mira los servicios.
 /// </summary>
 /// <param name="user">La raíz del registro del usuario.</param>
 /// <param name="machine">La raíz del registro del equipo.</param>
 /// <param name="userFolder">La carpeta Inicio del usuario.</param>
 /// <param name="machineFolder">La carpeta Inicio común.</param>
+/// <param name="tasks">Las tareas programadas, o <c>null</c> para no mirarlas.</param>
 /// <param name="elevate">Lleva un encargo al proceso elevado.</param>
 public sealed class StartupList(
-    RegistryKey user, RegistryKey machine, string userFolder, string machineFolder, Func<StartupCommand, StartupExit> elevate) : IStartupList
+    RegistryKey user, RegistryKey machine, string userFolder, string machineFolder, ILogonTasks? tasks,
+    Func<StartupCommand, StartupExit> elevate) : IStartupList
 {
     private const string Windows = @"Microsoft\Windows\CurrentVersion";
     private const string Approved = $@"Software\{Windows}\Explorer\StartupApproved";
@@ -28,6 +30,7 @@ public sealed class StartupList(
     public static StartupList OfThisComputer(Func<nint> ownerWindow) => new(
         Registry.CurrentUser, Registry.LocalMachine,
         Environment.GetFolderPath(Environment.SpecialFolder.Startup), Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup),
+        new LogonTasks(),
         command =>
         {
             int? exit = Elevation.Run(command.ToArguments(), ownerWindow(), out bool isCancelled);
@@ -43,6 +46,7 @@ public sealed class StartupList(
     public StartupExit Run(IReadOnlyList<string> arguments)
     {
         if (StartupCommand.Parse(arguments) is not { } command) return StartupExit.BadRequest;
+        if (command.Source == StartupSource.Task) return SetTask(command.Key, command.IsEnabled) ?? StartupExit.Refused;
 
         // Solo lo que ya está en la lista: así no se puede escribir cualquier nombre en el registro.
         return ReadKeys(command.Source).Contains(command.Key, StringComparer.OrdinalIgnoreCase)
@@ -55,13 +59,15 @@ public sealed class StartupList(
     [
         .. ReadRun(StartupSource.UserRun), .. ReadRun(StartupSource.MachineRun), .. ReadRun(StartupSource.MachineRun32),
         .. ReadFolder(StartupSource.UserFolder), .. ReadFolder(StartupSource.MachineFolder), .. StoreStartup.Read(user),
+        .. tasks?.Read() ?? [],
     ];
 
     /// <inheritdoc />
     public StartupExit Set(StartupEntry entry, bool isEnabled)
     {
         if (entry.IsLocked) return StartupExit.Refused;
-        if (entry.NeedsAdministrator)
+        if (entry.Source == StartupSource.Task && SetTask(entry.Key, isEnabled) is { } exit) return exit;
+        if (entry.NeedsAdministrator || entry.Source == StartupSource.Task)
             return StartupCommand.Create(entry.Source, entry.Key, isEnabled) is { } command ? elevate(command) : StartupExit.Refused;
 
         try
@@ -71,6 +77,19 @@ public sealed class StartupList(
         catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException)
         {
             return StartupExit.Refused;
+        }
+    }
+
+    /// <summary>Cambia una tarea con los permisos que haya. <c>null</c> si no bastan.</summary>
+    private StartupExit? SetTask(string path, bool isEnabled)
+    {
+        try
+        {
+            return tasks?.Set(path, isEnabled) ?? StartupExit.NotFound;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 
@@ -147,16 +166,22 @@ public sealed class StartupList(
         return StartupExit.Done;
     }
 
-    private static (string Title, string Publisher) Describe(string executable)
+    /// <summary>Si un archivo está dentro de una carpeta.</summary>
+    internal static bool IsInside(string path, string folder) => path.StartsWith(folder.TrimEnd('\\') + '\\', StringComparison.OrdinalIgnoreCase);
+
+    internal static (string Title, string Publisher) Describe(string executable)
     {
         try
         {
             var version = FileVersionInfo.GetVersionInfo(executable);
-            return (version.FileDescription?.Trim() ?? "", version.CompanyName?.Trim() ?? "");
+            return (Real(version.FileDescription), Real(version.CompanyName));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             return ("", "");
         }
+
+        // Visual Studio pone «TODO: <descripción>» en los proyectos nuevos, y hay quien lo publica así.
+        static string Real(string? text) => text?.Trim() is { } real && !real.StartsWith("TODO:", StringComparison.Ordinal) ? real : "";
     }
 }

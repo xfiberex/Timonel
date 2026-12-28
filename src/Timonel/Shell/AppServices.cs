@@ -105,7 +105,7 @@ internal sealed class AppServices
 
     /// <summary>
     /// Lo que se abre con Windows. En los UI tests, <c>TIMONEL_REGISTRY</c> es una clave de prueba: así no cambian el
-    /// arranque de quien los lanza.
+    /// arranque de quien los lanza, ni ven sus tareas programadas.
     /// </summary>
     private StartupList StartupList
     {
@@ -115,7 +115,7 @@ internal sealed class AppServices
             if (Environment.GetEnvironmentVariable("TIMONEL_REGISTRY") is { Length: > 0 } key)
             {
                 RegistryKey root = Registry.CurrentUser.CreateSubKey(key);
-                return new StartupList(UserRegistry, root.CreateSubKey("machine"), Path.Combine(DataFolder, "inicio"), "", _ => StartupExit.Cancelled);
+                return new StartupList(UserRegistry, root.CreateSubKey("machine"), Path.Combine(DataFolder, "inicio"), "", null, _ => StartupExit.Cancelled);
             }
 #endif
             return StartupList.OfThisComputer(() => MainWindowHandle);

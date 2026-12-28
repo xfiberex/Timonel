@@ -19,6 +19,7 @@ public sealed class StartupTests : IDisposable
     private readonly RegistryKey _user;
     private readonly RegistryKey _machine;
     private readonly List<StartupCommand> _elevated = [];
+    private readonly FakeTasks _tasks = new();
     private readonly StartupList _list;
 
     public StartupTests()
@@ -28,9 +29,10 @@ public sealed class StartupTests : IDisposable
         StartupList list = null!;
 
         // El «elevado» recibe la línea de comandos, como el de verdad.
-        list = _list = new StartupList(_user, _machine, _folder, "", command =>
+        list = _list = new StartupList(_user, _machine, _folder, "", _tasks, command =>
         {
             _elevated.Add(command);
+            _tasks.IsAdministrator = true;
             return list.Run(command.ToArguments());
         });
         Add(_user, Run, "Bloc", $"\"{Exe}\" /algo");
@@ -141,6 +143,10 @@ public sealed class StartupTests : IDisposable
     [InlineData(StartupExit.BadRequest, "delete", "MachineRun", "Común")]
     [InlineData(StartupExit.BadRequest, "disable", "MachineRun", "Com\"ún")]
     [InlineData(StartupExit.BadRequest, "disable", "MachineRun", "")]
+    [InlineData(StartupExit.NotFound, "disable", "Task", @"\Inventada")]
+    [InlineData(StartupExit.BadRequest, "disable", "Task", @"\Microsoft\Windows\Defrag\ScheduledDefrag")]
+    [InlineData(StartupExit.BadRequest, "disable", "Task", @"\microsoft\WINDOWS\Defrag\ScheduledDefrag")]
+    [InlineData(StartupExit.BadRequest, "disable", "Task", "Suelta")]
     public void ElevatedSide_RejectsWhatItShould(StartupExit expected, params string[] arguments)
     {
         Assert.Equal(expected, _list.Run([StartupCommand.Switch, .. arguments]));
@@ -190,6 +196,139 @@ public sealed class StartupTests : IDisposable
         Assert.True(app.Owns(@"C:\Apps\Uno\otro.exe"));
         Assert.False(app.Owns(@"C:\Apps\Uno2\otro.exe"));
         Assert.False(app.Owns(null));
+    }
+
+    [Theory]
+    [InlineData(@"\Mía", false)]
+    [InlineData(@"\De todos", true)]
+    public void Task_AsksForPermissionOnlyWhenWindowsRefuses(string path, bool elevates)
+    {
+        _tasks.Entries.Add(new StartupEntry(StartupSource.Task, path, "Uno", "", Exe, true));
+
+        Assert.Equal(StartupExit.Done, _list.Set(_list.Read()[^1], false));
+
+        Assert.False(_list.Read()[^1].IsEnabled);
+        Assert.Equal(elevates ? [path] : [], _elevated.Select(c => c.Key));
+    }
+
+    [Theory]
+    [InlineData("<LogonTrigger/>", true, false)]
+    [InlineData("<LogonTrigger><Enabled>true</Enabled><UserId>yo</UserId></LogonTrigger>", true, false)]
+    [InlineData("<LogonTrigger/><CalendarTrigger/>", true, true)]
+    [InlineData("<LogonTrigger/><RegistrationTrigger/>", true, false)]
+    [InlineData("<LogonTrigger/><TimeTrigger><Enabled>false</Enabled></TimeTrigger>", true, false)]
+    [InlineData("<LogonTrigger><EndBoundary>2027-01-01T00:00:00</EndBoundary></LogonTrigger>", true, false)]
+    [InlineData("<LogonTrigger><EndBoundary>2026-01-01T00:00:00</EndBoundary></LogonTrigger>", false, false)]
+    [InlineData("<LogonTrigger><Enabled>false</Enabled></LogonTrigger>", false, false)]
+    [InlineData("<LogonTrigger><UserId>otro</UserId></LogonTrigger>", false, false)]
+    [InlineData("<BootTrigger/><CalendarTrigger/>", false, false)]
+    [InlineData("", false, false)]
+    public void Task_CountsOnlyIfItRunsWhenThisPersonSignsIn(string triggers, bool counts, bool runsAtOtherTimes)
+    {
+        LogonTask? task = Parse(triggers, "<UserId>yo</UserId><LogonType>InteractiveToken</LogonType>");
+
+        Assert.Equal(counts ? new LogonTask("a.exe", runsAtOtherTimes) : null, task);
+    }
+
+    [Fact]
+    public void Task_OfAnotherAccount_CountsOnlyIfItRunsWithoutItsSession()
+    {
+        Assert.Null(Parse("<LogonTrigger/>", "<UserId>otro</UserId><LogonType>InteractiveToken</LogonType>"));
+        Assert.NotNull(Parse("<LogonTrigger/>", "<UserId>otro</UserId><LogonType>Password</LogonType>"));
+        Assert.NotNull(Parse("<LogonTrigger/>", "<GroupId>S-1-5-32-545</GroupId>"));
+        Assert.Null(LogonTask.Parse("esto no es una tarea", _ => false, DateTime.Now));
+    }
+
+    [Theory]
+    [InlineData(@"\Microsoft\Windows", true)]
+    [InlineData(@"\Microsoft\Windows\Defrag\ScheduledDefrag", true)]
+    [InlineData(@"\Microsoft\Office\Office Startup Maintenance", false)]
+    [InlineData(@"\Microsoft\WindowsOtra\Tarea", false)]
+    [InlineData(@"\Tarea", false)]
+    public void Task_IsOfWindows_ByItsFolder(string path, bool expected) => Assert.Equal(expected, LogonTask.IsOfWindows(path));
+
+    /// <summary>Con el Programador de verdad, y una tarea propia que nunca llega a ejecutarse.</summary>
+    [Fact]
+    public void RealTask_IsListedAndSwitched_WithoutPermission()
+    {
+        string folder = $"Timonel.Tests.{Guid.NewGuid():N}";
+        string me = System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value;
+        dynamic service = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service")!)!;
+        service.Connect();
+        dynamic root = service.GetFolder(@"\"), tests = root.CreateFolder(folder, null);
+        try
+        {
+            tests.RegisterTask("Prueba", Definition($"<LogonTrigger><UserId>{me}</UserId></LogonTrigger>", $"<UserId>{me}</UserId><LogonType>InteractiveToken</LogonType>", "%windir%/System32/cmd.exe"), 2, null, null, 3, null);
+            tests.RegisterTask("Diaria", Definition("<TimeTrigger><StartBoundary>2020-01-01T00:00:00</StartBoundary></TimeTrigger>", $"<UserId>{me}</UserId><LogonType>InteractiveToken</LogonType>", "cmd.exe"), 2, null, null, 3, null);
+            var tasks = new LogonTasks();
+
+            StartupEntry entry = Assert.Single(tasks.Read(), e => e.Key.StartsWith($@"\{folder}\", StringComparison.Ordinal));
+            Assert.Equal(($@"\{folder}\Prueba", "Prueba", true, true), (entry.Key, entry.Name, entry.IsEnabled, entry.IsSharedTool));
+            Assert.Equal(Path.Combine(Environment.SystemDirectory, "cmd.exe"), entry.Path, ignoreCase: true);
+            Assert.False(entry.IsMissing);
+
+            Assert.Equal(StartupExit.Done, tasks.Set(entry.Key, false));
+            Assert.False(tasks.Read().Single(e => e.Key == entry.Key).IsEnabled);
+            Assert.Equal(StartupExit.Done, tasks.Set(entry.Key, true));
+            Assert.True(tasks.Read().Single(e => e.Key == entry.Key).IsEnabled);
+
+            // Lo que no se ejecuta al iniciar sesión no se toca, aunque exista.
+            Assert.Equal(StartupExit.NotFound, tasks.Set($@"\{folder}\Diaria", false));
+            Assert.True((bool)tests.GetTask("Diaria").Enabled);
+            Assert.Equal(StartupExit.NotFound, tasks.Set($@"\{folder}\No está", false));
+        }
+        finally
+        {
+            foreach (string name in new[] { "Prueba", "Diaria" })
+            {
+                try { tests.DeleteTask(name, 0); }
+                catch (FileNotFoundException) { }
+            }
+
+            root.DeleteFolder(folder, 0);
+        }
+    }
+
+    [Theory]
+    [InlineData("OneDrive Startup Task-S-1-5-21-1-2-3-1000", false, "Uno, Activado, Tarea programada: OneDrive Startup Task")]
+    [InlineData("Copia", true, "Uno, Activado, Tarea programada, también en otros momentos: Copia")]
+    [InlineData("Uno", false, "Uno, Activado, Tarea programada")]
+    public void Row_NamesTheTask(string task, bool runsAtOtherTimes, string expected)
+    {
+        var entry = new StartupEntry(StartupSource.Task, @"\" + task, "Uno", "", Exe, true) { TaskName = task, RunsAtOtherTimes = runsAtOtherTimes };
+
+        Assert.Equal(expected, new StartupRow(entry, "").ToString());
+    }
+
+    private static LogonTask? Parse(string triggers, string principal) =>
+        LogonTask.Parse(Definition(triggers, principal, "a.exe"), account => account == "otro", new DateTime(2026, 12, 28));
+
+    private static string Definition(string triggers, string principal, string command) => $"""
+        <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+          <Triggers>{triggers}</Triggers>
+          <Principals><Principal id="A">{principal}</Principal></Principals>
+          <Actions Context="A"><Exec><Command>{command}</Command><Arguments>/c exit</Arguments></Exec></Actions>
+        </Task>
+        """;
+
+    /// <summary>Un Programador de tareas donde solo se puede cambiar «Mía» sin permiso.</summary>
+    private sealed class FakeTasks : ILogonTasks
+    {
+        public List<StartupEntry> Entries { get; } = [];
+
+        public bool IsAdministrator { get; set; }
+
+        public IReadOnlyList<StartupEntry> Read() => [.. Entries];
+
+        public StartupExit Set(string path, bool isEnabled)
+        {
+            int index = Entries.FindIndex(e => e.Key == path);
+            if (index < 0) return StartupExit.NotFound;
+            if (path != @"\Mía" && !IsAdministrator) throw new UnauthorizedAccessException();
+
+            Entries[index] = Entries[index] with { IsEnabled = isEnabled };
+            return StartupExit.Done;
+        }
     }
 
     private static void Add(RegistryKey root, string path, string name, string command)

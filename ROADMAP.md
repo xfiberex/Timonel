@@ -22,6 +22,7 @@
 | **10** | Instalador | ✅ Hecha |
 | **11** | Publicación: licencia, corte de versiones y actualizarse solo | ✅ Hecha |
 | **12** | GPU en Rendimiento (0.2.0) | ✅ Hecha |
+| **13** | Tareas programadas en Arranque | ✅ Hecha |
 
 ## Límites de coste
 
@@ -55,6 +56,10 @@ el consumo en marcha, porque pide permiso.
 la mañana había dado 72 con batería: el equipo cambia más las cifras que las versiones. Para saber si algo ha engordado hay que
 medir las dos versiones seguidas.
 
+**Fase 13, las tareas programadas.** Medida solo en Arranque y a la vez que la 0.2.0, el 2026-12-28, en el equipo de sobremesa
+(Ryzen 7 5800XT, 32 GB), así que no se compara con la tabla. Tras tres visitas, 84,1 MB frente a 87,5 MB, y la misma CPU. Falta la
+medición completa en el equipo de siempre.
+
 ## Fuera de alcance
 
 - **«Liberar memoria».** Vaciar la memoria de los procesos baja el porcentaje un momento, pero Windows tiene que volver a
@@ -67,10 +72,9 @@ medir las dos versiones seguidas.
 - **Red en Procesos.** Se mide en Conexiones, mientras se mira. Una columna en Procesos pediría permiso en otra sección más.
 - **Cortar una conexión.** Windows lo permite con TCP y permiso de administrador, pero muchos programas la vuelven a abrir.
 - **Cerrar la sesión de otro usuario.** La vista Usuarios enseña lo que consume cada uno, pero no actúa sobre ellos.
-- **Tareas programadas en Arranque.** Algunos programas se abren al iniciar sesión con una tarea, y esas no salen.
 
-## Antes de publicarlo
+## Publicación
 
-- **Hacer público el repositorio.** La GPL pide que el código esté a la vista al dar el instalador a otros, y Timonel pregunta a
-  GitHub sin identificarse: mientras sea privado, las copias instaladas no ven ninguna versión nueva.
+- **El repositorio tiene que seguir público.** La GPL pide que el código esté a la vista al dar el instalador a otros, y Timonel
+  pregunta a GitHub sin identificarse: si fuera privado, las copias instaladas no verían ninguna versión nueva.
 - **Firma.** Sin certificado, Windows avisa de que no conoce al editor. En ProcessDevKill se decidió no comprarlo.

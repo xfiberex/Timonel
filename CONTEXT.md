@@ -53,7 +53,10 @@ cambia la carpeta; la usan los UI tests.
   carpetas que empiezan por punto).
 - **Desactivar algo del arranque no borra nada.** Se escribe la misma marca que el Administrador de tareas, así que los dos
   dicen siempre lo mismo. El proceso elevado solo marca nombres que ya estén en la lista de todos los usuarios.
-- **Los UI tests no tocan el registro.** `TIMONEL_REGISTRY` les da una clave de prueba, y solo existe en Debug.
+- **De las tareas programadas, solo las que se ejecutan al iniciar sesión**, y ninguna de `\Microsoft\Windows`. Se activan y se
+  desactivan, nunca se borran ni se modifican. El proceso elevado comprueba lo mismo con la ruta que le da Windows.
+- **Los UI tests no tocan el registro.** `TIMONEL_REGISTRY` les da una clave de prueba, y solo existe en Debug. Con ella, la
+  app tampoco ve las tareas programadas.
 - **Un lote con permiso no se puede ampliar.** La lista de programas va en la línea de comandos que se aprueba, y
   `WingetWorker` la vuelve a comprobar con `ProgramOrder.Parse`. Por la tubería solo le llegan un puesto de esa lista, una
   vez cada uno, y la orden de parar. Si Timonel se cierra, acaba el instalador en marcha y termina.
@@ -160,3 +163,5 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-28 | Solo se actualiza la copia que puso el instalador | A una compilada a mano le instalaría otra al lado |
 | 2026-12-28 | `release.ps1` lo lanza el usuario | Sube a GitHub y publica, y eso no se puede deshacer del todo |
 | 2026-12-28 | La GPU se lee con `D3DKMTQueryStatistics` y no con los contadores de rendimiento | Dan lo mismo, comprobado, pero los contadores tardaron 3 segundos en este equipo y esto 8 ms. La estructura está poco documentada: si Windows la cambiara, la GPU no se enseñaría o lo cazaría `Gpus_HaveSensibleFigures` |
+| 2026-12-28 | Las tareas se cambian sin permiso, y solo si Windows se niega se pide | Quien la creó puede cambiarla, y de antemano no se sabe quién fue |
+| 2026-12-28 | Las tareas, con la API COM del Programador y no con `schtasks` | Lo que escribe `schtasks` cambia con el idioma de Windows. Leerlas tarda un cuarto de segundo |

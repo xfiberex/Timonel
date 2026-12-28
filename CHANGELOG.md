@@ -8,6 +8,10 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 
 ## [Sin publicar]
 
+### Añadido
+- **Las tareas programadas, en Arranque**: los programas que se abren al iniciar sesión con una tarea también salen, y se
+  pueden desactivar. Las de Windows no se enseñan.
+
 ## [0.2.0] — 2026-12-28
 
 ### Añadido

@@ -30,6 +30,8 @@ public sealed class StartupTests : IDisposable
     [Theory]
     [InlineData(StartupExit.NotFound, "disable", "MachineRun", "Timonel.NoExiste")]
     [InlineData(StartupExit.BadRequest, "delete", "MachineRun", "Timonel.NoExiste")]
+    [InlineData(StartupExit.NotFound, "disable", "Task", @"\Timonel.NoExiste")]
+    [InlineData(StartupExit.BadRequest, "disable", "Task", @"\Microsoft\Windows\Timonel.NoExiste")]
     public void StartupProcess_RejectsAndExitsWithoutAWindow(StartupExit expected, params string[] arguments)
     {
         using Process process = Process.Start(new ProcessStartInfo(AppSession.AppPath, [StartupCommand.Switch, .. arguments]) { UseShellExecute = false })!;

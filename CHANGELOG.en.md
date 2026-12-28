@@ -8,6 +8,10 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 
 ## [Unreleased]
 
+### Added
+- **Scheduled tasks, in Startup**: programs that a scheduled task opens when you sign in are listed too, and you can disable
+  them. Windows’ own tasks aren’t shown.
+
 ## [0.2.0] — 2026-12-28
 
 ### Added
