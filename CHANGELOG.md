@@ -8,6 +8,8 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 
 ## [Sin publicar]
 
+## [0.1.0] — 2026-12-28
+
 La primera versión de Timonel.
 
 ### Añadido
