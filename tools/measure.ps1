@@ -18,8 +18,19 @@ Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll")] p
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 
+# Por su clase: la que Windows llama principal puede no ser la de la app.
+function Get-AppWindow($process) {
+    $type = [Windows.Automation.AutomationElement]
+    $condition = New-Object Windows.Automation.AndCondition(
+        (New-Object Windows.Automation.PropertyCondition($type::ProcessIdProperty, $process.Id)),
+        (New-Object Windows.Automation.PropertyCondition($type::ClassNameProperty, "WinUIDesktopWin32WindowClass")))
+    $window = $type::RootElement.FindFirst("Children", $condition)
+    if (-not $window) { throw "No se encontró la ventana." }
+    $window
+}
+
 function Open-Section($process, [string]$id) {
-    $root = [Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
+    $root = Get-AppWindow $process
     $condition = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::AutomationIdProperty, $id)
     $item = $root.FindFirst("Descendants", $condition)
     if (-not $item) { throw "No se encontró la sección $id." }
@@ -68,6 +79,8 @@ try {
     $rows += Measure-Stretch $app "Detalles"
     Open-Section $app "Nav_performance"
     $rows += Measure-Stretch $app "Rendimiento"
+    Open-Section $app "Nav_connections"
+    $rows += Measure-Stretch $app "Conexiones"
     Open-Section $app "Nav_services"
     $rows += Measure-Stretch $app "Servicios"
     Open-Section $app "ServicesAll"
@@ -80,17 +93,14 @@ try {
     Open-Section $app "Nav_cleanup"
     Start-Sleep -Seconds 10   # la primera visita mide las carpetas
     $rows += Measure-Stretch $app "Limpieza"
-    [void][Win.Api]::ShowWindow($app.MainWindowHandle, 6)
+    [void][Win.Api]::ShowWindow([IntPtr](Get-AppWindow $app).Current.NativeWindowHandle, 6)
     $rows += Measure-Stretch $app "Minimizada"
 } finally {
     if (-not $app.HasExited) {
         [void]$app.CloseMainWindow()
         if (-not $app.WaitForExit(5000)) { $app.Kill() }
     }
-    # Con otro abierto, el que se mide le cedería el sitio y terminaría al momento.
-if (Get-Process Timonel -ErrorAction SilentlyContinue) { Write-Host "[X] Cierra Timonel antes de medir; mira también en la bandeja." -ForegroundColor Red; exit 1 }
-
-if (Test-Path $out) { Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-Path $out) { Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
 "Publicado: {0:N1} MB" -f $size

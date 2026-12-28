@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
@@ -12,13 +14,19 @@ namespace Timonel.UiTests;
 /// La app compilada, abierta con una carpeta de datos propia y conducida con UI Automation, sin mover el ratón. Necesita
 /// una sesión de escritorio.
 /// </summary>
-public sealed class AppSession : IDisposable
+public sealed partial class AppSession : IDisposable
 {
+    private const uint CloseMessage = 0x10;
+
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(20);
 
     private readonly UIA3Automation _automation = new();
     private readonly ProcessStartInfo _start = new(AppPath) { UseShellExecute = false };
     private FlaUI.Core.Application _app;
+
+    /// <summary>Se guarda aparte: si la ventana ya no existe, preguntárselo a ella lanza, y al cerrar no puede fallar nada.</summary>
+    private nint _window;
+
     private readonly string _data = Directory.CreateTempSubdirectory("timonel-ui").FullName;
 
     private readonly string _registry = $@"Software\Timonel.Tests\{Guid.NewGuid():N}";
@@ -37,7 +45,7 @@ public sealed class AppSession : IDisposable
         Prepare(Registry.CurrentUser.CreateSubKey($@"{_registry}\user\Software\Microsoft\Windows\CurrentVersion\Run"));
         _app = FlaUI.Core.Application.Launch(_start);
         Process = Process.GetProcessById(_app.ProcessId);
-        Window = WaitForWindow();
+        AttachWindow();
     }
 
     private Window WaitForWindow() =>
@@ -74,7 +82,12 @@ public sealed class AppSession : IDisposable
     }
 
     /// <summary>Vuelve a coger la ventana, cuando se ve.</summary>
-    public void AttachWindow() => Window = WaitForWindow();
+    [MemberNotNull(nameof(Window))]
+    public void AttachWindow()
+    {
+        Window = WaitForWindow();
+        _window = Window.Properties.NativeWindowHandle.Value;
+    }
 
     /// <summary>El menú de Windows que tenga abierto la app, que no cuelga de su ventana.</summary>
     public AutomationElement? Menu => _automation.GetDesktop().FindFirstChild(cf => cf.ByProcessId(_app.ProcessId).And(cf.ByClassName("#32768")));
@@ -163,9 +176,14 @@ public sealed class AppSession : IDisposable
 
     public void Dispose()
     {
-        // Espera a que termine y, si no lo hace, lo mata. Con la bandeja encendida, la X no la cierra.
-        if (File.ReadAllText(SettingsPath).Contains("\"KeepInTray\":true") || File.ReadAllText(SettingsPath).Contains("\"KeepInTray\": true")) _app.Kill();
-        else _app.Close();
+        // Como con la X, y a la ventana de la app: FlaUI cierra la principal, que en un escritorio aparte puede ser otra. Si no
+        // termina, porque tiene la bandeja encendida o una pregunta abierta, se mata.
+        if (!Process.HasExited)
+        {
+            _ = PostMessage(_window, CloseMessage, 0, 0);
+            if (!Process.WaitForExit(File.ReadAllText(SettingsPath).Contains("\"KeepInTray\"") ? 500 : 5000)) Process.Kill();
+        }
+
         Process.WaitForExit();
         Process.Dispose();
         _app.Dispose();
@@ -173,4 +191,8 @@ public sealed class AppSession : IDisposable
         Directory.Delete(_data, recursive: true);
         Registry.CurrentUser.DeleteSubKeyTree(_registry, throwOnMissingSubKey: false);
     }
+
+    [LibraryImport("user32.dll", EntryPoint = "PostMessageW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool PostMessage(nint window, uint message, nint wParam, nint lParam);
 }

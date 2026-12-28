@@ -18,6 +18,7 @@ public static class Sections
         Home,
         new("processes", T("Procesos", "Processes"), "\uE9F5"),
         new("performance", T("Rendimiento", "Performance"), "\uE9D9"),
+        new("connections", T("Conexiones", "Connections"), "\uE774"),
         new("programs", T("Programas", "Programs"), "\uE71D"),
         new("cleanup", T("Limpieza", "Cleanup"), "\uE74D"),
         new("startup", T("Arranque", "Startup"), "\uE7E8"),

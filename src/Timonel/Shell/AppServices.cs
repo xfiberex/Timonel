@@ -65,6 +65,8 @@ internal sealed class AppServices
             new JsonFile<List<ServiceChange>>(Path.Combine(DataFolder, "services.json")), TimeProvider.System);
         Services = new ServicesViewModel(services, manager, Monitor, culture);
 
+        Connections = new ConnectionsViewModel(new ConnectionReader(), Monitor, culture);
+
         Startup = new StartupViewModel(StartupList, Monitor, culture);
 
         Cleanup = new CleanupViewModel(
@@ -169,6 +171,8 @@ internal sealed class AppServices
     public ProcessesViewModel Processes { get; }
 
     public ServicesViewModel Services { get; }
+
+    public ConnectionsViewModel Connections { get; }
 
     public StartupViewModel Startup { get; }
 

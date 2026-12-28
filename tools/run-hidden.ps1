@@ -66,8 +66,13 @@ public static class HiddenDesktop
 $log = [IO.Path]::GetTempFileName()
 try {
     $code = [HiddenDesktop]::Run("cmd.exe /d /s /c `"$CommandLine > `"$log`" 2>&1`"", (Get-Location).ProviderPath)
-    [IO.File]::ReadAllLines($log, [Text.Encoding]::UTF8)
+
+    # Compartido: si algo que abrió el programa sigue vivo, aún lo tiene cogido, y es cuando más falta hace leerlo.
+    $stream = [IO.File]::Open($log, "Open", "Read", "ReadWrite")
+    $reader = New-Object IO.StreamReader($stream, [Text.Encoding]::UTF8)
+    while ($null -ne ($line = $reader.ReadLine())) { $line }
+    $reader.Dispose()
 } finally {
-    Remove-Item $log
+    Remove-Item $log -ErrorAction SilentlyContinue
 }
 exit $code

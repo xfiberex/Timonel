@@ -1,0 +1,157 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Timonel.Core.ViewModels;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.System;
+using static Timonel.Core.Text.Texts;
+
+namespace Timonel.Pages;
+
+public sealed partial class ConnectionsPage : Page
+{
+    private bool _pointerInList;
+    private bool _menuOpen;
+
+    public ConnectionsPage()
+    {
+        InitializeComponent();
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+        ViewBar.SelectedItem = ViewBar.Items[(int)ViewModel.View];
+    }
+
+    public ConnectionsViewModel ViewModel { get; } = App.Services.Connections;
+
+    public static string NameHeader(ConnectionView view) => view == ConnectionView.RemoteDesktop ? T("Usuario", "User") : T("Programa", "Program");
+
+    public static string PlaceHeader(ConnectionView view) => view switch
+    {
+        ConnectionView.Ports => T("Alcance", "Reach"),
+        ConnectionView.RemoteDesktop => T("Dirección", "Address"),
+        _ => T("Dónde", "Where"),
+    };
+
+    public static string SearchHint(ConnectionView view) => view == ConnectionView.Ports
+        ? T("Programa o puerto", "Program or port")
+        : T("Programa, dirección o puerto", "Program, address, or port");
+
+    public static string SearchName(ConnectionView view) => view == ConnectionView.Ports
+        ? T("Buscar por programa o puerto", "Search by program or port")
+        : T("Buscar por programa, dirección o puerto", "Search by program, address, or port");
+
+    public static string Help(ConnectionView view) => view switch
+    {
+        ConnectionView.Ports => T(
+            "Donde un programa espera que le hablen. Que esté abierto a la red no significa que se pueda llegar: el firewall puede impedirlo.",
+            "Where a program waits to be contacted. Being open to the network doesn’t mean it can be reached: the firewall may prevent it."),
+        ConnectionView.RemoteDesktop => T("Quién usa este equipo desde otro.", "Who is using this PC from another one."),
+        _ => T(
+            "Con quién habla cada programa por TCP. De UDP, Windows no dice con quién: sus puertos están en Puertos abiertos.",
+            "Who each program talks to over TCP. For UDP, Windows doesn’t say who: its ports are in Open ports."),
+    };
+
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        App.Services.Heartbeat.Beat += OnBeat;
+        await ViewModel.RefreshAsync();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        App.Services.Heartbeat.Beat -= OnBeat;
+        ViewModel.Hold = false;
+    }
+
+    private async void OnBeat()
+    {
+        UpdateHold();
+        await ViewModel.RefreshAsync();
+    }
+
+    private void OnViewChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args) =>
+        ViewModel.Show((ConnectionView)sender.Items.IndexOf(sender.SelectedItem));
+
+    // ── Las filas no se mueven mientras se usan ────────────────────────────
+    private void UpdateHold()
+    {
+        // El foco del teclado cuenta; el que deja un clic no, o la lista no volvería a ponerse al día.
+        bool keyboardInList = XamlRoot is not null
+            && FocusManager.GetFocusedElement(XamlRoot) is ListViewItem { FocusState: FocusState.Keyboard } item
+            && List.IndexFromContainer(item) >= 0;
+        ViewModel.Hold = _pointerInList || _menuOpen || keyboardInList;
+    }
+
+    private void OnListPointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        _pointerInList = true;
+        UpdateHold();
+    }
+
+    private void OnListPointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        _pointerInList = false;
+        UpdateHold();
+    }
+
+    private void OnListFocusChanged(object sender, RoutedEventArgs e) => UpdateHold();
+
+    private void OnListSizeChanged(object sender, SizeChangedEventArgs e) => ViewModel.Columns.Fit(e.NewSize.Width);
+
+    // ── Teclado y menú ─────────────────────────────────────────────────────
+    private void OnExpandClick(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).DataContext is ConnectionRow row) ViewModel.SetExpanded(row, !row.IsExpanded);
+    }
+
+    private void OnListKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (List.SelectedItem is not ConnectionRow { CanExpand: true } row || e.Key is not (VirtualKey.Left or VirtualKey.Right)) return;
+
+        ViewModel.SetExpanded(row, e.Key == VirtualKey.Right);
+        e.Handled = true;
+    }
+
+    private void OnFindInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        SearchBox.Focus(FocusState.Keyboard);
+        args.Handled = true;
+    }
+
+    private void OnContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        DependencyObject? element = args.OriginalSource as DependencyObject;
+        while (element is not null and not ListViewItem) element = VisualTreeHelper.GetParent(element);
+        if (element is not ListViewItem container || List.ItemFromContainer(container) is not ConnectionRow row) return;
+
+        List.SelectedItem = row;
+        var menu = new MenuFlyout();
+        if (row.Address.Length > 0) Add(T("Copiar dirección", "Copy address"), row.Address);
+        if (row.PortText.Length > 0) Add(T("Copiar puerto", "Copy port"), row.PortText);
+        if (menu.Items.Count == 0) return;
+
+        _menuOpen = true;
+        UpdateHold();
+        menu.Closed += (_, _) =>
+        {
+            _menuOpen = false;
+            UpdateHold();
+        };
+        if (args.TryGetPosition(container, out Windows.Foundation.Point position)) menu.ShowAt(container, position);
+        else menu.ShowAt(container);
+        args.Handled = true;
+
+        void Add(string text, string copied)
+        {
+            var item = new MenuFlyoutItem { Text = text };
+            item.Click += (_, _) =>
+            {
+                var package = new DataPackage();
+                package.SetText(copied);
+                Clipboard.SetContent(package);
+            };
+            menu.Items.Add(item);
+        }
+    }
+}

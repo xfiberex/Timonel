@@ -23,6 +23,9 @@ cambia la carpeta; la usan los UI tests.
 - **Cerrar procesos.** Se puede cerrar un proceso o un programa entero, salvo los críticos de Windows y los protegidos.
   Todo pasa por `ProcessKiller`. Los cierres de varios programas y los automáticos («Cerrar todos», Auto-Kill, atajo
   global) van por `CloseDevelopment`, que deja abierto lo que no sea de desarrollo.
+- **Conexiones no pregunta nada fuera del equipo.** Se enseña la dirección y no su nombre, porque averiguarlo la enviaría al
+  servidor de DNS. Si es internet o la red local sale del rango de la dirección.
+- **Lo que Windows no dice no se inventa.** De UDP no se sabe con quién habla, y un estado que no llega se enseña como «—».
 - **Solo pide permiso para cerrar quien elige un programa a mano**: `ProcessKiller.Close`, si Windows no deja, y una vez para
   todos sus procesos. `CloseDevelopment` nunca lo pide, porque a veces no hay nadie delante.
 - **El proceso elevado que cierra no lee los ajustes**, así que los protegidos por el usuario se comprueban antes. Él vuelve a
@@ -130,3 +133,4 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | Solo español e inglés, juntos en el código y no en `.resw` | Con dos idiomas, el compilador impide que falte uno y se revisan a la vez. `Timonel.Core` no puede leer `.resw`. Un tercero obligaría a cambiarlo |
 | 2026-12-27 | El idioma se aplica al volver a abrir | Los ViewModels guardan textos ya escritos: cambiarlo en marcha dejaría la app a medias |
 | 2026-12-27 | La bandeja viene apagada | Quien pulsa la X espera que el programa se cierre |
+| 2026-12-27 | En Conexiones, solo la dirección, sin opción para ver nombres | Timonel no envía nada fuera del equipo |

@@ -38,6 +38,8 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
   cada cosa. Y los archivos de más de 100 MB, que se envían a la papelera.
 - **Arranque.** Qué se abre con Windows, cuánto ocupa ahora, y activarlo o desactivarlo. También las aplicaciones de Microsoft
   Store. No desinstala nada.
+- **Conexiones.** Con qué equipos habla cada programa, por qué puerto y si es internet o la red local. También los puertos
+  abiertos, y quién usa este equipo por Escritorio remoto. Solo direcciones: averiguar sus nombres las enviaría fuera.
 - **Rendimiento.** Gráficas de CPU, memoria, disco y red con los dos últimos minutos.
 - **En la bandeja del sistema**, si lo enciendes en Ajustes: al cerrar la ventana, Timonel sigue junto al reloj.
   También puede abrirse con Windows, directamente allí.

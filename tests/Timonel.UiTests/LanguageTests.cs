@@ -25,7 +25,7 @@ public sealed class LanguageTests : IDisposable
         {
             _session.Open(section.Id);
             AppSession.Until(() => _session.Find("PageTitle").Name == section.Title, $"La sección {section.Title} no está en inglés.");
-            if (section.Id is "processes" or "startup" or "services") continue;
+            if (section.Id is "processes" or "connections" or "startup" or "services") continue;
 
             Assert.DoesNotContain(
                 _session.Window.FindAllDescendants().Select(e => e.Properties.Name.ValueOrDefault ?? ""),

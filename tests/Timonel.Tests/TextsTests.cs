@@ -76,7 +76,7 @@ public sealed partial class TextsTests : IDisposable
     {
         Texts.Use(LanguageChoice.English, _culture);
 
-        Assert.Equal(["Home", "Processes", "Performance", "Programs", "Cleanup", "Startup", "Services"], Sections.All.Select(s => s.Title));
+        Assert.Equal(["Home", "Processes", "Performance", "Connections", "Programs", "Cleanup", "Startup", "Services"], Sections.All.Select(s => s.Title));
         Assert.Equal("Settings", Sections.Find("settings").Title);
         Assert.Equal("Ctrl+Alt+Shift+K", SettingsViewModel.HotkeyNames[1]);
         Assert.Equal("81%", Format.Percent(81, _culture));

@@ -28,6 +28,7 @@ public sealed partial class MainWindow : Window
         ["home"] = typeof(HomePage),
         ["processes"] = typeof(ProcessesPage),
         ["performance"] = typeof(PerformancePage),
+        ["connections"] = typeof(ConnectionsPage),
         ["programs"] = typeof(Pages.Programs.ProgramsPage),
         ["cleanup"] = typeof(Pages.Cleanup.CleanupPage),
         ["services"] = typeof(ServicesPage),
