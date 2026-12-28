@@ -26,8 +26,17 @@ function Check([string]$what, [bool]$isTrue) {
     if ($isTrue) { Write-Host "[OK] $what" -ForegroundColor Green } else { Write-Host "[X] $what" -ForegroundColor Red; $script:failures++ }
 }
 
+# No con -Wait: espera también a los programas que abra el instalador, y uno de ellos es Timonel, que no se cierra solo.
+function Wait-Program([Diagnostics.Process]$process, [int]$seconds = 120) {
+    # Hay que tocarlo antes de que termine, o PowerShell pierde el código de salida.
+    $null = $process.Handle
+    if ($process.WaitForExit($seconds * 1000)) { return $process.ExitCode }
+    $process.Kill()
+    throw "El instalador no ha terminado en $seconds segundos."
+}
+
 function Invoke-Setup([string]$file, [string]$folder, [string]$log, [string]$extra = "/update=0") {
-    (Start-Process $file $extra, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=`"$folder`"", "/LOG=`"$work\$log.log`"" -Wait -PassThru).ExitCode
+    Wait-Program (Start-Process $file $extra, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=`"$folder`"", "/LOG=`"$work\$log.log`"" -PassThru)
 }
 
 $publish = New-Publish
@@ -59,12 +68,12 @@ try {
 
     # Desinstalar con la app abierta no puede dejarla a medias.
     $uninstaller = Join-Path $app "unins000.exe"
-    Start-Process $uninstaller "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
+    $null = Wait-Program (Start-Process $uninstaller "/VERYSILENT", "/SUPPRESSMSGBOXES" -PassThru)
     Check "No se desinstala con Timonel abierto" ((Test-Path $exe) -and -not $running.HasExited)
     if (-not $running.HasExited) { $running.Kill(); $running.WaitForExit() }
 
     Set-ItemProperty $runKey Timonel "`"$exe`" --background"
-    Start-Process $uninstaller "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
+    $null = Wait-Program (Start-Process $uninstaller "/VERYSILENT", "/SUPPRESSMSGBOXES" -PassThru)
     for ($i = 0; $i -lt 20 -and (Test-Path $app); $i++) { Start-Sleep -Milliseconds 500 }
     Check "Se desinstala entero" (-not (Test-Path $app))
     Check "Deja de abrirse con Windows" ($null -eq (Get-ItemProperty $runKey).Timonel)
