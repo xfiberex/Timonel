@@ -63,8 +63,13 @@ public sealed class ConnectionsTests : IDisposable
     public void Measuring_ShowsTheUsage_AndEndsWhenLeaving()
     {
         _session.Find("Filter").AsComboBox().Select(3);
+        AppSession.Until(() => Rows.Length > 0, "No sale ninguna conexión.");
+        _session.Find("Measure").Focus();
         _session.Find("Measure").AsButton().Invoke();
         AppSession.Until(() => _session.Find("Measure").Name == "Parar", "No empieza a medir.");
+
+        // Al desactivarse mientras arranca, el foco pasaba a la lista, que entonces ya no se ordenaba por consumo.
+        Assert.True(_session.Find("Measure").Properties.HasKeyboardFocus.Value, "El botón pierde el foco.");
         AppSession.Until(() => Rows[0].Name.Contains("MB en total"), "No enseña el consumo, o no pone delante a quien más gasta.");
         AppSession.Until(() => _session.Find("Summary").Name.StartsWith("Recibe 0 B/s, envía 1,", StringComparison.Ordinal), "No enseña la suma.");
         Assert.True(File.Exists(Alive));

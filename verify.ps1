@@ -44,9 +44,17 @@ if ($Full) {
                 if ($LASTEXITCODE -ne 0) { throw "UI tests: $filter" }
             }
         }
-        $jobs | Wait-Job | Receive-Job -ErrorAction Continue
-        $global:LASTEXITCODE = @($jobs | Where-Object State -ne "Completed").Count
+        $jobs | Wait-Job | Receive-Job -ErrorAction SilentlyContinue | Tee-Object -Variable output
+        $failed = @($jobs | Where-Object State -ne "Completed").Count
         $jobs | Remove-Job
+
+        # Al final y por su nombre: con cuatro grupos, lo que falló queda muy arriba.
+        if ($failed) {
+            Write-Host "Han fallado:" -ForegroundColor Red
+            $output | Select-String '(\S+) \[FAIL\]' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique |
+                ForEach-Object { Write-Host "    $_" -ForegroundColor Red }
+        }
+        $global:LASTEXITCODE = $failed
     }
 } else {
     Write-Host "[!] UI tests no ejecutados (usa -Full)." -ForegroundColor Yellow

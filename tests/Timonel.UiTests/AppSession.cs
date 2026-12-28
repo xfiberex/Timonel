@@ -127,8 +127,9 @@ public sealed partial class AppSession : IDisposable
         }
     }
 
+    /// <summary>Si la ventana cambia mientras se busca, UI Automation puede lanzar: se vuelve a intentar.</summary>
     public AutomationElement Find(string automationId) =>
-        Retry.WhileNull(() => Window.FindFirstDescendant(cf => cf.ByAutomationId(automationId)), Timeout).Result
+        Retry.WhileNull(() => Window.FindFirstDescendant(cf => cf.ByAutomationId(automationId)), Timeout, ignoreException: true).Result
         ?? throw new InvalidOperationException($"No se encontró {automationId}.");
 
     public AutomationElement[] Rows => Find("ProcessList").FindAllChildren(cf => cf.ByControlType(ControlType.ListItem));
@@ -173,7 +174,13 @@ public sealed partial class AppSession : IDisposable
 
     public bool HasText(string text) => Texts.Any(t => t.Contains(text, StringComparison.Ordinal));
 
-    public void Open(string section) => Find($"Nav_{section}").Patterns.SelectionItem.Pattern.Select();
+    public void Open(string section) => Until(
+        () =>
+        {
+            Find($"Nav_{section}").Patterns.SelectionItem.Pattern.Select();
+            return true;
+        },
+        $"No se puede abrir {section}.");
 
     /// <param name="condition">Lo que tiene que llegar a cumplirse.</param>
     /// <param name="otherwise">Qué decir si no llega.</param>

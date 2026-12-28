@@ -27,9 +27,11 @@ public sealed class LanguageTests : IDisposable
             AppSession.Until(() => _session.Find("PageTitle").Name == section.Title, $"La sección {section.Title} no está en inglés.");
             if (section.Id is "processes" or "connections" or "startup" or "services") continue;
 
-            Assert.DoesNotContain(
-                _session.Window.FindAllDescendants().Select(e => e.Properties.Name.ValueOrDefault ?? ""),
-                n => n != "Español" && n.IndexOfAny([.. "áéíóúñ¿¡«»"]) >= 0);
+            string[] names = [];
+            AppSession.Until(
+                () => (names = [.. _session.Window.FindAllDescendants().Select(e => e.Properties.Name.ValueOrDefault ?? "")]).Length > 0,
+                $"No se puede leer {section.Title}.");
+            Assert.DoesNotContain(names, n => n != "Español" && n.IndexOfAny([.. "áéíóúñ¿¡«»"]) >= 0);
         }
     }
 

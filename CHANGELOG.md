@@ -11,6 +11,9 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 ### Añadido
 - **La GPU, en Rendimiento**: cuánto trabaja, su nombre y su memoria. Con varias tarjetas, cada una con lo suyo.
 
+### Corregido
+- En Conexiones, si empezabas a medir con el teclado, la lista podía quedarse sin ordenar por consumo.
+
 ## [0.1.0] — 2026-12-28
 
 La primera versión de Timonel.

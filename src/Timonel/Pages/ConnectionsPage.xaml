@@ -67,8 +67,10 @@
                     ItemsSource="{x:Bind vm:ConnectionsViewModel.FilterNames}"
                     SelectedIndex="{x:Bind ViewModel.FilterIndex, Mode=TwoWay}"
                     Visibility="{x:Bind ViewModel.IsConnections, Mode=OneWay}" />
+                <!-- Se queda con el foco mientras espera: si pasara a la lista, parecería que se está usando y no se ordenaría. -->
                 <Button
                     Grid.Column="3"
+                    AllowFocusWhenDisabled="True"
                     AutomationProperties.AutomationId="Measure"
                     Click="OnMeasureClick"
                     Content="{x:Bind local:ConnectionsPage.MeasureText(ViewModel.IsMeasuring), Mode=OneWay}"

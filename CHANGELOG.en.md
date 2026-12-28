@@ -11,6 +11,9 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 ### Added
 - **The GPU, in Performance**: how busy it is, its name, and its memory. With several cards, each one has its own figures.
 
+### Fixed
+- In Connections, if you started measuring with the keyboard, the list could stay unsorted by usage.
+
 ## [0.1.0] — 2026-12-28
 
 The first version of Timonel.
