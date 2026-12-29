@@ -1,11 +1,11 @@
-**Estado:** cerrada
-**Commits:** sin decidir
-**Rama de trabajo:** auditoria/2026-12-28
+**Estado:** fase 2
+**Commits:** commit local · uno por tarea
+**Rama de trabajo:** main
 **Entregables:** ROADMAP.md, HISTORICO.md, CHANGELOG.md, CONTEXT.md
 
 # Progreso · Auditoría de Timonel · 2026-12-28
 
-La rama de trabajo es solo el nombre que pide el formato: no se ha creado, y en este proyecto se trabaja en `main`. Se decide en la Fase 2.
+En este proyecto se trabaja en `main`, sin otras ramas, y los push los hace el usuario.
 
 ## Alcance acordado (vinculante)
 
@@ -129,3 +129,18 @@ Pro · opción A · 1 subagente cada vez · 4 sesiones · unas 27 unidades. `/us
 - **Personales:** borradas las evidencias de Conexiones. Las capturas de Procesos y Servicios enseñan qué programas y servicios tiene este equipo: no conviene publicarlas.
 - **Restos:** ninguno. Tema restaurado, sin copias abiertas, sin claves en `HKCU\Software\Timonel.Tests` ni carpetas temporales. Se recompiló `bin/Release`, que git ignora.
 - **Calibración final, en tokens por unidad de peso:** Sonnet medium, 164500 (seis áreas); Sonnet high, factor 1,5; Haiku, 0,7 en tokens, sin contar que cada uno cuesta menos.
+
+## Fase 2 · Tanda 1 (aprobada por el usuario el 2026-12-28)
+
+AUD-001.1, AUD-006, AUD-017, AUD-018, AUD-019 y AUD-021. Commit local, uno por tarea, en `main`; sin push.
+
+`entregables.mjs` y `consolidar.mjs` no se vuelven a ejecutar: `ROADMAP.md` ya es el documento vivo y lo pisarían. Para cerrar una tarea, `cerrar.mjs`.
+
+| Tarea | Modelo · esfuerzo | Estado |
+|---|---|---|
+| AUD-001.1 | Sonnet · medium | pendiente |
+| AUD-019 | Sonnet · medium | pendiente |
+| AUD-021 | Sonnet · medium | pendiente |
+| AUD-006 | Sonnet · medium | pendiente |
+| AUD-018 | Sonnet · medium | pendiente |
+| AUD-017 | Haiku · low | pendiente |

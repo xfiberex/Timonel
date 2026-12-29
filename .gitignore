@@ -55,3 +55,6 @@ $RECYCLE.BIN/
 *.tmp
 *.temp
 ~$*
+
+## Capturas de las auditorías: enseñan los programas y servicios del equipo
+docs/auditoria/*/evidencias/
