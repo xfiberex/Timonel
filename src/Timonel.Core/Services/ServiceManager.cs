@@ -94,6 +94,26 @@ public sealed class ServiceManager
         }
     }
 
+    /// <summary>
+    /// Los cambios que se pueden enseñar y deshacer. El archivo lo puede escribir cualquier programa del usuario: los
+    /// nombres salen de Windows, y solo valen los servicios que existen y siguen como los dejó Timonel. Lo demás no se
+    /// borra, porque puede volver a cuadrar.
+    /// </summary>
+    /// <param name="services">Los que hay ahora en Windows.</param>
+    public IReadOnlyList<ServiceChange> Undoable(IReadOnlyList<ServiceEntry> services)
+    {
+        List<ServiceChange> undoable = [];
+        foreach (ServiceChange change in Changes.OfType<ServiceChange>())
+        {
+            ServiceEntry? service = services.FirstOrDefault(s => s.Name.Equals(change.Name, StringComparison.OrdinalIgnoreCase));
+            if (service is null || change.Current == StartMode.Unknown || _reader.ReadStartMode(service.Name) != change.Current) continue;
+
+            undoable.Add(change with { Name = service.Name, DisplayName = service.DisplayName });
+        }
+
+        return undoable;
+    }
+
     /// <summary>Arranca, detiene o reinicia un servicio.</summary>
     public ServiceReport Control(ServiceVerb verb, string name)
     {
@@ -126,8 +146,10 @@ public sealed class ServiceManager
         lock (_lock)
         {
             // Lo que se deshace es todo lo que hizo Timonel, no solo el último paso.
-            StartMode original = _changes.FirstOrDefault(c => c.Name == name)?.Original ?? before;
-            _changes.RemoveAll(c => c.Name == name);
+            // Windows no distingue mayúsculas, y el nombre llega como lo da él, no como estuviera en el archivo.
+            bool IsSame(ServiceChange c) => string.Equals(c?.Name, name, StringComparison.OrdinalIgnoreCase);
+            StartMode original = _changes.FirstOrDefault(IsSame)?.Original ?? before;
+            _changes.RemoveAll(IsSame);
             if (original != mode && original != StartMode.Unknown)
                 _changes.Insert(0, new ServiceChange(name, displayName, original, mode, _time.GetLocalNow()));
             _file.Save(_changes);

@@ -13,6 +13,8 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
   next save. Now they are kept, and a notice tells you.
 - In Cleanup, “Temporary files” checks that the folder really is a temporary one: if Windows points to one of yours, such as
   your profile or your documents, it isn’t touched. It also shows which folder it’s about to clean.
+- In Services, “Undo changes” takes each service’s name from Windows, shows its internal name too, and only offers the ones that
+  are still as Timonel left them. If undoing would leave a non-development service disabled, it asks first.
 
 ## [0.3.0] — 2026-12-28
 

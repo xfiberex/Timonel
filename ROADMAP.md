@@ -100,12 +100,12 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORICO.md` con su fecha y su c
 |---|---|---|---|
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 1 | 0 | 0 · 0 · 1 |
-| 2 · Medio | 26 | 2 | 17 · 9 · 0 |
+| 2 · Medio | 25 | 3 | 16 · 9 · 0 |
 | 3 · Bajo | 83 | 0 | 71 · 12 · 0 |
 | 4 · Propuestas | 22 | 0 | 16 · 5 · 1 |
-| **Total** | **132** | **2** | **104 · 26 · 2** |
+| **Total** | **131** | **3** | **103 · 26 · 2** |
 
-**Abiertas por área:** UI/UX 22 · Refactorización 19 · Accesibilidad 14 · Arquitectura 13 · Seguridad 12 · QA 11 · DevOps 11 · Código 10 · Rendimiento 9 · Documentación 9 · Redacción 2
+**Abiertas por área:** UI/UX 22 · Refactorización 19 · Accesibilidad 14 · Arquitectura 13 · Seguridad 11 · QA 11 · DevOps 11 · Código 10 · Rendimiento 9 · Documentación 9 · Redacción 2
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -152,13 +152,6 @@ Sin tareas abiertas.
   - **Ubicación:** `src/Timonel.Core/Programs/Winget.cs:200`
   - **Qué hacer:** decidir por lo que precede a la tabla y no por su número: la normal es lo primero que se escribe; la de «nombrar uno a uno» lleva delante una línea de texto.
   - **Criterio de aceptación:** una prueba con esa salida (una sola tabla precedida del aviso) da `IsForAll == false`.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-006 · «Deshacer cambios» puede cambiar como administrador un servicio distinto del que enseña**
-  - **Área:** Seguridad · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/Services/ServiceManager.cs:85`
-  - **Qué hacer:** al abrir el diálogo, tomar el nombre visible del propio Windows (`IServiceReader.ReadAll`) a partir de `Name`, enseñar también el nombre interno, descartar las entradas cuyo servicio no exista o cuyo arranque actual no sea `Current`, y confirmar con el nombre real antes de elevar.
-  - **Criterio de aceptación:** prueba de ViewModel con un `services.json` cuyo `DisplayName` no corresponde a `Name`: la fila enseña el nombre real del servicio, o no aparece.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-007 · Midiendo la red con la ventana minimizada, lo medido se acumula sin recogerse hasta volver**

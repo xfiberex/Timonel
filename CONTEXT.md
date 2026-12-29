@@ -85,6 +85,8 @@ cambia la carpeta; la usan los UI tests.
 - **Los UI tests corren en un escritorio aparte**, con `tools\run-hidden.ps1`, para no molestar a quien los lanza. Allí no
   hay barra de tareas, y `Taskbar` pone una de mentira.
 - **Los UI tests nunca hablan con el winget de verdad.** `TIMONEL_WINGET` les da uno de mentira, y solo existe en Debug.
+- **`services.json` no es de fiar**: lo puede escribir cualquier programa del usuario. De ahí solo sale qué servicio y a qué arranque
+  volver; el nombre que se enseña y el arranque actual los dice Windows (`ServiceManager.Undoable`).
 - **Un cambio de servicio se comprueba leyéndolo después.** Windows contesta al aceptar la orden, no al cumplirla.
 - **Minimizada o en la bandeja no trabaja.** Ninguna página lee nada mientras la ventana no se ve. Las excepciones vienen apagadas:
   `DevelopmentWatch` (Auto-Kill y Zombie Finder) y `UpdateReminder`, que pregunta a winget una vez al día.

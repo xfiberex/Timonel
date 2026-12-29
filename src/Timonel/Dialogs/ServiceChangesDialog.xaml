@@ -24,6 +24,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel>
                             <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Style="{StaticResource DetailStyle}" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
                             <TextBlock Style="{StaticResource DetailStyle}" Text="{x:Bind Detail}" TextWrapping="Wrap" />
                         </StackPanel>
                         <Button

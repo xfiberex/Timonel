@@ -6,6 +6,7 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
 
 - 2026-12-28 · AUD-019 · **Cerrada.** La lectura se reintenta y, si no se puede, ese archivo no se vuelve a escribir hasta reabrir; un aviso lo dice en la ventana. Tres pruebas unitarias y una de interfaz con el archivo cogido; `verify.ps1 -Full` en verde.
 - 2026-12-28 · AUD-021 · **Cerrada.** Dentro de los perfiles solo vale `%LocalAppData%\Temp`; fuera, ni raíces de unidad ni carpetas del usuario o de Windows. La fila y la confirmación enseñan la carpeta. 30 casos unitarios y la ruta comprobada en el diálogo; `verify.ps1 -Full` en verde.
+- 2026-12-28 · AUD-006 · **Cerrada.** Los nombres y el arranque actual salen de Windows, no de `services.json`; lo que no cuadra no se ofrece; el diálogo enseña el nombre interno, y dejar deshabilitado un servicio se pregunta también al deshacer. Dos pruebas nuevas con un archivo falseado; `verify.ps1 -Full` en verde. Sin ver en pantalla: el diálogo, que necesita cambiar un servicio real.
 
 ## Tier 2 · Medio
 
@@ -22,6 +23,14 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
   - **Ubicación:** `src/Timonel.Core/Cleanup/CleanupCategory.cs:11`
   - **Qué hacer:** una función pura que decida si la carpeta vale: ruta completa, que no sea raíz de unidad, que no sea ni contenga el perfil, `LocalAppData` o las carpetas de documentos, escritorio, descargas e imágenes, ni esté dentro de estas. Si no vale, usar `LocalAppData\Temp` o no ofrecer la categoría.
   - **Criterio de aceptación:** pruebas de la función con perfil, `D:\`, `Documents` y ruta relativa que no ofrecen la categoría; con `D:\Temp` sí.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-28
+- [x] **AUD-006 · «Deshacer cambios» puede cambiar como administrador un servicio distinto del que enseña**
+  - **Área:** Seguridad · **Severidad:** Medio · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Core/Services/ServiceManager.cs:85`
+  - **Qué hacer:** al abrir el diálogo, tomar el nombre visible del propio Windows (`IServiceReader.ReadAll`) a partir de `Name`, enseñar también el nombre interno, descartar las entradas cuyo servicio no exista o cuyo arranque actual no sea `Current`, y confirmar con el nombre real antes de elevar.
+  - **Criterio de aceptación:** prueba de ViewModel con un `services.json` cuyo `DisplayName` no corresponde a `Name`: la fila enseña el nombre real del servicio, o no aparece.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
   - **Cierre:** 2026-12-28

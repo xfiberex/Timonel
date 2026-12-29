@@ -130,8 +130,8 @@ public sealed partial class ServicesViewModel(
     [ObservableProperty]
     public partial string Working { get; private set; } = "";
 
-    /// <summary>Los cambios de arranque que se pueden deshacer.</summary>
-    public IReadOnlyList<ServiceChange> Changes => manager.Changes;
+    /// <summary>Los cambios de arranque que se pueden deshacer, según la última lectura de Windows.</summary>
+    public IReadOnlyList<ServiceChange> Changes { get; private set; } = [];
 
     /// <summary>Cambia entre los de desarrollo y todos.</summary>
     public Task ShowAsync(bool all)
@@ -162,9 +162,15 @@ public sealed partial class ServicesViewModel(
             await monitor.RefreshAsync();
             IReadOnlyList<ProcessSnapshot> processes = [.. monitor.Processes.Select(p => p.Snapshot)];
             StartMode StartModeOf(string name) => _startModes.GetOrAdd(name, reader.ReadStartMode);
-            IReadOnlyList<ServiceSnapshot> services = await Task.Run(() => all
-                ? ServiceSnapshot.All(reader.ReadAll(), StartModeOf, processes)
-                : ServiceSnapshot.From(reader.ReadAll(), StartModeOf, processes));
+            (IReadOnlyList<ServiceSnapshot> services, IReadOnlyList<ServiceChange> changes) = await Task.Run(() =>
+            {
+                IReadOnlyList<ServiceEntry> entries = reader.ReadAll();
+                IReadOnlyList<ServiceSnapshot> snapshots = all
+                    ? ServiceSnapshot.All(entries, StartModeOf, processes)
+                    : ServiceSnapshot.From(entries, StartModeOf, processes);
+                return (snapshots, manager.Undoable(entries));
+            });
+            Changes = changes;
 
             if (all == IsAll)
             {
@@ -185,6 +191,23 @@ public sealed partial class ServicesViewModel(
 
         // Se cambió de vista mientras se leía: esa lectura ya no era la que tocaba.
         if (all != IsAll) await RefreshAsync();
+    }
+
+    /// <summary>Vuelve a leer lo que se puede deshacer, para enseñarlo como está Windows en este momento.</summary>
+    public async Task<IReadOnlyList<ServiceChange>> ReadChangesAsync()
+    {
+        try
+        {
+            Changes = await Task.Run(() => manager.Undoable(reader.ReadAll()));
+        }
+        catch (Win32Exception)
+        {
+            // Sin poder comprobarlo, no se ofrece nada.
+            Changes = [];
+            HasError = true;
+        }
+
+        return Changes;
     }
 
     /// <summary>Los que están en marcha y dependen de un servicio.</summary>

@@ -13,6 +13,8 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
   Ahora se conservan y un aviso lo dice.
 - En Limpieza, «Archivos temporales» comprueba que la carpeta sea de verdad temporal: si Windows señala una tuya, como tu perfil o
   tus documentos, no la toca. Además enseña qué carpeta va a limpiar.
+- En Servicios, «Deshacer cambios» toma el nombre de cada servicio de Windows, enseña también el interno, y solo ofrece los que siguen
+  como los dejó Timonel. Si deshacer va a dejar deshabilitado uno que no es de desarrollo, pregunta antes.
 
 ## [0.3.0] — 2026-12-28
 

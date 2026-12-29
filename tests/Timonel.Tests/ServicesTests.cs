@@ -175,6 +175,49 @@ public sealed class ServicesTests : IDisposable
         Assert.Equal("", viewModel.Working);
     }
 
+    /// <summary>El archivo lo puede escribir cualquiera: lo que se enseña sale de Windows.</summary>
+    [Fact]
+    public async Task ViewModel_OffersToUndoOnlyWhatWindowsConfirms()
+    {
+        WriteChanges(
+            new("spooler", "SQL Server", StartMode.Disabled, StartMode.Automatic, DateTimeOffset.Now),
+            new("no-existe", "SQL Server", StartMode.Disabled, StartMode.Automatic, DateTimeOffset.Now),
+            new("Redis", "Redis", StartMode.Automatic, StartMode.Disabled, DateTimeOffset.Now));
+        ServiceManager manager = CreateManager();
+        var viewModel = new ServicesViewModel(_windows, manager, new ProcessMonitor(new NoProcesses(), 4), CultureInfo.GetCultureInfo("es-ES"));
+        await viewModel.RefreshAsync();
+
+        ServiceChange change = Assert.Single(viewModel.Changes);
+        Assert.Equal(("Spooler", "Cola"), (change.Name, change.DisplayName));
+        Assert.Equal(change, Assert.Single(await viewModel.ReadChangesAsync()));
+
+        // Lo que no se enseña no se borra: puede volver a cuadrar.
+        Assert.Equal(3, CreateManager().Changes.Count);
+
+        // Y al deshacer se va la entrada, aunque en el archivo estuviera escrita con otras mayúsculas.
+        await viewModel.SetStartModeAsync(change.Name, change.DisplayName, change.Original);
+        Assert.DoesNotContain(manager.Changes, c => c.Name.Equals("Spooler", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task ViewModel_UndoesWhatItChanged()
+    {
+        var viewModel = new ServicesViewModel(_windows, _manager, new ProcessMonitor(new NoProcesses(), 4), CultureInfo.GetCultureInfo("es-ES"));
+        await viewModel.SetStartModeAsync(Sql, "SQL Server", StartMode.Manual);
+        ServiceChange change = Assert.Single(viewModel.Changes);
+        Assert.Equal((Sql, "SQL Server", StartMode.Automatic), (change.Name, change.DisplayName, change.Original));
+
+        // Si se cambió desde fuera, ya no es lo que dejó Timonel.
+        _windows.Mode = StartMode.Disabled;
+        Assert.Empty(await viewModel.ReadChangesAsync());
+        _windows.Mode = StartMode.Manual;
+        Assert.Single(await viewModel.ReadChangesAsync());
+
+        await viewModel.SetStartModeAsync(change.Name, change.DisplayName, change.Original);
+        Assert.Equal(StartMode.Automatic, _windows.Mode);
+        Assert.Empty(viewModel.Changes);
+    }
+
     /// <summary>Contra el Windows real, comparado con lo que dice PowerShell a través de .NET: EventLog existe siempre.</summary>
     [Fact]
     public void Reader_ReadsRealServices()
@@ -253,8 +296,11 @@ public sealed class ServicesTests : IDisposable
         Assert.Equal(StartMode.Disabled, viewModel.Rows[0].StartMode);
     }
 
-    private ServiceManager CreateManager() =>
-        new(_windows, _windows, new JsonFile<List<ServiceChange>>(Path.Combine(_folder, "services.json")), TimeProvider.System);
+    private ServiceManager CreateManager() => new(_windows, _windows, ChangesFile(), TimeProvider.System);
+
+    private void WriteChanges(params ServiceChange[] changes) => Assert.True(ChangesFile().Save([.. changes]));
+
+    private JsonFile<List<ServiceChange>> ChangesFile() => new(Path.Combine(_folder, "services.json"));
 
     private static ProcessSnapshot Process(int id, int parent, long started, ulong megabytes, params int[] ports) => new()
     {

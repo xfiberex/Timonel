@@ -12,12 +12,15 @@ public sealed record ServiceChangeLine(ServiceChange Change)
 {
     public string Title => Change.DisplayName;
 
+    /// <summary>El nombre interno: es el que se va a cambiar.</summary>
+    public string Name => Change.Name;
+
     public string Detail => $"{Change.When.ToString("g", CultureInfo.CurrentCulture)}: "
         + T(
             $"de «{ServiceMessages.NameOf(Change.Original)}» a «{ServiceMessages.NameOf(Change.Current)}»",
             $"from “{ServiceMessages.NameOf(Change.Original)}” to “{ServiceMessages.NameOf(Change.Current)}”");
 
-    public override string ToString() => $"{Title}, {Detail}";
+    public override string ToString() => $"{Title}, {Name}, {Detail}";
 }
 
 /// <summary>Los cambios de arranque que se pueden deshacer. Elegir uno cierra el diálogo, y lo hace la página.</summary>

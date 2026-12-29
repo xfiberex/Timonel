@@ -126,19 +126,24 @@ public sealed partial class ServicesPage : Page
             var item = new RadioMenuFlyoutItem { Text = ServiceMessages.NameOf(mode), IsChecked = row.StartMode == mode };
             item.Click += async (_, _) =>
             {
-                if (row.StartMode != mode && await ConfirmAsync(row, mode)) await SetStartModeAsync(row.Name, row.DisplayName, mode);
+                if (row.StartMode != mode && await ConfirmAsync(row.Name, row.DisplayName, mode)) await SetStartModeAsync(row.Name, row.DisplayName, mode);
             };
             StartModeMenu.Items.Add(item);
         }
     }
 
     /// <summary>Deshabilitar algo que no es de desarrollo se pregunta: el fallo aparece otro día y en otro programa.</summary>
-    private async Task<bool> ConfirmAsync(ServiceRow row, StartMode mode) => row.IsDevelopment || mode != StartMode.Disabled || await DialogGate.AskAsync(
+    /// <param name="isUndo">Si es para deshacer: después ya no queda nada que deshacer, y no se puede prometer.</param>
+    private async Task<bool> ConfirmAsync(string name, string displayName, StartMode mode, bool isUndo = false) => DevServices.Classify(name) is not null || mode != StartMode.Disabled || await DialogGate.AskAsync(
         XamlRoot,
-        T($"¿Deshabilitar {row.DisplayName}?", $"Disable {row.DisplayName}?"),
-        T(
-            "No podrá arrancar aunque Windows o un programa lo necesiten. Se puede volver atrás con «Deshacer cambios». Si solo quieres que no arranque con Windows, elige Manual.",
-            "It won’t be able to start even if Windows or a program needs it. You can go back with “Undo changes”. If you just don’t want it to start with Windows, choose Manual."),
+        T($"¿Deshabilitar {displayName}?", $"Disable {displayName}?"),
+        isUndo
+            ? T(
+                "Timonel tiene apuntado que antes estaba así. No podrá arrancar aunque Windows o un programa lo necesiten.",
+                "Timonel’s notes say it was like that before. It won’t be able to start even if Windows or a program needs it.")
+            : T(
+                "No podrá arrancar aunque Windows o un programa lo necesiten. Se puede volver atrás con «Deshacer cambios». Si solo quieres que no arranque con Windows, elige Manual.",
+                "It won’t be able to start even if Windows or a program needs it. You can go back with “Undo changes”. If you just don’t want it to start with Windows, choose Manual."),
         T("Deshabilitar", "Disable"),
         isActionDefault: false);
 
@@ -151,9 +156,14 @@ public sealed partial class ServicesPage : Page
 
     private async void OnChangesClick(object sender, RoutedEventArgs e)
     {
-        var dialog = new ServiceChangesDialog(ViewModel.Changes);
+        IReadOnlyList<ServiceChange> changes = await ViewModel.ReadChangesAsync();
+        UpdateButtons();
+        if (changes.Count == 0) return;
+
+        var dialog = new ServiceChangesDialog(changes);
         await DialogGate.ShowAsync(dialog, XamlRoot);
-        if (dialog.Chosen is { } change) await SetStartModeAsync(change.Name, change.DisplayName, change.Original);
+        if (dialog.Chosen is { } change && await ConfirmAsync(change.Name, change.DisplayName, change.Original, isUndo: true))
+            await SetStartModeAsync(change.Name, change.DisplayName, change.Original);
     }
 
     private static InfoBarSeverity SeverityOf(ServiceOutcome outcome) => outcome switch

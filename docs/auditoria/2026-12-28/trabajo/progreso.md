@@ -141,6 +141,6 @@ AUD-001.1, AUD-006, AUD-017, AUD-018, AUD-019 y AUD-021. Commit local, uno por t
 | AUD-001.1 | Sonnet 5.6 · medium · 32507 tokens | hecha: el ejecutable publicado ignora `DOTNET_ROOT` y `DOTNET_STARTUP_HOOKS` (sale con 10 en los tres casos); con un `obj` antiguo, también. `verify.ps1` en verde |
 | AUD-019 | Sonnet 5.6 · medium · 71388 tokens | hecha; `-Full` en verde. Dejó AUD-134 |
 | AUD-021 | Sonnet 5.6 · medium · 60954 tokens | hecha; la conversación principal endureció la regla dentro de los perfiles; `-Full` en verde |
-| AUD-006 | Sonnet · medium | en curso |
-| AUD-018 | Sonnet · medium | pendiente |
+| AUD-006 | Sonnet 5.6 · medium · 62501 tokens | hecha; la conversación principal corrigió la pregunta al deshacer; `-Full` en verde |
+| AUD-018 | Sonnet · medium | en curso |
 | AUD-017 | Haiku · low | pendiente |
