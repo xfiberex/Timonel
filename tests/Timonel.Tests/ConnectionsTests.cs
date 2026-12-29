@@ -260,6 +260,42 @@ public sealed class ConnectionsTests
         Assert.Equal(("navegador", "1,0 MB", false), (row.Name, row.TotalText, row.CanExpand));
     }
 
+    /// <summary>Minimizada, la lista no se toca, pero lo medido se recoge mientras aún se sabe de quién es.</summary>
+    [Fact]
+    public async Task Minimised_WhatIsMeasuredIsCollected_AndKeepsItsProgram()
+    {
+        await StartAsync();
+        ConnectionRow[] rows = [.. _viewModel.Rows];
+        for (int i = 0; i < 100; i++)
+        {
+            Sample(2, true, 50003, Web, 443, 1024);
+            _time.Advance(TimeSpan.FromSeconds(10));
+            await _viewModel.CollectAsync();
+            Assert.Empty(_meter.Samples);
+        }
+
+        // Lo último que envió, y se cerró antes de la siguiente lectura. Después, su número es de otro.
+        Sample(2, true, 50003, Web, 443, 1024);
+        _processes.Processes = [FakeProcesses.Of(1, "navegador")];
+        await _viewModel.CollectAsync();
+        _processes.Processes = [FakeProcesses.Of(1, "navegador"), FakeProcesses.Of(2, "otro")];
+        await _viewModel.CollectAsync();
+        Assert.Equal(rows, _viewModel.Rows);
+
+        _windows.Connections = [];
+        await PassAsync(1);
+        Assert.Equal(("servidor", "101 KB"), (_viewModel.Rows[0].Name, _viewModel.Rows[0].TotalText));
+        Assert.DoesNotContain(_viewModel.Rows, r => r.Name.StartsWith("PID", StringComparison.Ordinal) || r.Name == "otro");
+    }
+
+    [Fact]
+    public async Task NotMeasuring_ThereIsNothingToCollect()
+    {
+        int before = _processes.Reads;
+        await _viewModel.CollectAsync();
+        Assert.Equal(before, _processes.Reads);
+    }
+
     [Fact]
     public async Task Udp_AppearsOnlyWhileMeasuring()
     {
@@ -424,9 +460,17 @@ public sealed class ConnectionsTests
 
     private sealed class FakeProcesses : IProcessReader
     {
-        public ProcessReading Read() => new(TimeSpan.Zero, [Of(1, "navegador"), Of(2, "servidor")]);
+        public IReadOnlyList<ProcessSnapshot> Processes { get; set; } = [Of(1, "navegador"), Of(2, "servidor")];
 
-        private static ProcessSnapshot Of(int id, string name) => new() { Id = id, StartTime = 1, ImageName = $"{name}.exe", DisplayName = name, Path = $@"C:\{name}.exe" };
+        public int Reads { get; private set; }
+
+        public ProcessReading Read()
+        {
+            Reads++;
+            return new(TimeSpan.Zero, Processes);
+        }
+
+        public static ProcessSnapshot Of(int id, string name) => new() { Id = id, StartTime = 1, ImageName = $"{name}.exe", DisplayName = name, Path = $@"C:\{name}.exe" };
     }
 
     private sealed class ManualTime : TimeProvider

@@ -19,7 +19,9 @@ internal sealed class TestRecycleBin(string folder) : IRecycleBin
     public bool Send(string path)
     {
         Directory.CreateDirectory(folder);
-        File.Move(path, Path.Combine(folder, Path.GetFileName(path)));
+        string target = Path.Combine(folder, Path.GetFileName(path));
+        if (Directory.Exists(path)) Directory.Move(path, target);
+        else File.Move(path, target);
         return true;
     }
 }

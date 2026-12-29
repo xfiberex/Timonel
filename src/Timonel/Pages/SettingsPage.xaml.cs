@@ -15,12 +15,14 @@ public sealed partial class SettingsPage : Page
     public SettingsPage()
     {
         InitializeComponent();
-        Loaded += (_, _) =>
-        {
-            AppUpdate.PropertyChanged += OnAppUpdateChanged;
-            UpdateButtons();
-        };
-        Unloaded += (_, _) => AppUpdate.PropertyChanged -= OnAppUpdateChanged;
+        PageVisits.Track(
+            this,
+            enter: () =>
+            {
+                AppUpdate.PropertyChanged += OnAppUpdateChanged;
+                UpdateButtons();
+            },
+            leave: () => AppUpdate.PropertyChanged -= OnAppUpdateChanged);
     }
 
     public SettingsViewModel ViewModel { get; } = App.Services.Settings;

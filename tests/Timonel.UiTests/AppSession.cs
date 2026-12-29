@@ -38,6 +38,9 @@ public sealed partial class AppSession : IDisposable
     /// <param name="prepare">Se llama con la carpeta de datos antes de abrir la app.</param>
     public AppSession(string? settings = null, string? winget = null, string? traffic = null, string? releases = null, Action<string>? prepare = null)
     {
+        // En un escritorio aparte la ventana no puede coger el foco, y UI Automation lo espera dos segundos en cada pulsación.
+        _automation.NativeAutomation2.AutoSetFocus = 0;
+
         // El idioma se fija: los textos que buscan las pruebas no pueden depender del Windows en el que corran.
         JsonObject json = JsonNode.Parse(settings ?? "{}")!.AsObject();
         json.TryAdd("Language", "Spanish");
@@ -78,12 +81,21 @@ public sealed partial class AppSession : IDisposable
     public string UserRegistry => $@"{_registry}\user";
 
     /// <summary>La cierra y la abre como lo hace Windows al iniciar sesión. Puede que no enseñe ninguna ventana.</summary>
-    public void RestartInBackground()
+    public void RestartInBackground() => Restart("--background");
+
+    /// <summary>La cierra y la abre otra vez, con la misma carpeta de datos.</summary>
+    public void Restart()
+    {
+        Restart("");
+        AttachWindow();
+    }
+
+    private void Restart(string argument)
     {
         _app.Kill();
         Process.WaitForExit();
         Process.Dispose();
-        _app = FlaUI.Core.Application.Launch(StartWith("--background"));
+        _app = FlaUI.Core.Application.Launch(StartWith(argument));
         Process = Process.GetProcessById(_app.ProcessId);
     }
 

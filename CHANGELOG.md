@@ -20,6 +20,10 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
   entorno de .NET.
 
 ### Corregido
+- La memoria ya no crece al ir cambiando de sección, y al volver a una la encuentras por donde la dejaste.
+- En Limpieza, los archivos grandes de un proyecto (`node_modules`, `.git` y otras carpetas que empiezan por punto) ya no se pueden
+  enviar a la papelera tampoco fuera de tu carpeta de usuario.
+- Al medir la red con la ventana minimizada, el consumo de los programas que se cierran sigue saliendo con su nombre.
 - En Instalados se podía quedar apagado «Guardar la lista» cuando todo estaba al día.
 - Los programas con nombres en chino, japonés o coreano no salían al buscarlos, o no se podían instalar ni desinstalar.
 - «Actualizar todo» podía incluir programas anclados en winget cuando eran los únicos con una versión nueva.

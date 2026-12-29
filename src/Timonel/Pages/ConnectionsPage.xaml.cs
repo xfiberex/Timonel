@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Timonel.Core.ViewModels;
+using Timonel.Shell;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 using static Timonel.Core.Text.Texts;
@@ -18,8 +19,7 @@ public sealed partial class ConnectionsPage : Page
     public ConnectionsPage()
     {
         InitializeComponent();
-        Loaded += OnLoaded;
-        Unloaded += OnUnloaded;
+        PageVisits.Track(this, OnEnter, OnLeave);
         ViewBar.SelectedItem = ViewBar.Items[(int)ViewModel.View];
     }
 
@@ -53,18 +53,22 @@ public sealed partial class ConnectionsPage : Page
             "Who each program talks to over TCP. What goes over UDP, such as part of web browsing, only shows when measuring usage."),
     };
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private async void OnEnter()
     {
         App.Services.Heartbeat.Beat += OnBeat;
         ViewModel.RowsChanged += OnRowsChanged;
         await ViewModel.RefreshAsync();
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e)
+    private void OnLeave()
     {
         App.Services.Heartbeat.Beat -= OnBeat;
         ViewModel.RowsChanged -= OnRowsChanged;
         ViewModel.Leave();
+
+        // La página se reutiliza, y nadie avisa de que el ratón ya no está encima.
+        _pointerInList = _menuOpen = false;
+        List.SelectedItem = _selected = null;
     }
 
     private async void OnBeat()

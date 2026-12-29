@@ -16,8 +16,7 @@ public sealed partial class TemporaryPage : Page
     public TemporaryPage()
     {
         InitializeComponent();
-        Loaded += OnLoaded;
-        Unloaded += OnUnloaded;
+        PageVisits.Track(this, OnEnter, OnLeave);
     }
 
     public CleanupViewModel ViewModel { get; } = App.Services.Cleanup;
@@ -26,14 +25,14 @@ public sealed partial class TemporaryPage : Page
 
     protected override void OnNavigatedTo(NavigationEventArgs e) => _host = (CleanupPage)e.Parameter;
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private async void OnEnter()
     {
         ViewModel.PropertyChanged += OnChanged;
         ApplyChosen();
         if (!ViewModel.HasAnalyzed) await AnalyzeAsync();
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e) => ViewModel.PropertyChanged -= OnChanged;
+    private void OnLeave() => ViewModel.PropertyChanged -= OnChanged;
 
     private void OnChanged(object? sender, PropertyChangedEventArgs e)
     {

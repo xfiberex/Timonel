@@ -22,6 +22,11 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
 - 2026-12-29 · AUD-020 · **Cerrada.** Las tres consultas se cortan a los tres minutos y se pueden repetir; la descarga, a los treinta segundos sin recibir nada. Probado con un winget que duerme y una conexión que se calla.
 - 2026-12-29 · AUD-022 · **Cerrada.** Instalados se vuelve a leer tras cualquier trabajo, a los diez minutos o con su botón, y una lectura cruzada con un trabajo no se da por buena. Tres pruebas unitarias y una de interfaz.
 - 2026-12-29 · AUD-026 · **Cerrada.** `GitHubReleases` admite una red de mentira: dirección, `User-Agent`, 404, errores, tope y silencio. Los argumentos del instalador y los títulos de las notas se comparan con `installer.iss` y `release.ps1`.
+- 2026-12-29 · AUD-004 · **Cerrada.** `node_modules` y las carpetas con punto cuentan en cualquier disco. Prueba con un proyecto y un repositorio fuera de la carpeta del usuario.
+- 2026-12-29 · AUD-007 · **Cerrada.** Minimizada, lo medido se recoge cada diez segundos sin tocar las filas, y lo de un proceso recién cerrado se busca también en la lectura anterior. Dos pruebas con un medidor falso; el temporizador no tiene prueba propia.
+- 2026-12-29 · AUD-008 · **Cerrada.** Cada página se crea una vez y se reutiliza. En nativo, 160 visitas a Ajustes: las dos últimas lecturas se diferencian en 0,1 MB (128,7 y 128,8), y antes llegaba a 261. Descartado con medidas que fueran los enlaces o la animación.
+- 2026-12-29 · AUD-024 · **Cerrada.** Temporales de 6 y 8 días, y un caso por navegador. Con el límite en 3 o en 14, o cambiando el ejecutable de Edge o de Brave, falla una prueba: comprobado.
+- 2026-12-29 · AUD-025 · **Cerrada.** Lo protegido se comprueba al reabrir la app, y de los restos solo se va la carpeta marcada. Sin el guardado, o enviando todas las filas, fallan: comprobado.
 
 ## Tier 2 · Medio
 
@@ -142,6 +147,46 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
   - **Ubicación:** `src/Timonel.Native/GitHubReleases.cs:17-101`
   - **Qué hacer:** admitir un `HttpMessageHandler` en el constructor y probar 200, 404, 500, sin red, tope y cabecera. Separar la construcción del `ProcessStartInfo` de `Launch` y afirmar sus argumentos. En una prueba, leer los dos títulos de `release.ps1` y comprobar que son los de `AppRelease`.
   - **Criterio de aceptación:** cambiar los argumentos, el `User-Agent` o un título hace fallar una prueba.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-004 · Fuera de la carpeta del usuario, las piezas de un proyecto se pueden enviar a la papelera**
+  - **Área:** Código · **Severidad:** Medio · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Core/Cleanup/LargeFiles.cs:118`
+  - **Qué hacer:** aplicar `node_modules` y carpetas con punto a los tramos de cualquier ruta, y dejar solo `AppData` ligado a la carpeta del usuario: `string[] folders = path.Split('\\')[..^1]; if (folders.Any(f => f.StartsWith('.') || f.Equals("node_modules", StringComparison.OrdinalIgnoreCase))) return true;`
+  - **Criterio de aceptación:** una prueba con `node_modules` y `.git` fuera de la carpeta del usuario los marca `IsFromProgram`.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-007 · Midiendo la red con la ventana minimizada, lo medido se acumula sin recogerse hasta volver**
+  - **Área:** Rendimiento · **Severidad:** Medio · **Esfuerzo:** Medio
+  - **Ubicación:** `src/Timonel/MainWindow.xaml.cs:123-124`
+  - **Qué hacer:** mientras `IsMeasuring` y el latido esté parado, recoger a ritmo lento (por ejemplo cada 10-30 s): leer procesos y conexiones y llamar a `ledger.Add`, sin pintar filas. Encaja en la excepción ya escrita para medir.
+  - **Criterio de aceptación:** prueba con un medidor falso: tras muchas muestras sin latidos, lo pendiente en el acumulador está acotado y un proceso que terminó conserva su nombre.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-008 · La memoria crece con cada visita a una sección y no se recupera**
+  - **Área:** Rendimiento · **Severidad:** Medio · **Esfuerzo:** Medio
+  - **Ubicación:** `src/Timonel/MainWindow.xaml.cs:238`
+  - **Qué hacer:** primero, dos volcados con `dotnet-gcdump` antes y después de 50 visitas, contando instancias de las páginas y de sus `*_Bindings`. Si quedan, llamar a `Bindings.StopTracking()` en `Unloaded` (y a `Bindings.Update()` en `Loaded`).
+  - **Criterio de aceptación:** con `trabajo/recorrido.ps1 -Section settings -Loops 160`, las dos últimas lecturas se diferencian en menos de 5 MB.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-024 · La antigüedad mínima de los temporales y los bloqueos de Edge y Brave no están fijados**
+  - **Área:** QA · **Severidad:** Medio · **Esfuerzo:** Bajo
+  - **Ubicación:** `tests/Timonel.Tests/CleanupTests.cs:32-39`
+  - **Qué hacer:** añadir un archivo de 6 días (se conserva) y otro de 8 (se borra), y un `Theory` por navegador que afirme que con su ejecutable abierto no se limpia.
+  - **Criterio de aceptación:** cambiar `FromDays(7)` a 3 o a 14, o cualquier `Blocker`, hace fallar una prueba.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-025 · Dos decisiones de pérdida viven en la capa WinUI y ninguna prueba las ejercita**
+  - **Área:** QA · **Severidad:** Medio · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Shell/AppServices.cs:246-252`
+  - **Qué hacer:** en el UI test de protección, esperar `"PING"` en `settings.json` y reabrir la app. En el de restos, crear dos carpetas, marcar una, aceptar y comprobar que solo esa está en `papelera` (la papelera de prueba usa `File.Move`, hay que admitir carpetas en `TestRecycleBin.Send`, `src/Timonel/Shell/TestRecycleBin.cs:19`).
+  - **Criterio de aceptación:** quitar la línea de guardado o enviar todas las filas hace fallar un UI test.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
   - **Cierre:** 2026-12-29

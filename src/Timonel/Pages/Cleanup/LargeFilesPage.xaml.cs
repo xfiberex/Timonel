@@ -17,8 +17,7 @@ public sealed partial class LargeFilesPage : Page
     public LargeFilesPage()
     {
         InitializeComponent();
-        Loaded += OnLoaded;
-        Unloaded += OnUnloaded;
+        PageVisits.Track(this, OnEnter, OnLeave);
     }
 
     public LargeFilesViewModel ViewModel { get; } = App.Services.LargeFiles;
@@ -27,13 +26,13 @@ public sealed partial class LargeFilesPage : Page
 
     protected override void OnNavigatedTo(NavigationEventArgs e) => _host = (CleanupPage)e.Parameter;
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
+    private void OnEnter()
     {
         ViewModel.PropertyChanged += OnChanged;
         UpdateButtons();
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e) => ViewModel.PropertyChanged -= OnChanged;
+    private void OnLeave() => ViewModel.PropertyChanged -= OnChanged;
 
     private void OnChanged(object? sender, PropertyChangedEventArgs e) => UpdateButtons();
 

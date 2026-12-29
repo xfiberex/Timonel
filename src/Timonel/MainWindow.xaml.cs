@@ -241,7 +241,8 @@ public sealed partial class MainWindow : Window
         Section section = Sections.Find((args.SelectedItemContainer?.Tag ?? (args.SelectedItem as NavigationViewItem)?.Tag) as string);
         ContentFrame.Navigate(_pages[section.Id], section, new EntranceNavigationTransitionInfo());
 
-        // Sin botón Atrás, el historial solo serviría para retener páginas en memoria.
+        // Cada página se crea una vez y se reutiliza (NavigationCacheMode, en su XAML): WinUI no devuelve entera la memoria de las que se
+        // tiran, y se nota en una app que pasa días abierta. Sin botón Atrás, el historial no sirve de nada.
         ContentFrame.BackStack.Clear();
         App.Services.Memory.ReleaseSoon();
     }

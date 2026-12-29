@@ -2,19 +2,20 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
 using Timonel.Core.ViewModels;
+using Timonel.Shell;
 
 namespace Timonel.Pages.Programs;
 
 /// <summary>Las tres pestañas de Programas y lo que comparten: el trabajo en marcha y su resultado.</summary>
 public sealed partial class ProgramsPage : Page
 {
-    /// <summary>La última pestaña abierta, para volver a ella.</summary>
-    private static int _lastTab;
-
     public ProgramsPage()
     {
         InitializeComponent();
-        Tabs.SelectedItem = Tabs.Items[_lastTab];
+        Tabs.SelectedItem = Tabs.Items[0];
+
+        // La página se reutiliza: lo que ya se contó no se repite al volver. Lo que acabe mientras no se ve, sí.
+        PageVisits.Track(this, enter: () => { }, leave: () => Result.IsOpen = false);
     }
 
     public ProgramWorker Worker { get; } = App.Services.ProgramWorker;
@@ -36,7 +37,6 @@ public sealed partial class ProgramsPage : Page
 
     private void OnTabChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {
-        _lastTab = sender.Items.IndexOf(sender.SelectedItem);
         Type page = sender.SelectedItem == CatalogueTab ? typeof(CataloguePage)
             : sender.SelectedItem == InstalledTab ? typeof(InstalledPage)
             : typeof(UpdatesPage);

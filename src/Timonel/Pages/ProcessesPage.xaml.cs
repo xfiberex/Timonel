@@ -26,8 +26,7 @@ public sealed partial class ProcessesPage : Page
     public ProcessesPage()
     {
         InitializeComponent();
-        Loaded += OnLoaded;
-        Unloaded += OnUnloaded;
+        PageVisits.Track(this, OnEnter, OnLeave);
         ViewBar.SelectedItem = ViewBar.Items[(int)ViewModel.View];
     }
 
@@ -59,7 +58,7 @@ public sealed partial class ProcessesPage : Page
         _ => null,
     };
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private async void OnEnter()
     {
         _heartbeat.Beat += OnBeat;
         _heartbeat.Paused += App.Services.Monitor.Pause;
@@ -73,7 +72,7 @@ public sealed partial class ProcessesPage : Page
         if (IsLoaded) await ViewModel.RefreshAsync();
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e)
+    private void OnLeave()
     {
         ViewModel.IsActive = false;
         _heartbeat.Beat -= OnBeat;
@@ -81,6 +80,13 @@ public sealed partial class ProcessesPage : Page
         ViewModel.RowsChanging -= OnRowsChanging;
         ViewModel.RowsChanged -= OnRowsChanged;
         App.Services.Monitor.Pause();
+
+        // La página se reutiliza: que no vuelva con un proceso elegido que ya nadie mira, ni con el resultado de la otra vez. Y nadie
+        // avisa de que el ratón ya no está encima.
+        List.SelectedItem = null;
+        _selected = [];
+        _pointerInList = _menuOpen = false;
+        Result.IsOpen = false;
     }
 
     private async void OnBeat()

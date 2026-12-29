@@ -36,28 +36,16 @@ public sealed class LanguageTests : IDisposable
     }
 
     /// <summary>
-    /// Las barras de desplazamiento sacan sus nombres de Windows y no de la app. Sus botones solo existen un momento al abrir una
-    /// página, así que se mira desde otro hilo mientras se cambia de una a otra. Cazarla
-    /// es cuestión de suerte: en un equipo lento, con otros grupos a la vez, puede tardar bastante.
+    /// WinUI trae textos propios, como los botones de las barras de desplazamiento o el tipo de cada control que dice un lector de
+    /// pantalla, y los saca del idioma del proceso. Se mira el tipo, que está siempre.
     /// </summary>
     [Fact]
-    public async Task ScrollBars_FollowTheLanguageOfTheApp()
+    public void TextsOfWinUI_FollowTheLanguageOfTheApp()
     {
-        Window window = _session.Window;
-        string[] names = [];
-        Task watch = Task.Run(() => AppSession.Until(
-            () => (names = [.. window.FindAllDescendants(cf => cf.ByControlType(ControlType.ScrollBar))
-                .SelectMany(b => b.FindAllChildren()).Select(b => b.Properties.Name.ValueOrDefault ?? "").Where(n => n.Length > 0)]).Length > 0,
-            "No aparece la barra de desplazamiento.",
-            TimeSpan.FromSeconds(90)));
-        while (!watch.IsCompleted)
-        {
-            _session.Open("settings");
-            _session.Open("home");
-        }
+        using var spanish = new AppSession();
 
-        await watch;
-        Assert.All(names, n => Assert.Matches("(?i)increase|decrease|position", n));
+        Assert.Equal("list item", _session.Find("Nav_home").Properties.LocalizedControlType.Value);
+        Assert.Equal("elemento de lista", spanish.Find("Nav_home").Properties.LocalizedControlType.Value);
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Timonel.Core.ViewModels;
+using Timonel.Shell;
 
 namespace Timonel.Pages;
 
@@ -18,8 +19,16 @@ public sealed partial class PerformancePage : Page
         _cards = [Card1, Card2, Card5, Card3, Card4];
         foreach (Border card in _cards) card.Height = CardHeight;
         Arrange(columns: 2);
-        Loaded += (_, _) => ViewModel.PropertyChanged += OnChanged;
-        Unloaded += (_, _) => ViewModel.PropertyChanged -= OnChanged;
+        PageVisits.Track(
+            this,
+            enter: () =>
+            {
+                ViewModel.PropertyChanged += OnChanged;
+
+                // La GPU puede haber aparecido con la página fuera.
+                if (Cards.ActualWidth > 0) Arrange(Cards.ActualWidth >= TwoColumnsWidth ? 2 : 1);
+            },
+            leave: () => ViewModel.PropertyChanged -= OnChanged);
     }
 
     public PerformanceViewModel ViewModel { get; } = App.Services.Performance;

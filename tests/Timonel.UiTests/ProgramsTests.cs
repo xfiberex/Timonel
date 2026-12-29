@@ -158,6 +158,30 @@ public sealed class ProgramsTests : IDisposable
         Assert.True(Directory.Exists(leftover));
     }
 
+    /// <summary>Las carpetas salen de una coincidencia de nombres: solo se va la que se marca.</summary>
+    [Fact]
+    public void Leftovers_OnlyTheChosenOnesGoToTheBin()
+    {
+        string chosen = Directory.CreateDirectory(Path.Combine(_session.DataFolder, "restos", "Bruma")).FullName;
+        string other = Directory.CreateDirectory(Path.Combine(_session.DataFolder, "restos", "Prueba", "Bruma")).FullName;
+        OpenTab("TabInstalled");
+        AppSession.Until(() => Rows.Length == 1, "La lista no se llena.");
+        Rows[0].Patterns.SelectionItem.Pattern.AddToSelection();
+        AppSession.Until(() => _session.Find("UninstallSelected").IsEnabled, "No deja desinstalar.");
+        _session.Find("UninstallSelected").AsButton().Invoke();
+        _session.Press("Desinstalar 1 programa");
+
+        AutomationElement[] folders = [];
+        AppSession.Until(() => (folders = _session.Find("LeftoverList").FindAllChildren(cf => cf.ByControlType(ControlType.ListItem))).Length == 2, "No ofrece las dos carpetas.");
+        folders.Single(f => f.Name.StartsWith(chosen + ",", StringComparison.OrdinalIgnoreCase)).Patterns.SelectionItem.Pattern.AddToSelection();
+        _session.Press("Enviar a la papelera");
+        AppSession.Until(() => !Directory.Exists(chosen), "La marcada sigue ahí.");
+        AppSession.Until(() => _session.HasText("Se desinstaló 1 programa."), "El diálogo no se cierra.");
+
+        Assert.True(Directory.Exists(other), "Se fue una que no estaba marcada.");
+        Assert.Equal(["Bruma"], new DirectoryInfo(Path.Combine(_session.DataFolder, "papelera")).GetFileSystemInfos().Select(f => f.Name));
+    }
+
     [Fact]
     public void InstalledList_CanBeReadAgain_AndForgetsWhatWasRemovedElsewhere()
     {

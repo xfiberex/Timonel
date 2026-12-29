@@ -161,4 +161,14 @@ Winget y Programas: AUD-002, AUD-003, AUD-005, AUD-020, AUD-022 y AUD-026. En la
 
 AUD-005 no se hizo como proponía el informe: con el origen caído, winget escribe una línea de error justo delante de la tabla normal (visto en este equipo con winget 1.30), y «hay texto delante» habría vaciado «Actualizar todo». Se mira si esa línea acaba en dos puntos. **Sin comprobar** con un programa anclado de verdad: la prueba usa la segunda tabla de una salida real, sola.
 
-**Siguiente acción:** tanda 4: AUD-004, AUD-007, AUD-008, AUD-024 y AUD-025. Después: accesibilidad, AUD-009 a AUD-013; ventana estrecha, AUD-014 a AUD-016; y las de gravedad Bajo, junto al archivo que toquen. Las propuestas no se han pedido.
+## Fase 2 · Tanda 4
+
+AUD-004, AUD-007, AUD-008, AUD-024 y AUD-025. En la conversación principal, sin subagentes. `verify.ps1 -Full` en verde (579 y 64), incluido el commit `16f88b7`, que pedía pasarla aquí.
+
+AUD-008: la causa no eran los enlaces ni la animación (probados aparte, sin efecto), sino que WinUI no devuelve la memoria de una página que se tira. El criterio hablaba de `recorrido.ps1`; se midió con un programa propio que hace las mismas visitas sin la espera de dos segundos de UI Automation.
+
+De paso, esa espera se ha quitado de los UI tests (`AutoSetFocus`), que tardan menos de la mitad, y `ScrollBars_FollowTheLanguageOfTheApp`, que acertaba por suerte, es ahora `TextsOfWinUI_FollowTheLanguageOfTheApp`.
+
+**Sin prueba automática:** que el temporizador de AUD-007 se ponga en marcha al minimizar; lo que hace al recoger, sí.
+
+**Siguiente acción:** tanda 5, accesibilidad: AUD-009, AUD-010, AUD-011, AUD-012 y AUD-013. Después: ventana estrecha, AUD-014 a AUD-016; y las de gravedad Bajo, junto al archivo que toquen. Las propuestas no se han pedido.

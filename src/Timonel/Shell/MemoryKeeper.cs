@@ -5,8 +5,8 @@ using Microsoft.UI.Dispatching;
 namespace Timonel.Shell;
 
 /// <summary>
-/// Devuelve a Windows la memoria que Timonel ya no usa. Una página que se cierra es casi toda memoria de WinUI, que .NET no
-/// ve: como su propia parte es pequeña, el recolector no encuentra motivo para pasar y las páginas viejas se acumulan.
+/// Devuelve a Windows la memoria que Timonel ya no usa. Lo que hay en una página es casi todo memoria de WinUI, que .NET no
+/// ve: como su propia parte es pequeña, el recolector no encuentra motivo para pasar y lo que se quita de las listas se acumula.
 /// </summary>
 /// <remarks>
 /// No vacía el conjunto de trabajo, que bajaría la cifra sin liberar nada: solo suelta lo que de verdad sobra.

@@ -63,6 +63,9 @@ medir las dos versiones seguidas.
 runtime que ya no hace falta; la ventana sale en 160-270 ms y no en 400-615; Inicio, 68,6 MB y no 75,8; tras seis secciones, 87,6 MB
 y no 94.
 
+**Con las páginas reutilizadas.** El 2026-12-29, seguidas y en el mismo equipo, memoria privada: cuatro vueltas a seis secciones, 162 MB y no
+172; dieciséis vueltas, 158 y no 220; 160 visitas a Ajustes, 129 y no 261. Una sola vuelta cuesta lo mismo que antes.
+
 ## Fuera de alcance
 
 - **«Liberar memoria».** Vaciar la memoria de los procesos baja el porcentaje un momento, pero Windows tiene que volver a
@@ -104,12 +107,12 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su com
 |---|---|---|---|
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 0 | 1 | — |
-| 2 · Medio | 13 | 15 | 7 · 6 · 0 |
+| 2 · Medio | 8 | 20 | 4 · 4 · 0 |
 | 3 · Bajo | 82 | 1 | 70 · 12 · 0 |
 | 4 · Propuestas | 21 | 1 | 16 · 5 · 0 |
-| **Total** | **116** | **18** | **93 · 23 · 0** |
+| **Total** | **111** | **23** | **90 · 21 · 0** |
 
-**Abiertas por área:** UI/UX 20 · Refactorización 19 · Accesibilidad 14 · Seguridad 10 · Arquitectura 10 · Rendimiento 9 · Documentación 9 · QA 8 · DevOps 8 · Código 7 · Redacción 2
+**Abiertas por área:** UI/UX 20 · Refactorización 19 · Accesibilidad 14 · Seguridad 10 · Arquitectura 10 · Documentación 9 · DevOps 8 · Rendimiento 7 · Código 6 · QA 6 · Redacción 2
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -122,27 +125,6 @@ Sin tareas abiertas.
 
 ## Tier 2 · Medio
 
-- [ ] **AUD-004 · Fuera de la carpeta del usuario, las piezas de un proyecto se pueden enviar a la papelera**
-  - **Área:** Código · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/Cleanup/LargeFiles.cs:118`
-  - **Qué hacer:** aplicar `node_modules` y carpetas con punto a los tramos de cualquier ruta, y dejar solo `AppData` ligado a la carpeta del usuario: `string[] folders = path.Split('\\')[..^1]; if (folders.Any(f => f.StartsWith('.') || f.Equals("node_modules", StringComparison.OrdinalIgnoreCase))) return true;`
-  - **Criterio de aceptación:** una prueba con `node_modules` y `.git` fuera de la carpeta del usuario los marca `IsFromProgram`.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-007 · Midiendo la red con la ventana minimizada, lo medido se acumula sin recogerse hasta volver**
-  - **Área:** Rendimiento · **Severidad:** Medio · **Esfuerzo:** Medio
-  - **Ubicación:** `src/Timonel/MainWindow.xaml.cs:123-124`
-  - **Qué hacer:** mientras `IsMeasuring` y el latido esté parado, recoger a ritmo lento (por ejemplo cada 10-30 s): leer procesos y conexiones y llamar a `ledger.Add`, sin pintar filas. Encaja en la excepción ya escrita para medir.
-  - **Criterio de aceptación:** prueba con un medidor falso: tras muchas muestras sin latidos, lo pendiente en el acumulador está acotado y un proceso que terminó conserva su nombre.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-008 · La memoria crece con cada visita a una sección y no se recupera**
-  - **Área:** Rendimiento · **Severidad:** Medio · **Esfuerzo:** Medio
-  - **Ubicación:** `src/Timonel/MainWindow.xaml.cs:238`
-  - **Qué hacer:** primero, dos volcados con `dotnet-gcdump` antes y después de 50 visitas, contando instancias de las páginas y de sus `*_Bindings`. Si quedan, llamar a `Bindings.StopTracking()` en `Unloaded` (y a `Bindings.Update()` en `Loaded`).
-  - **Criterio de aceptación:** con `trabajo/recorrido.ps1 -Section settings -Loops 160`, las dos últimas lecturas se diferencian en menos de 5 MB.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-009 · Ningún mensaje de estado ni error fuera de los InfoBar de resultado se anuncia al lector de pantalla**
   - **Área:** Accesibilidad · **Severidad:** Medio · **Esfuerzo:** Medio
   - **Ubicación:** `src/Timonel/Pages/ProcessesPage.xaml:323`
@@ -197,20 +179,6 @@ Sin tareas abiertas.
   - **Ubicación:** `src/Timonel.Core/ViewModels/ConnectionRow.cs:54-58`
   - **Qué hacer:** en `Update()`, quitar o estrechar `Protocol` y `Place` por debajo de unos 500 px de lista y dar `MinWidth` a la columna del nombre.
   - **Criterio de aceptación:** a 500 px, las tres vistas enseñan al menos 10 caracteres del nombre.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-024 · La antigüedad mínima de los temporales y los bloqueos de Edge y Brave no están fijados**
-  - **Área:** QA · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `tests/Timonel.Tests/CleanupTests.cs:32-39`
-  - **Qué hacer:** añadir un archivo de 6 días (se conserva) y otro de 8 (se borra), y un `Theory` por navegador que afirme que con su ejecutable abierto no se limpia.
-  - **Criterio de aceptación:** cambiar `FromDays(7)` a 3 o a 14, o cualquier `Blocker`, hace fallar una prueba.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-025 · Dos decisiones de pérdida viven en la capa WinUI y ninguna prueba las ejercita**
-  - **Área:** QA · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Shell/AppServices.cs:246-252`
-  - **Qué hacer:** en el UI test de protección, esperar `"PING"` en `settings.json` y reabrir la app. En el de restos, crear dos carpetas, marcar una, aceptar y comprobar que solo esa está en `papelera` (la papelera de prueba usa `File.Move`, hay que admitir carpetas en `TestRecycleBin.Send`, `src/Timonel/Shell/TestRecycleBin.cs:19`).
-  - **Criterio de aceptación:** quitar la línea de guardado o enviar todas las filas hace fallar un UI test.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 ## Tier 3 · Bajo

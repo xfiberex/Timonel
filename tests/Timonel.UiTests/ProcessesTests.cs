@@ -95,9 +95,42 @@ public sealed partial class ProcessesTests : IDisposable
         _session.Press("Proteger PING.EXE", ControlType.MenuItem);
         AppSession.Until(() => !CloseButton.IsEnabled && Rows[0].Name.Contains("protegido"), "No quedó protegido.");
 
+        // Y sigue protegido al volver a abrir Timonel.
+        AppSession.Until(() => File.ReadAllText(_session.SettingsPath).Contains("\"PING\"", StringComparison.OrdinalIgnoreCase), "No se guardó.");
+        _session.Restart();
+        _session.Open("processes");
+        _session.SearchFor($"{_victim.Id}");
+        AppSession.Until(() => Rows.Length == 1 && Rows[0].Name.Contains("protegido"), "Al reabrir ya no está protegido.");
+        Rows[0].Patterns.SelectionItem.Pattern.Select();
+        Thread.Sleep(500);
+        Assert.False(CloseButton.IsEnabled);
+
         ShowContextMenu(Rows[0]);
         _session.Press("Quitar la protección a PING", ControlType.MenuItem);
         AppSession.Until(() => CloseButton.IsEnabled, "Sigue protegido.");
+    }
+
+    /// <summary>Las páginas se reutilizan: al volver, la lista sigue viva y no queda elegido lo de la otra vez.</summary>
+    [Fact]
+    public void ComingBack_KeepsReading_AndForgetsTheSelection()
+    {
+        _session.SearchFor($"{_victim.Id}");
+        AppSession.Until(() => Rows.Length == 1 && Rows[0].Name.Contains($"PID {_victim.Id}"), "No sale el proceso buscado por su PID.");
+        Rows[0].Patterns.SelectionItem.Pattern.Select();
+        AppSession.Until(() => CloseButton.IsEnabled, "El botón sigue apagado con una fila elegida.");
+
+        for (int i = 0; i < 5; i++)
+        {
+            _session.Open("home");
+            _session.Open("processes");
+        }
+
+        AppSession.Until(() => Rows.Length == 1, "Al volver no está la fila.");
+        Assert.False(Rows[0].Patterns.SelectionItem.Pattern.IsSelected.Value, "Sigue elegido lo de antes.");
+        Assert.False(CloseButton.IsEnabled);
+
+        _victim.Kill();
+        AppSession.Until(() => Rows.Length == 0, "Al volver ya no se pone al día.");
     }
 
     [Fact]

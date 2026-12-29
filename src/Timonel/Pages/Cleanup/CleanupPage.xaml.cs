@@ -1,18 +1,19 @@
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
+using Timonel.Shell;
 
 namespace Timonel.Pages.Cleanup;
 
 /// <summary>Las dos pestañas de Limpieza y el resultado de lo último que se hizo.</summary>
 public sealed partial class CleanupPage : Page
 {
-    /// <summary>La última pestaña abierta, para volver a ella.</summary>
-    private static int _lastTab;
-
     public CleanupPage()
     {
         InitializeComponent();
-        Tabs.SelectedItem = Tabs.Items[_lastTab];
+        Tabs.SelectedItem = Tabs.Items[0];
+
+        // La página se reutiliza: lo que ya se contó no se repite al volver. Lo que acabe mientras no se ve, sí.
+        PageVisits.Track(this, enter: () => { }, leave: () => Result.IsOpen = false);
     }
 
     /// <summary>Cuenta cómo acabó algo; con un texto vacío, quita lo que hubiera.</summary>
@@ -28,7 +29,6 @@ public sealed partial class CleanupPage : Page
 
     private void OnTabChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {
-        _lastTab = sender.Items.IndexOf(sender.SelectedItem);
         TabFrame.Navigate(sender.SelectedItem == LargeTab ? typeof(LargeFilesPage) : typeof(TemporaryPage), this, new SuppressNavigationTransitionInfo());
         TabFrame.BackStack.Clear();
     }

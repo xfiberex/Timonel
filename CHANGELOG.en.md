@@ -20,6 +20,10 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
   environment variables.
 
 ### Fixed
+- Memory no longer grows as you switch between sections, and when you come back to one it’s where you left it.
+- In Cleanup, a project’s large files (`node_modules`, `.git`, and other folders that start with a dot) can no longer be moved to the
+  Recycle Bin outside your user folder either.
+- When you measure network usage with the window minimized, programs that close still show up under their name.
 - In Installed, “Save the list” could stay disabled when everything was up to date.
 - Programs with Chinese, Japanese, or Korean names didn’t show up in searches, or couldn’t be installed or uninstalled.
 - “Update all” could include programs pinned in winget when they were the only ones with a new version.

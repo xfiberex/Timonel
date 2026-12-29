@@ -69,6 +69,7 @@ internal sealed class AppServices
         Services = new ServicesViewModel(services, manager, Monitor, culture);
 
         Connections = new ConnectionsViewModel(new ConnectionReader(), Monitor, TrafficMeter, TimeProvider.System, culture);
+        CollectWhilePaused(queue);
 
         Startup = new StartupViewModel(StartupList, Monitor, culture);
 
@@ -103,6 +104,22 @@ internal sealed class AppServices
             ApplyTray();
             _ = SaveAsync();
         }, Monitor, Guard);
+    }
+
+    /// <summary>Minimizada, medir la red es lo único que sigue: se recoge de vez en cuando y sin pintar nada.</summary>
+    private void CollectWhilePaused(DispatcherQueue queue)
+    {
+        DispatcherQueueTimer timer = queue.CreateTimer();
+        timer.Interval = TimeSpan.FromSeconds(10);
+        timer.Tick += (_, _) =>
+        {
+            if (Heartbeat.IsRunning || !(Connections.IsMeasuring || Connections.IsStarting)) timer.Stop();
+            else _ = Connections.CollectAsync();
+        };
+        Heartbeat.Paused += () =>
+        {
+            if (Connections.IsMeasuring || Connections.IsStarting) timer.Start();
+        };
     }
 
     /// <summary>

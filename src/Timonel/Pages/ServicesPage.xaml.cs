@@ -14,8 +14,7 @@ public sealed partial class ServicesPage : Page
     public ServicesPage()
     {
         InitializeComponent();
-        Loaded += OnLoaded;
-        Unloaded += OnUnloaded;
+        PageVisits.Track(this, OnEnter, OnLeave);
         ViewBar.SelectedItem = ViewModel.IsAll ? AllItem : DevelopmentItem;
     }
 
@@ -27,7 +26,7 @@ public sealed partial class ServicesPage : Page
 
     public static Visibility HasText(string text) => text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private async void OnEnter()
     {
         App.Services.Heartbeat.Beat += OnBeat;
         ViewModel.PropertyChanged += OnViewModelChanged;
@@ -42,10 +41,14 @@ public sealed partial class ServicesPage : Page
         UpdateButtons();
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e)
+    private void OnLeave()
     {
         App.Services.Heartbeat.Beat -= OnBeat;
         ViewModel.PropertyChanged -= OnViewModelChanged;
+
+        // La página se reutiliza: que no vuelva con un servicio elegido ni con el resultado de la otra vez.
+        List.SelectedItem = null;
+        Result.IsOpen = false;
     }
 
     private async void OnBeat() => await RefreshAsync();

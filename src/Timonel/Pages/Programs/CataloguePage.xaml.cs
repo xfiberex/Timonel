@@ -16,8 +16,7 @@ public sealed partial class CataloguePage : Page
     public CataloguePage()
     {
         InitializeComponent();
-        Loaded += OnLoaded;
-        Unloaded += OnUnloaded;
+        PageVisits.Track(this, OnEnter, OnLeave);
     }
 
     public CatalogueViewModel ViewModel { get; } = App.Services.Catalogue;
@@ -26,7 +25,7 @@ public sealed partial class CataloguePage : Page
 
     protected override void OnNavigatedTo(NavigationEventArgs e) => _host = (ProgramsPage)e.Parameter;
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
+    private void OnEnter()
     {
         ViewModel.PropertyChanged += OnChanged;
         _worker.PropertyChanged += OnChanged;
@@ -34,7 +33,7 @@ public sealed partial class CataloguePage : Page
         SearchBox.Focus(FocusState.Programmatic);
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e)
+    private void OnLeave()
     {
         ViewModel.PropertyChanged -= OnChanged;
         _worker.PropertyChanged -= OnChanged;

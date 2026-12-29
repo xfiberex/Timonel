@@ -115,11 +115,10 @@ public sealed class LargeFileFinder(string userFolder, IReadOnlyList<string> sys
     private bool IsFromProgram(string path, FileAttributes attributes)
     {
         if (attributes.HasFlag(FileAttributes.System) || systemFolders.Any(f => IsInside(path, f))) return true;
-        if (!IsInside(path, userFolder)) return false;
+        if (IsInside(path, Path.Combine(userFolder, "AppData"))) return true;
 
-        string[] folders = path[(userFolder.TrimEnd('\\').Length + 1)..].Split('\\')[..^1];
-        return folders.Length > 0 && (folders[0].Equals("AppData", StringComparison.OrdinalIgnoreCase)
-            || folders.Any(f => f.StartsWith('.') || f.Equals("node_modules", StringComparison.OrdinalIgnoreCase)));
+        // En cualquier disco: un proyecto no tiene por qué estar en la carpeta del usuario.
+        return path.Split('\\')[..^1].Any(f => f.StartsWith('.') || f.Equals("node_modules", StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool IsIgnored(ReadOnlySpan<char> name)

@@ -18,8 +18,7 @@ public sealed partial class InstalledPage : Page
     public InstalledPage()
     {
         InitializeComponent();
-        Loaded += OnLoaded;
-        Unloaded += OnUnloaded;
+        PageVisits.Track(this, OnEnter, OnLeave);
     }
 
     public InstalledViewModel ViewModel { get; } = App.Services.Installed;
@@ -28,7 +27,7 @@ public sealed partial class InstalledPage : Page
 
     protected override void OnNavigatedTo(NavigationEventArgs e) => _host = (ProgramsPage)e.Parameter;
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private async void OnEnter()
     {
         ViewModel.PropertyChanged += OnChanged;
         _worker.PropertyChanged += OnChanged;
@@ -36,7 +35,7 @@ public sealed partial class InstalledPage : Page
         await ViewModel.EnsureLoadedAsync();
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e)
+    private void OnLeave()
     {
         ViewModel.PropertyChanged -= OnChanged;
         _worker.PropertyChanged -= OnChanged;

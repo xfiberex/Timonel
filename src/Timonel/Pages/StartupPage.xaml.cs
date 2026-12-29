@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Timonel.Core.ViewModels;
+using Timonel.Shell;
 
 namespace Timonel.Pages;
 
@@ -9,7 +10,7 @@ public sealed partial class StartupPage : Page
     public StartupPage()
     {
         InitializeComponent();
-        Loaded += OnLoaded;
+        PageVisits.Track(this, OnEnter, OnLeave);
     }
 
     public StartupViewModel ViewModel { get; } = App.Services.Startup;
@@ -18,10 +19,17 @@ public sealed partial class StartupPage : Page
 
     public static Visibility IsShown(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private async void OnEnter()
     {
         await ViewModel.LoadAsync();
         UpdateButtons();
+    }
+
+    /// <summary>La página se reutiliza: que no vuelva con un programa elegido ni con el resultado de la otra vez.</summary>
+    private void OnLeave()
+    {
+        List.SelectedItem = null;
+        Result.IsOpen = false;
     }
 
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateButtons();

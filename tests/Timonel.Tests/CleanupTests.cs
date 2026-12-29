@@ -31,6 +31,7 @@ public sealed class CleanupTests : IDisposable
     {
         string old = Leave(@"temp\viejo.tmp", 10, days: 30);
         string recent = Leave(@"temp\nuevo.tmp", 10, days: 2);
+        string almost = Leave(@"temp\seis días.tmp", 10, days: 6), barely = Leave(@"temp\ocho días.tmp", 10, days: 8);
         string oldFolder = Leave(@"temp\instalador\sub\a.bin", 20, days: 30);
         string mixed = Leave(@"temp\a medias\viejo.bin", 40, days: 30);
         Leave(@"temp\a medias\sub\nuevo.bin", 40, days: 1);
@@ -41,11 +42,11 @@ public sealed class CleanupTests : IDisposable
 
         CleanupCategory temp = Category("Archivos temporales");
         Assert.Equal(TimeSpan.FromDays(7), temp.MinimumAge);
-        Assert.Equal(new CleanupAmount(30, 2), Cleaner().Measure(temp));
-        Assert.Equal(new CleanupAmount(30, 2), Cleaner().Clean(temp));
-        Assert.False(File.Exists(old));
+        Assert.Equal(new CleanupAmount(40, 3), Cleaner().Measure(temp));
+        Assert.Equal(new CleanupAmount(40, 3), Cleaner().Clean(temp));
+        Assert.All([old, barely], p => Assert.False(File.Exists(p), p));
         Assert.False(Directory.Exists(Path.Combine(_folders.Temp, "instalador")), oldFolder);
-        Assert.All([recent, mixed, unzipped], p => Assert.True(File.Exists(p), p));
+        Assert.All([recent, almost, mixed, unzipped], p => Assert.True(File.Exists(p), p));
     }
 
     [Fact]
@@ -158,17 +159,20 @@ public sealed class CleanupTests : IDisposable
     }
 
     /// <summary>También si se abrió después de analizar.</summary>
-    [Fact]
-    public async Task OpenBrowsers_AreNotCleaned()
+    [Theory]
+    [InlineData(@"Google\Chrome", "chrome.exe", "Google Chrome")]
+    [InlineData(@"Microsoft\Edge", "msedge.exe", "Microsoft Edge")]
+    [InlineData(@"BraveSoftware\Brave-Browser", "brave.exe", "Brave")]
+    public async Task OpenBrowsers_AreNotCleaned(string folder, string imageName, string name)
     {
-        string cache = Leave(@"local\Google\Chrome\User Data\Default\Cache\Cache_Data\f_1", 2 * 1024 * 1024, 0);
+        string cache = Leave($@"local\{folder}\User Data\Default\Cache\Cache_Data\f_1", 2 * 1024 * 1024, 0);
         CleanupViewModel viewModel = Create();
         await viewModel.AnalyzeAsync();
         Assert.False(viewModel.Rows[0].IsBlocked);
 
-        _processes.Names = ["chrome.exe"];
+        _processes.Names = [imageName];
         (string message, bool isFine) = await viewModel.CleanAsync([viewModel.Rows[0]]);
-        Assert.Equal(("No se liberó nada. No se pudo limpiar: Caché de Google Chrome.", false), (message, isFine));
+        Assert.Equal(($"No se liberó nada. No se pudo limpiar: Caché de {name}.", false), (message, isFine));
         Assert.True(File.Exists(cache));
         Assert.True(viewModel.Rows[0].IsBlocked);
         Assert.StartsWith("Está abierto", viewModel.Rows[0].Detail);
@@ -256,12 +260,15 @@ public sealed class CleanupTests : IDisposable
         Big(@"usuario\código\web\node_modules\x\nativo.node", 115);
         Big(@"usuario\código\ml\.venv\tensor.pyd", 110);
         Big(@"usuario\.suelto.iso", 105);
+        Big(@"otro disco\web\node_modules\y\nativo2.node", 104);
+        Big(@"otro disco\repositorio\.git\objects\pack\todo.pack", 103);
+        Big(@"otro disco\repositorio\modelo.bin", 102);
         Big(@"usuario\pequeño.bin", 99);
         Link(@"usuario\enlace", "windows");
         IReadOnlyList<LargeFile> files = Finder().Find(_root, null, CancellationToken.None);
 
-        Assert.Equal(["boda.mp4", "datos.vhdx", "imagen.img", "pieza.dll", "nativo.node", "tensor.pyd", ".suelto.iso"], files.Select(f => Path.GetFileName(f.Path)));
-        Assert.Equal([false, true, true, true, true, true, false], files.Select(f => f.IsFromProgram));
+        Assert.Equal(["boda.mp4", "datos.vhdx", "imagen.img", "pieza.dll", "nativo.node", "tensor.pyd", ".suelto.iso", "nativo2.node", "todo.pack", "modelo.bin"], files.Select(f => Path.GetFileName(f.Path)));
+        Assert.Equal([false, true, true, true, true, true, false, true, true, false], files.Select(f => f.IsFromProgram));
         Directory.Delete(Path.Combine(_root, @"usuario\enlace"));
     }
 

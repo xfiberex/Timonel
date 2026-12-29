@@ -11,7 +11,7 @@ tests/Timonel.UiTests  Abren la app compilada y la recorren con UI Automation.
 ```
 
 Una sección nueva se declara en `Sections` (Core) y se le da su página en `MainWindow`. Las piezas se montan una vez en
-`AppServices`; los ViewModels viven ahí, y las páginas se crean y se tiran al navegar. `Heartbeat` marca el ritmo de las
+`AppServices`; los ViewModels viven ahí, y cada página se crea una vez y se reutiliza. `Heartbeat` marca el ritmo de las
 lecturas y se para con la ventana minimizada.
 
 Los datos están en `%LocalAppData%\Timonel`: `settings.json`, `history.json`, `services.json` (los cambios de arranque
@@ -101,9 +101,13 @@ cambia la carpeta; la usan los UI tests.
 - **Un cambio de servicio se comprueba leyéndolo después.** Windows contesta al aceptar la orden, no al cumplirla.
 - **Minimizada o en la bandeja no trabaja.** Ninguna página lee nada mientras la ventana no se ve. Las excepciones vienen apagadas:
   `DevelopmentWatch` (Auto-Kill y Zombie Finder) y `UpdateReminder`, que pregunta a winget una vez al día.
-  Y medir la red, si se minimiza sin salir de Conexiones: el total es desde que se empezó.
+  Y medir la red, si se minimiza sin salir de Conexiones: el total es desde que se empezó, y se recoge cada diez segundos sin pintar nada.
 - **Los UI tests no pueden tocar los procesos de quien los lanza.** Los de cierre en lote arrancan la app con todos los
   ejecutables de fábrica protegidos y usan una copia de `ping.exe` con nombre propio.
+- **Las páginas no se tiran** (`NavigationCacheMode="Required"` en su XAML; puesto desde fuera, después de navegar, no hace nada). WinUI no
+  devuelve entera su memoria: 160 visitas a Ajustes pasaban de 130 a 260 MB, y ahora se quedan en 129. Lo de entrar y salir va con
+  `PageVisits.Track` y no con `Loaded` y `Unloaded`, que al ir y volver deprisa llegan cruzados; y al salir se quita lo elegido donde se
+  cierra o se cambia algo.
 - **Lo que se deja de usar se devuelve.** `MemoryKeeper` recoge al cambiar de sección, al minimizar y después de recorrer
   el disco. Las listas largas usan `ShortCachePanel`.
 - **Cada texto lleva sus dos idiomas juntos**: `T("Cerrar", "Close")` en C#, y `{controls:T Es='Cerrar', En='Close'}` en
@@ -202,4 +206,5 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | 2026-12-28 | Primera tanda de correcciones | Cerradas AUD-006, AUD-017, AUD-018, AUD-019 y AUD-021, y la primera mitad de AUD-001. Ver `HISTORY.md` |
 | 2026-12-29 | Segunda tanda: compilar, verificar y publicar | Cerradas AUD-001, AUD-023, AUD-027, AUD-028, AUD-029, AUD-110 y AUD-113 |
 | 2026-12-29 | Tercera tanda: winget y Programas | Cerradas AUD-002, AUD-003, AUD-005, AUD-020, AUD-022 y AUD-026 |
+| 2026-12-29 | Cuarta tanda: memoria, limpieza y pruebas | Cerradas AUD-004, AUD-007, AUD-008, AUD-024 y AUD-025 |
 

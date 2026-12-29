@@ -38,6 +38,9 @@ public sealed partial class ConnectionsViewModel(
     private ConnectionReading _reading = new([], []);
     private IReadOnlyList<RemoteSession> _sessions = [];
     private Dictionary<int, ProcessSnapshot> _processes = [];
+
+    /// <summary>Los de la lectura anterior: lo medido puede ser de uno que se cerró entre las dos.</summary>
+    private Dictionary<int, ProcessSnapshot> _earlier = [];
     private TrafficLedger? _ledger;
     private DateTimeOffset _since;
     private bool _hasRead;
@@ -177,17 +180,24 @@ public sealed partial class ConnectionsViewModel(
     }
 
     /// <summary>Lee y actualiza. Si ya hay una lectura en marcha, espera a esa.</summary>
-    public Task RefreshAsync() => _current.IsCompleted ? _current = ReadAsync() : _current;
+    public Task RefreshAsync() => _current.IsCompleted ? _current = ReadAsync(renders: true) : _current;
+
+    /// <summary>
+    /// Apunta lo medido sin tocar las filas, para cuando la ventana está minimizada. Si nadie lo recogiera, se acumularía sin límite, y
+    /// al volver ya no se sabría de quién era lo de los programas cerrados.
+    /// </summary>
+    public Task CollectAsync() => !IsMeasuring ? Task.CompletedTask : _current.IsCompleted ? _current = ReadAsync(renders: false) : _current;
 
     partial void OnSearchChanged(string value) => Render(hold: false);
 
     partial void OnFilterIndexChanged(int value) => Render(hold: false);
 
-    private async Task ReadAsync()
+    private async Task ReadAsync(bool renders)
     {
         try
         {
             await monitor.RefreshAsync();
+            _earlier = _processes;
             _processes = monitor.Processes.ToDictionary(p => p.Snapshot.Id, p => p.Snapshot);
             (_reading, _sessions) = await Task.Run(() => (reader.Read(), reader.ReadRemoteSessions()));
             _hasRead = true;
@@ -200,7 +210,7 @@ public sealed partial class ConnectionsViewModel(
         }
 
         Measure();
-        Render(Hold);
+        if (renders) Render(Hold);
     }
 
     private void Measure()
@@ -463,7 +473,7 @@ public sealed partial class ConnectionsViewModel(
     }
 
     // ── Piezas ─────────────────────────────────────────────────────────────
-    private NetworkProgram ProgramOf(int processId) => _processes.TryGetValue(processId, out ProcessSnapshot? process)
+    private NetworkProgram ProgramOf(int processId) => (_processes.GetValueOrDefault(processId) ?? _earlier.GetValueOrDefault(processId)) is { } process
         ? new NetworkProgram(process.Path ?? process.ImageName, process.DisplayName, process.ImageName, process.Path ?? "")
         : new NetworkProgram($"pid:{processId}", $"PID {Number(processId)}", "", "");
 
