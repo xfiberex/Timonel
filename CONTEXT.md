@@ -165,3 +165,19 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-28 | La GPU se lee con `D3DKMTQueryStatistics` y no con los contadores de rendimiento | Dan lo mismo, comprobado, pero los contadores tardaron 3 segundos en este equipo y esto 8 ms. La estructura está poco documentada: si Windows la cambiara, la GPU no se enseñaría o lo cazaría `Gpus_HaveSensibleFigures` |
 | 2026-12-28 | Las tareas se cambian sin permiso, y solo si Windows se niega se pide | Quien la creó puede cambiarla, y de antemano no se sabe quién fue |
 | 2026-12-28 | Las tareas, con la API COM del Programador y no con `schtasks` | Lo que escribe `schtasks` cambia con el idioma de Windows. Leerlas tarda un cuarto de segundo |
+
+## Falsos positivos verificados
+
+Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo salvo que cambie el código.
+
+| Fecha | Propuesto | Por qué no lo es |
+|---|---|---|
+| 2026-12-28 | «Quitar» y «Mostrar», en Protegidos y Actualizaciones ocultas, no se alcanzan con el teclado | Con Tab se pasa de la fila a su botón, comprobado con la app abierta |
+| 2026-12-28 | Conexiones y Procesos llevan las filas a la lista de dos formas y una podría perder la selección | Las dos la conservan: Procesos la restaura por programa y Conexiones mueve la misma fila |
+| 2026-12-28 | Auto-Kill puede cerrar algo por una lectura de CPU falseada | Solo mira la memoria |
+
+## Auditorías
+
+| Fecha | Alcance | Resultado |
+|---|---|---|
+| 2026-12-28 | Todo el repositorio en la 0.3.0, once áreas, sin Legal | [Informe](docs/auditoria/2026-12-28/INFORME.md): ningún Crítico y un Alto. Las tareas están en `ROADMAP.md` |
