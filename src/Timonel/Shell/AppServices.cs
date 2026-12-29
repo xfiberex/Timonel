@@ -102,7 +102,7 @@ internal sealed class AppServices
             UpdateReminder.Apply();
             ApplyTray();
             _ = SaveAsync();
-        });
+        }, Monitor, Guard);
     }
 
     /// <summary>

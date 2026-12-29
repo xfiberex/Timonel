@@ -214,15 +214,15 @@
                         Grid.Column="1"
                         AutomationProperties.AutomationId="AutoKill"
                         AutomationProperties.Name="Auto-Kill"
-                        IsOn="{x:Bind ViewModel.AutoKill, Mode=TwoWay}"
-                        Style="{StaticResource SwitchStyle}" />
+                        IsOn="{x:Bind ViewModel.AutoKill, Mode=OneWay}"
+                        Style="{StaticResource SwitchStyle}"
+                        Toggled="OnAutoKillToggled" />
                     <NumberBox
                         Grid.Row="1"
                         Width="200"
                         HorizontalAlignment="Left"
                         AutomationProperties.AutomationId="AutoKillMegabytes"
                         Header="{controls:T Es='Límite por proceso, en MB', En='Limit per process, in MB'}"
-                        IsEnabled="{x:Bind ViewModel.AutoKill, Mode=OneWay}"
                         LargeChange="1024"
                         Maximum="1048576"
                         Minimum="256"

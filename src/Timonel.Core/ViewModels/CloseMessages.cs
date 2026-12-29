@@ -25,15 +25,30 @@ public static class CloseMessages
     }
 
     /// <summary>Qué se va a cerrar cuando son varios: con sus nombres, que es lo que permite darse cuenta de un error.</summary>
-    public static string ConfirmMany(IReadOnlyList<ProcessSnapshot> processes)
-    {
-        const int Shown = 8;
-        string[] names = Unique(processes.Select(p => p.Label));
-
-        // Uno por línea: los nombres llevan espacios y puntos, y seguidos no se sabe dónde acaba cada uno.
-        IEnumerable<string> lines = names.Length > Shown + 1 ? [.. names.Take(Shown), T($"y {names.Length - Shown} más", $"and {names.Length - Shown} more")] : names;
-        return $"{T($"Se cerrarán {processes.Count} procesos:", $"{processes.Count} processes will be closed:")}\n{string.Join("\n", lines.Select(l => $"    {l}"))}\n\n"
+    public static string ConfirmMany(IReadOnlyList<ProcessSnapshot> processes) =>
+        $"{T($"Se cerrarán {processes.Count} procesos:", $"{processes.Count} processes will be closed:")}\n{Lines(processes)}\n\n"
             + Join(WillFree(processes), Unsaved);
+
+    /// <summary>Qué cerraría el Auto-Kill nada más encenderlo, o <c>null</c> si nada y no hay que preguntar.</summary>
+    /// <param name="over">Los que ya pasan del límite, o <c>null</c> si no se han podido leer los procesos.</param>
+    /// <param name="limit">El límite, ya escrito.</param>
+    public static string? AutoKillWarning(IReadOnlyList<ProcessSnapshot>? over, string limit)
+    {
+        if (over is null)
+        {
+            return Join(
+                T(
+                    $"No se han podido leer los procesos, así que no se sabe cuáles pasan ya de {limit}. Los que pasen se cerrarán sin preguntar.",
+                    $"The processes couldn’t be read, so there’s no way to know which are already over {limit}. Any that are will be closed without asking."),
+                Unsaved);
+        }
+
+        if (over.Count == 0) return null;
+
+        string what = over.Count == 1
+            ? T($"1 proceso pasa ya de {limit} y se cerrará:", $"1 process is already over {limit} and will be closed:")
+            : T($"{over.Count} procesos pasan ya de {limit} y se cerrarán:", $"{over.Count} processes are already over {limit} and will be closed:");
+        return $"{what}\n{Lines(over)}\n\n{Join(WillFree(over), Unsaved)}";
     }
 
     /// <summary>Qué pasó con un programa.</summary>
@@ -74,6 +89,15 @@ public static class CloseMessages
         1 => T($"Pulsa otra vez {hotkey} para cerrar 1 proceso de desarrollo.", $"Press {hotkey} again to close 1 development process."),
         _ => T($"Pulsa otra vez {hotkey} para cerrar {count} procesos de desarrollo.", $"Press {hotkey} again to close {count} development processes."),
     };
+
+    /// <summary>Uno por línea: los nombres llevan espacios y puntos, y seguidos no se sabe dónde acaba cada uno.</summary>
+    private static string Lines(IReadOnlyList<ProcessSnapshot> processes)
+    {
+        const int Shown = 8;
+        string[] names = Unique(processes.Select(p => p.Label));
+        IEnumerable<string> lines = names.Length > Shown + 1 ? [.. names.Take(Shown), T($"y {names.Length - Shown} más", $"and {names.Length - Shown} more")] : names;
+        return string.Join("\n", lines.Select(l => $"    {l}"));
+    }
 
     private static string Closed(int count) => count switch
     {

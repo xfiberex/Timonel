@@ -16,6 +16,8 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 - In Services, “Undo changes” takes each service’s name from Windows, shows its internal name too, and only offers the ones that
   are still as Timonel left them. If undoing would leave a non-development service disabled, it asks first.
 - In Cleanup, what you clear in Temporary stays clear when you switch tabs or sections, until you analyze again.
+- You can change the Auto-Kill limit before turning it on. If any process is already over it when you do, it tells you which ones it
+  will close and asks.
 
 ## [0.3.0] — 2026-12-28
 

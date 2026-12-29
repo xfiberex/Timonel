@@ -1,6 +1,9 @@
 using System.Diagnostics;
+using System.Globalization;
 using Timonel.Core.Processes;
+using Timonel.Core.Startup;
 using Timonel.Core.Storage;
+using Timonel.Core.Text;
 using Timonel.Core.ViewModels;
 using Timonel.Native;
 
@@ -113,6 +116,76 @@ public sealed class DevelopmentTests : IDisposable
     }
 
     [Fact]
+    public async Task AutoKill_TurningItOnAsksOnlyIfSomethingIsAlreadyOverTheLimit()
+    {
+        var asked = new List<string>();
+        Task<bool> No(string warning) => Answer(warning, false);
+        Task<bool> Yes(string warning) => Answer(warning, true);
+        Task<bool> Answer(string warning, bool answer)
+        {
+            asked.Add(warning);
+            return Task.FromResult(answer);
+        }
+
+        var settings = new AppSettings { AutoKillMegabytes = 2048 };
+        int saved = 0;
+        SettingsViewModel viewModel = Settings(settings, new FixedReader(Dev(1, 900)), () => saved++);
+
+        await viewModel.SetAutoKillAsync(true, No);
+        Assert.Empty(asked);
+        Assert.True(settings.AutoKill);
+
+        await viewModel.SetAutoKillAsync(false, No);
+        viewModel.AutoKillMegabytes = 512;
+        saved = 0;
+        await viewModel.SetAutoKillAsync(true, No);
+        Assert.Equal((false, 0), (settings.AutoKill, saved));
+        string limit = Format.Bytes(512 * 1024 * 1024, CultureInfo.CurrentCulture);
+        Assert.StartsWith($"1 proceso pasa ya de {limit} y se cerrará:\n    node\n", Assert.Single(asked));
+
+        await viewModel.SetAutoKillAsync(true, Yes);
+        Assert.Equal((true, 1), (settings.AutoKill, saved));
+    }
+
+    [Fact]
+    public async Task AutoKill_AsksToo_WhenTheProcessesCannotBeRead()
+    {
+        var settings = new AppSettings();
+        SettingsViewModel viewModel = Settings(settings, new FailingReader(), () => { });
+        string asked = "";
+
+        await viewModel.SetAutoKillAsync(true, warning =>
+        {
+            asked = warning;
+            return Task.FromResult(false);
+        });
+
+        Assert.StartsWith("No se han podido leer los procesos", asked);
+        Assert.False(settings.AutoKill);
+    }
+
+    [Fact]
+    public async Task AutoKill_StaysOff_WhenTurnedOffBeforeTheReadingEnds()
+    {
+        var settings = new AppSettings { AutoKillMegabytes = 256 };
+        using var reader = new SlowReader(Dev(1, 900));
+        SettingsViewModel viewModel = Settings(settings, reader, () => { });
+        int asked = 0;
+        Task<bool> Yes(string warning)
+        {
+            asked++;
+            return Task.FromResult(true);
+        }
+
+        Task turningOn = viewModel.SetAutoKillAsync(true, Yes);
+        await viewModel.SetAutoKillAsync(false, Yes);
+        reader.Finish.Set();
+        await turningOn;
+
+        Assert.Equal((false, 0), (settings.AutoKill, asked));
+    }
+
+    [Fact]
     public void Limits_HaveAMinimum_EvenInAnEditedFile()
     {
         string path = Path.Combine(_folder, "settings.json");
@@ -188,6 +261,9 @@ public sealed class DevelopmentTests : IDisposable
         Assert.Null(reading.Processes[1].Dev);
     }
 
+    private static SettingsViewModel Settings(AppSettings settings, IProcessReader reader, Action apply) =>
+        new(settings, new DevPrograms([]), new NoStartup(), apply, new ProcessMonitor(reader, processors: 4), new ProcessGuard([]));
+
     private static ProcessSnapshot Dev(int id, ulong megabytes, params int[] ports) => new()
     {
         Id = id,
@@ -204,6 +280,32 @@ public sealed class DevelopmentTests : IDisposable
     private sealed class FixedReader(params ProcessSnapshot[] processes) : IProcessReader
     {
         public ProcessReading Read() => new(TimeSpan.Zero, processes);
+    }
+
+    private sealed class FailingReader : IProcessReader
+    {
+        public ProcessReading Read() => throw new System.ComponentModel.Win32Exception();
+    }
+
+    /// <summary>No termina de leer hasta que se le dice.</summary>
+    private sealed class SlowReader(params ProcessSnapshot[] processes) : IProcessReader, IDisposable
+    {
+        public ManualResetEventSlim Finish { get; } = new();
+
+        public ProcessReading Read()
+        {
+            Finish.Wait();
+            return new(TimeSpan.Zero, processes);
+        }
+
+        public void Dispose() => Finish.Dispose();
+    }
+
+    private sealed class NoStartup : IOwnStartup
+    {
+        public bool IsOn => false;
+
+        public bool Set(bool isOn) => false;
     }
 
     private sealed class RefusingCloser : IProcessCloser

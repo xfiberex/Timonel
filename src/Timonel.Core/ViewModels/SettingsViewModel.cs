@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Timonel.Core.Processes;
 using Timonel.Core.Startup;
@@ -13,8 +14,16 @@ namespace Timonel.Core.ViewModels;
 /// <param name="programs">Los ejecutables de desarrollo.</param>
 /// <param name="startup">Si se abre con Windows.</param>
 /// <param name="apply">Guarda y pone en marcha lo que haya cambiado.</param>
-public sealed partial class SettingsViewModel(AppSettings settings, DevPrograms programs, IOwnStartup startup, Action apply) : ObservableObject
+/// <param name="monitor">La lectura de procesos, para saber qué cerraría el Auto-Kill.</param>
+/// <param name="guard">Lo que está protegido.</param>
+public sealed partial class SettingsViewModel(
+    AppSettings settings, DevPrograms programs, IOwnStartup startup, Action apply, ProcessMonitor monitor, ProcessGuard guard) : ObservableObject
 {
+    /// <summary>Lo último que se pidió al interruptor del Auto-Kill, que puede cambiar mientras se comprueba.</summary>
+    private bool _wantsAutoKill;
+
+    private bool _isCheckingAutoKill;
+
     /// <summary>Los nombres de las combinaciones, en el orden de <see cref="HotkeyChoice"/>.</summary>
     public static IReadOnlyList<string> HotkeyNames => ["Ctrl+Alt+K", T("Ctrl+Alt+Mayús+K", "Ctrl+Alt+Shift+K"), "Ctrl+Alt+F12"];
 
@@ -91,10 +100,11 @@ public sealed partial class SettingsViewModel(AppSettings settings, DevPrograms 
         set => Change(settings.NotifyUpdates != value, () => settings.NotifyUpdates = value, nameof(NotifyUpdates));
     }
 
+    /// <summary>Se cambia con <see cref="SetAutoKillAsync"/>, que antes de encenderlo mira qué cerraría.</summary>
     public bool AutoKill
     {
         get => settings.AutoKill;
-        set => Change(settings.AutoKill != value, () => settings.AutoKill = value, nameof(AutoKill));
+        private set => Change(settings.AutoKill != value, () => settings.AutoKill = value, nameof(AutoKill));
     }
 
     public double AutoKillMegabytes
@@ -120,6 +130,44 @@ public sealed partial class SettingsViewModel(AppSettings settings, DevPrograms 
     {
         get => (int)settings.Language;
         set => Change(value >= 0 && value != LanguageIndex, () => settings.Language = (LanguageChoice)value, nameof(LanguageIndex));
+    }
+
+    /// <summary>
+    /// Apaga el Auto-Kill al momento, o lo enciende si lo que ya pasa del límite se puede cerrar: sin nada que pase, sin
+    /// preguntar. Hasta entonces no se guarda nada.
+    /// </summary>
+    /// <param name="isOn">Cómo ha quedado el interruptor.</param>
+    /// <param name="confirm">Enseña lo que se va a cerrar y devuelve si se acepta.</param>
+    public async Task SetAutoKillAsync(bool isOn, Func<string, Task<bool>> confirm)
+    {
+        _wantsAutoKill = isOn;
+        if (!isOn)
+        {
+            AutoKill = false;
+            return;
+        }
+
+        // Ya hay una comprobación en marcha: decide ella, con lo último que se haya pedido.
+        if (AutoKill || _isCheckingAutoKill) return;
+
+        _isCheckingAutoKill = true;
+        try
+        {
+            await monitor.RefreshAfterChangeAsync();
+            if (!_wantsAutoKill) return;
+
+            string? warning = CloseMessages.AutoKillWarning(
+                monitor.HasError ? null : Processes.AutoKill.Select(monitor.Processes, guard, settings.AutoKillMegabytes),
+                Format.Bytes((ulong)settings.AutoKillMegabytes * 1024 * 1024, CultureInfo.CurrentCulture));
+            if (warning is null || await confirm(warning)) AutoKill = _wantsAutoKill;
+        }
+        finally
+        {
+            _isCheckingAutoKill = false;
+
+            // Si no se encendió, el interruptor vuelve a como está el ajuste.
+            OnPropertyChanged(nameof(AutoKill));
+        }
     }
 
     public bool AddProgram(string name)

@@ -36,11 +36,10 @@ public sealed partial class DevelopmentTests : IDisposable
             })!);
         }
 
-        string[] python = [.. Process.GetProcesses().Select(p => p.ProcessName).Where(n => n.StartsWith("python", StringComparison.OrdinalIgnoreCase))];
         _session = new AppSession(JsonSerializer.Serialize(new
         {
             DevPrograms = new[] { VictimName },
-            ProtectedPrograms = new[] { "node", "nodejs", "dotnet", "python", "pythonw", "java", "javaw", "deno", "bun", "bunx" }.Union(python),
+            ProtectedPrograms = FactoryPrograms(),
             Hotkey = true,
             KeepInTray = true,
         }));
@@ -50,6 +49,11 @@ public sealed partial class DevelopmentTests : IDisposable
         // La lista solo crea las filas que caben: con muchos procesos de desarrollo abiertos, estas quedarían fuera.
         _session.SearchFor(VictimName);
     }
+
+    /// <summary>Todos los de fábrica, con las versiones de Python que haya abiertas: lo que hay que proteger para no cerrar nada ajeno.</summary>
+    internal static string[] FactoryPrograms() =>
+        [.. new[] { "node", "nodejs", "dotnet", "python", "pythonw", "java", "javaw", "deno", "bun", "bunx" }
+            .Union(Process.GetProcesses().Select(p => p.ProcessName).Where(n => n.StartsWith("python", StringComparison.OrdinalIgnoreCase)))];
 
     private AutomationElement[] VictimRows => [.. _session.Rows.Where(r => r.Name.Contains(VictimName))];
 

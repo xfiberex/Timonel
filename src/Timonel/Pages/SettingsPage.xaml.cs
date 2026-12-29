@@ -4,7 +4,9 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Timonel.Core.Updating;
 using Timonel.Core.ViewModels;
+using Timonel.Shell;
 using Windows.System;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Pages;
 
@@ -40,6 +42,15 @@ public sealed partial class SettingsPage : Page
         CheckButton.IsEnabled = !AppUpdate.IsChecking;
         UpdateButton.Visibility = AppUpdate.CanUpdate ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    private async void OnAutoKillToggled(object sender, RoutedEventArgs e) =>
+        await ViewModel.SetAutoKillAsync(((ToggleSwitch)sender).IsOn, ConfirmAutoKillAsync);
+
+    /// <summary>Si mientras se comprobaba se ha cambiado de sección, no hay dónde preguntar y se queda apagado.</summary>
+    private async Task<bool> ConfirmAutoKillAsync(string detail) =>
+        IsLoaded && await DialogGate.AskAsync(
+            XamlRoot, T("¿Encender el Auto-Kill?", "Turn on Auto-Kill?"), detail,
+            T("Encender el Auto-Kill", "Turn on Auto-Kill"), isActionDefault: false);
 
     private async void OnCheckClick(object sender, RoutedEventArgs e) => await AppUpdate.CheckAsync();
 

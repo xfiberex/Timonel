@@ -1,4 +1,4 @@
-**Estado:** fase 2
+**Estado:** cerrada
 **Commits:** commit local · uno por tarea
 **Rama de trabajo:** main
 **Entregables:** ROADMAP.md, HISTORICO.md, CHANGELOG.md, CONTEXT.md
@@ -143,4 +143,6 @@ AUD-001.1, AUD-006, AUD-017, AUD-018, AUD-019 y AUD-021. Commit local, uno por t
 | AUD-021 | Sonnet 5.6 · medium · 60954 tokens | hecha; la conversación principal endureció la regla dentro de los perfiles; `-Full` en verde |
 | AUD-006 | Sonnet 5.6 · medium · 62501 tokens | hecha; la conversación principal corrigió la pregunta al deshacer; `-Full` en verde |
 | AUD-018 | Sonnet 5.6 · medium · 56161 tokens | hecha; `-Full` en verde |
-| AUD-017 | Sonnet · medium (el criterio pide preguntar antes de cerrar nada: ya no es un cambio mecánico) | en curso |
+| AUD-017 | Sonnet 5.6 · medium · 79707 tokens (el criterio pide preguntar antes de cerrar nada: ya no es un cambio mecánico) | hecha; `-Full` en verde |
+
+**Tanda 1 cerrada el 2026-12-28.** AUD-001 sigue abierta por su segunda mitad (AUD-001.2). Nueva: AUD-134. Los avisos y diálogos nuevos se vieron en captura en el escritorio oculto, salvo «Deshacer cambios», que pide cambiar un servicio real. No hay más tandas aprobadas; para empezar otra, volver a «fase 2».

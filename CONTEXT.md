@@ -34,6 +34,8 @@ cambia la carpeta; la usan los UI tests.
 - **El proceso elevado que cierra no lee los ajustes**, así que los protegidos por el usuario se comprueban antes. Él vuelve a
   comprobar la hora de arranque, los críticos y los servicios de `ServiceRules`. Con uno intocable en el encargo, no cierra
   ninguno.
+- **Encender el Auto-Kill enseña antes lo que cerraría**, y si no se pueden leer los procesos, lo dice y pregunta. Hasta que se acepta no se
+  guarda nada (`SettingsViewModel.SetAutoKillAsync`).
 - **Lo que cierra sin preguntar viene apagado**, y sus límites tienen un mínimo que vale también para un `settings.json`
   editado a mano.
 - **La línea de comandos de un proceso no se enseña ni se guarda.** Solo lo que `LaunchSummary` saca de ella.
@@ -187,3 +189,4 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | Fecha | Alcance | Resultado |
 |---|---|---|
 | 2026-12-28 | Todo el repositorio en la 0.3.0, once áreas, sin Legal | [Informe](docs/auditoria/2026-12-28/INFORME.md): ningún Crítico y un Alto. Las tareas están en `ROADMAP.md` |
+| 2026-12-28 | Primera tanda de correcciones | Cerradas AUD-006, AUD-017, AUD-018, AUD-019 y AUD-021, y la primera mitad de AUD-001. Ver `HISTORICO.md` |

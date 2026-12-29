@@ -66,7 +66,15 @@ public sealed partial class TextsTests : IDisposable
         Assert.Equal("Sigue abierto node. Windows no deja cerrarlo ni con permiso de administrador.", CloseMessages.Describe(one));
         Assert.Equal("Siguen abiertos node y bun. Windows no deja cerrarlos ni con permiso de administrador.", CloseMessages.Describe(two));
 
+        ProcessSnapshot[] single = [Named("node")];
+        ProcessSnapshot[] pair = [Named("node"), Named("bun")];
+        Assert.Null(CloseMessages.AutoKillWarning([], "2 GB"));
+        Assert.Equal("1 proceso pasa ya de 2 GB y se cerrará:\n    node\n\nLo que no hayas guardado se perderá.", CloseMessages.AutoKillWarning(single, "2 GB"));
+        Assert.StartsWith("2 procesos pasan ya de 2 GB y se cerrarán:\n    node\n    bun\n", CloseMessages.AutoKillWarning(pair, "2 GB"));
+
         Texts.Use(LanguageChoice.English, _culture);
+        Assert.StartsWith("1 process is already over 2 GB and will be closed:\n", CloseMessages.AutoKillWarning(single, "2 GB"));
+        Assert.StartsWith("2 processes are already over 2 GB and will be closed:\n", CloseMessages.AutoKillWarning(pair, "2 GB"));
         Assert.Equal("node is still open. Windows won’t let you close it, even with administrator permission.", CloseMessages.Describe(one));
         Assert.Equal("node and bun are still open. Windows won’t let you close them, even with administrator permission.", CloseMessages.Describe(two));
     }

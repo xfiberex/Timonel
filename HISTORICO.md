@@ -8,6 +8,7 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
 - 2026-12-28 · AUD-021 · **Cerrada.** Dentro de los perfiles solo vale `%LocalAppData%\Temp`; fuera, ni raíces de unidad ni carpetas del usuario o de Windows. La fila y la confirmación enseñan la carpeta. 30 casos unitarios y la ruta comprobada en el diálogo; `verify.ps1 -Full` en verde.
 - 2026-12-28 · AUD-006 · **Cerrada.** Los nombres y el arranque actual salen de Windows, no de `services.json`; lo que no cuadra no se ofrece; el diálogo enseña el nombre interno, y dejar deshabilitado un servicio se pregunta también al deshacer. Dos pruebas nuevas con un archivo falseado; `verify.ps1 -Full` en verde. Sin ver en pantalla: el diálogo, que necesita cambiar un servicio real.
 - 2026-12-28 · AUD-018 · **Cerrada.** Lo elegido vive en `CleanupViewModel` y solo un análisis nuevo vuelve a marcar lo sugerido. Una prueba unitaria y otra de interfaz que desmarca, cambia de pestaña y de sección, vuelve y limpia; `verify.ps1 -Full` en verde.
+- 2026-12-28 · AUD-017 · **Cerrada.** El límite se cambia con el interruptor apagado, y encenderlo enseña lo que ya lo supera y pregunta antes de guardar nada. Tres pruebas unitarias y dos de interfaz, una con un proceso de 300 MB; `verify.ps1 -Full` en verde y los diálogos vistos en captura.
 
 ## Tier 2 · Medio
 
@@ -40,6 +41,14 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
   - **Ubicación:** `src/Timonel/Pages/Cleanup/TemporaryPage.xaml.cs:34`
   - **Qué hacer:** guardar la selección en `CleanupViewModel` y aplicar las sugeridas solo tras un análisis nuevo.
   - **Criterio de aceptación:** desmarcar, cambiar de pestaña o sección y volver conserva la selección.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-28
+- [x] **AUD-017 · El límite del Auto-Kill solo se puede cambiar después de encenderlo, cuando ya está cerrando**
+  - **Área:** UI/UX · **Severidad:** Medio · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Pages/SettingsPage.xaml:219-231`
+  - **Qué hacer:** dejar la caja habilitada con el interruptor apagado; opcionalmente, al encenderlo decir cuántos procesos superan ya el límite y pedir confirmación.
+  - **Criterio de aceptación:** se puede fijar el límite con el Auto-Kill apagado, y encenderlo no cierra nada que el usuario no haya podido ver antes.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
   - **Cierre:** 2026-12-28
