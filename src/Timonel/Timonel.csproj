@@ -18,6 +18,15 @@
     <!-- Avisa de expresiones de colección que fallarían con recorte o AOT, y esta app no se publica con ninguno de los dos. -->
     <NoWarn>$(NoWarn);CsWinRT1032</NoWarn>
     <SatelliteResourceLanguages>es;en</SatelliteResourceLanguages>
+    <!-- Este mismo ejecutable se relanza elevado, y con DOTNET_ROOT cualquier programa del usuario elige de dónde carga .NET:
+         se busca solo en la instalación global. Solo surte efecto al publicar, y no cubre el perfilador de .NET. -->
+    <AppHostDotNetSearch>Global</AppHostDotNetSearch>
+  </PropertyGroup>
+
+  <!-- DOTNET_STARTUP_HOOKS mete código ajeno antes de Main, también en el proceso elevado. En Debug se dejan porque algunas
+       herramientas de desarrollo los usan. No cubre el perfilador de .NET. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <StartupHookSupport>false</StartupHookSupport>
   </PropertyGroup>
 
   <ItemGroup>

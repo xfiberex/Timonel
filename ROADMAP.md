@@ -121,7 +121,7 @@ Sin tareas abiertas.
   - **Criterio de aceptación:** con el ejecutable publicado, `DOTNET_ROOT*`, `DOTNET_STARTUP_HOOKS`, `CORECLR_PROFILER*` y `DOTNET_DiagnosticPorts`, puestas solo en el proceso, no cambian nada en los modos elevados. Se comprueba sin elevar.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
-  - [ ] **AUD-001.1** · Añadir `AppHostDotNetSearch=Global` y `StartupHookSupport=false` (en Release) a `Timonel.csproj`, y comprobarlo sobre la salida de `dotnet publish` (esfuerzo Bajo)
+  - [x] **AUD-001.1** · Añadir `AppHostDotNetSearch=Global` y `StartupHookSupport=false` (en Release) a `Timonel.csproj`, y comprobarlo sobre la salida de `dotnet publish` (esfuerzo Bajo). Hecha el 2026-12-28
   - [ ] **AUD-001.2** · Cerrar el perfilador y el puerto de diagnóstico: decidir la vía según AUD-113 y aplicarla (esfuerzo Alto)
 
 ## Tier 2 · Medio
