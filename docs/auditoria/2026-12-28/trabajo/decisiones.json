@@ -1,0 +1,33 @@
+{
+  "unir": {
+    "P-09-P2": "P-09-05"
+  },
+  "descartar": {
+    "P-10-03": "gusto",
+    "P-11-05": "la frase es exacta",
+    "P-11-08": "primera versión"
+  },
+  "cambiar": {
+    "P-02-01": {
+      "verificacion": "estática, ejecución",
+      "nota": "confirmado, Alto. El verificador buscó mitigaciones en el manifiesto, `Program.cs`, el instalador y el propio host de .NET, y no las hay. Pesó a favor de bajarlo que UAC no es una frontera de seguridad para Microsoft y que el ejecutable no está firmado; pesó más que el resultado es ejecución como administrador, con una aprobación que la persona da a propósito, y que `CONTEXT.md` trata a los programas sin permisos como adversarios."
+    },
+    "P-11-01": {
+      "severidad": "Bajo",
+      "nota": "rebajado de Medio a Bajo (muestra de los Medio de Haiku). El hecho es cierto, pero es una omisión y no una contradicción, exige una opción desconocida con el valor aparte y el dato no sale del perfil del usuario."
+    }
+  },
+  "depende": {
+    "P-07-12": "P-02-01",
+    "P-08-P1": "P-08-06",
+    "P-11-03": "P-08-01",
+    "P-09-17": "P-02-07",
+    "P-05-P2": "P-05-01, P-05-02"
+  },
+  "subtareas": {
+    "P-02-01": [
+      "Añadir `AppHostDotNetSearch=Global` y `StartupHookSupport=false` (en Release) a `Timonel.csproj`, y comprobarlo sobre la salida de `dotnet publish` (esfuerzo Bajo)",
+      "Cerrar el perfilador y el puerto de diagnóstico: decidir la vía según P-07-12 y aplicarla (esfuerzo Alto)"
+    ]
+  }
+}

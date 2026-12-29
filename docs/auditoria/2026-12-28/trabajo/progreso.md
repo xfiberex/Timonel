@@ -1,0 +1,131 @@
+**Estado:** cerrada
+**Commits:** sin decidir
+**Rama de trabajo:** auditoria/2026-12-28
+**Entregables:** ROADMAP.md, HISTORICO.md, CHANGELOG.md, CONTEXT.md
+
+# Progreso · Auditoría de Timonel · 2026-12-28
+
+La rama de trabajo es solo el nombre que pide el formato: no se ha creado, y en este proyecto se trabaja en `main`. Se decide en la Fase 2.
+
+## Alcance acordado (vinculante)
+
+- **Alcance:** `repo` · commit `bf3300397e91e318dcd3b081ce8db9e38ea80467`, rama `main`, árbol limpio.
+- **Áreas incluidas:** 1, 2, 3, 5, 6, 7, 8, 9, 10, 11 y 12.
+- **Áreas excluidas:** 13 Legal (opcional; no recoge datos y la licencia ya está decidida), 4 SEO (sin web) y 14 IA (sin modelos de lenguaje).
+- **Zonas excluidas:** `bin/`, `obj/`, `installer/Output/` y el texto de la GPL (`LICENSE`).
+- **Profundidad:** exhaustiva.
+- **Contexto:** app pública y gratuita para cualquier usuario de Windows 10 (19041) u 11. Informe en español.
+- **Se respetan** las decisiones de `CONTEXT.md` y lo que `ROADMAP.md` deja fuera de alcance (entre otras, no firmar el instalador).
+
+### Verificación en ejecución (equipo de sobremesa, Ryzen 7 5800XT, 32 GB)
+
+- Permitido: `verify.ps1 -Full`; capturas y árbol de UI Automation con la compilación Debug y datos de prueba; cambiar un momento el tema de Windows y restaurarlo; `tools\measure.ps1`, que abre la versión Release con los ajustes reales y consulta winget.
+- Fuera: aceptar permisos de administrador, cerrar programas del usuario, limpiar, instalar, cambiar servicios, `installer\test.ps1` y publicar. Lo elevado queda en revisión estática.
+- En ejecución: 3, 5, 6 y 8. Solo estática: 1, 2, 7, 9, 10, 11 y 12.
+
+### Herramientas
+
+- `dotnet list package --vulnerable`: acordado (envía nombres y versiones a NuGet).
+- `gitleaks` y otras: no se instalan. Secretos en el historial, con `git log` y patrones.
+
+### Skills de apoyo (solo como listas de comprobación)
+
+`dotnet-advanced:dotnet-pinvoke` (2 y 7) · `dotnet-diag:analyzing-dotnet-performance` (3) · `dotnet-test:test-anti-patterns` (8) · `winui:winui-code-review` (1, 5 y 6) · `ui-ux-pro-max:ui-ux-pro-max` (6, solo sus referencias).
+
+### Documentos
+
+- `ROADMAP.md`: se conservan las fases; las tareas `AUD-NNN` van en una sección nueva por gravedad. `HISTORICO.md` se crea al cerrar la primera.
+- Repositorio público: ningún commit en la Fase 1. El usuario decide al final qué se publica.
+
+## Plan de uso
+
+Pro · opción A · 1 subagente cada vez · 4 sesiones · unas 27 unidades. `/usage` no indicado: se supone la sesión a medias.
+
+| Sesión | Contenido |
+|---|---|
+| 1 | Línea base, 2 y 8 |
+| 2 | 7 y 12 |
+| 3 | 3, 5 y 6, con la app en ejecución |
+| 4 | 1, 9, 10 y 11, verificación e informe |
+
+## Reparto de modelos y coste
+
+| Encargo | Subagente · modelo · esfuerzo previsto | Modelo real | Unidades | Tokens | Estado |
+|---|---|---|---|---|---|
+| Línea base | recolector-datos · Haiku · low | Haiku 5.5 | — | 40540 | hecho: verify -Full en verde, 512 unitarias y 57 de interfaz |
+| Inventario de superficie | recolector-datos · Haiku · low | Haiku 5.5 | — | 120498 | hecho: 66 puntos, más 6 añadidos en la revisión = 72 |
+| 2 Seguridad | auditor-area · Sonnet · high | Sonnet 5.6 | 4,2 | 418493 | hecho: 72 de 72 puntos; 0 Crítico, 1 Alto, 1 Medio, 7 Bajo, 3 propuestas |
+| 8 QA | auditor-area · Sonnet · medium | Sonnet 5.6 | 2 | 352007 | hecho: 0 Crítico, 0 Alto, 5 Medio, 3 Bajo, 3 propuestas |
+| 7 Arquitectura | auditor-area · Sonnet · high | Sonnet 5.6 | 4,2 | 546542 | hecho: 0 Crítico, 0 Alto, 4 Medio, 7 Bajo, 3 propuestas |
+| 12 DevOps | auditor-area · Sonnet · medium | Sonnet 5.6 | 2 | 167995 | hecho: 0 Crítico, 0 Alto, 2 Medio, 5 Bajo, 4 propuestas |
+| 3 Rendimiento | auditor-area · Sonnet · medium | Sonnet 5.6 | 2 | 329493 | hecho: 0 Crítico, 0 Alto, 1 Medio, 5 Bajo, 2 propuestas |
+| 5 Accesibilidad | auditor-area · Sonnet · medium | Sonnet 5.6 | 2 | 298516 | hecho: 0 Crítico, 0 Alto, 5 Medio, 6 Bajo, 3 propuestas; H1 en comprobación |
+| 6 UI/UX | auditor-area · Sonnet · medium | Sonnet 5.6 | 2 | 348070 | hecho: 0 Crítico, 0 Alto, 5 Medio, 15 Bajo, 2 propuestas |
+| 1 Código | auditor-area · Sonnet · medium | Sonnet 5.6 | 2 | 477539 | hecho: 0 Crítico, 0 Alto, 4 Medio, 5 Bajo, 1 propuesta |
+| 9 Refactorización | auditor-area · Haiku · medium | Haiku 5.5 | 0,5 | 350805 | hecho: 18 Bajo, 2 propuestas; sin Medio, no hay muestreo |
+| 10 + 11 Redacción y documentación | auditor-area · Haiku · medium | Haiku 5.5 | 1 | 328490 | hecho: 10, 3 Bajo; 11, 1 Medio y 10 Bajo |
+| Verificar Crítico | — | — | — | — | no hubo ninguno |
+| Verificar Alto (P-02-01) | verificador-hallazgos · Sonnet · high | Sonnet 5.6 | 1 | 90681 | hecho: confirmado, Alto |
+| Muestra de Medio de Haiku (P-11-01) | verificador-hallazgos · Sonnet · medium | Sonnet 5.6 | 0,5 | 54130 | hecho: rebajado a Bajo; no obliga a escalar |
+
+## Siguiente acción
+
+**Fase 1 cerrada el 2026-12-28.** Informe, `ROADMAP.md` y `CONTEXT.md` entregados y validados. La Fase 2 espera a que el usuario apruebe tareas; antes de empezarla, volver a poner el estado en «fase 2» y preguntar cómo quiere los commits. En este proyecto se trabaja en `main`, sin ramas, y los push los hace el usuario.
+
+## Notas para los encargos siguientes
+
+- El hook de fin de área parte mal las rutas con espacios: en la entrega final, dar la ruta relativa `docs/auditoria/…`.
+- Entradas de «Para otras áreas» del área 2 y su destino (a cerrar en la consolidación):
+  - `LargeFiles.cs:118`, `node_modules` y `.git` fuera del perfil → área 1.
+  - `CleanupCategory.cs:10-11`, `Path.GetTempPath()` sin `TMP` ni `TEMP` → áreas 7 y 1.
+  - `AppServices.cs:55` (`"ProtectedPrograms": null`) y `ElevatedWinget.cs:92` (línea mal formada) → área 7.
+  - `ProcessKiller.cs:75,95`, `history.json` guarda «proyecto · script» → áreas 2 y 11 (13 está fuera de alcance).
+  - `Notifier.cs:209`, `TrackPopupMenu` declarado como `nuint` → área 1.
+  - Sin CI → área 12.
+- P-02-01 (Alto): pasa por `verificador-hallazgos` en la sesión 4.
+- La prueba inocua de P-02-01 exige aceptar un permiso de administrador y crear una variable de usuario: fuera de lo acordado. Preguntar antes.
+- Entradas de «Para otras áreas» del área 8 y su destino: `LargeFiles.cs:118` → área 1 (misma que la del área 2). `ServiceRules.cs:27,40`, sufijo en mayúsculas → ya es P-02-03; la prueba que falta está en P-08-07.
+- Para la sesión 3 (ejecución): las pendientes de ejecución de las áreas 2 y 8 están en sus archivos. Las que piden permiso de administrador, instalar o `installer/test.ps1` quedan fuera de lo acordado y van a *Zonas no cubiertas*, salvo que el usuario las autorice.
+
+## Verificado en ejecución
+
+- P-08-06, confirmado: `dotnet test tests/Timonel.Tests --no-build --filter "FullyQualifiedName~NoExiste"` avisa de que ninguna prueba coincide y sale con 0.
+
+## Calibración (tras la primera tanda)
+
+- Sonnet medium: 352007 ÷ 2 = 176000 tokens por unidad. Sonnet high: 418493 ÷ 2 (peso) ÷ 176000 = factor 1,2, menor que el 2,1 usado para estimar.
+- Con el factor real, la sesión 1 gastó unas 4,4 unidades y quedan unas 19,4. Siguen siendo 3 sesiones más. Falta el porcentaje de `/usage` para saber cuánto es del plan.
+- Estos tokens salen de los avisos de cada subagente; no incluyen la conversación principal.
+- `/usage` tras la sesión 1 (dato del usuario, 17:35): 25 % de la ventana de 5 horas (se reinicia a las 20:50) y 59 % de la semana (se reinicia el 2026-12-29 a las 08:00). Como máximo, 25 ÷ 4,4 = 5,7 % de sesión por unidad, porque puede incluir otro uso. A ese ritmo caben unas 17 unidades por ventana y no 8.
+- Según el usuario, hay una promoción que dobla el límite hasta el 2 o 3 de enero de 2027 (no comprobado aquí). El 5,7 % por unidad está medido con ella; sin ella sería cerca del 11,4 %, unas 8 o 9 unidades por ventana, como suponía el plan. No se sabe si también dobla el límite semanal.
+- Entradas de «Para otras áreas» del área 7: `LargeFiles.cs` → área 1 (tercera vez que sale; tiene que acabar en hallazgo). `[InstallDelete]` → ya es P-12-01. `UpdatesViewModel.CheckAsync` rehace filas y borra la selección → área 6.
+- El script de recorrido vive en `trabajo/` porque la guardia no deja escribir fuera de `docs/auditoria/`.
+
+## Observaciones del recorrido en pantalla (para los encargos 5 y 6)
+
+- Recorrido «oscuro» (tema actual, 1106×733, español) completo: 20 pantallas con captura, árbol y tabulación; código de salida 0, sin `crash.log`. Ningún control enfocable sin nombre.
+- Rendimiento e Inicio: el tabulador no llega al contenido, y en Rendimiento la gráfica de Red queda bajo el borde con el tamaño de fábrica (`oscuro/06-rendimiento.png`, `06-rendimiento-tab.txt`). Comprobar si se puede desplazar con el teclado.
+- Servicios: los nombres largos se cortan con espacio libre en otras columnas (`oscuro/17-servicios-todos.png`). La barra de vistas queda unos 8 px más arriba que en las demás páginas.
+- Capturas y árboles de Conexiones (07, 08 y 09): contienen direcciones IP reales. Se borran tras usarlas, en todas las pasadas.
+- Comprobado con la app abierta (compilación Debug aislada):
+  - H1 del área 5, **descartada**: con Tab se llega a «Mostrar» y a «Quitar» dentro de las listas (`evidencias/dialogos/recorrido.log`).
+  - P-05-02, **confirmada** en Rendimiento: RePág, flecha, Fin y Tab no la desplazan (0 % siempre). Ajustes sí se desplaza una vez que el foco está dentro (`evidencias/memoria/recorrido.log`).
+  - H-2 del área 3: 50 vueltas por cinco secciones, de 139,5 a 241,9 MB privados. Por sección, 40 visitas: casi todas se estabilizan; Procesos 121,9 → 189,1. Pendiente de la tanda de 160.
+  - Ventana mínima (500×400): el menú se pliega y las listas quitan columnas; sin desbordes en Procesos y Servicios (`evidencias/minima/`).
+- `measure.ps1` usaría los ajustes reales; por P-03-06 se lanza con `TIMONEL_DATA` en una carpeta temporal.
+- El usuario aprobó (2026-12-28, durante la sesión 3) todos los comandos que hagan falta para continuar, solo en este proyecto. Se entiende para terminar esta auditoría: no amplía el alcance acordado ni autoriza la Fase 2, commits, push, publicar o tocar servicios, programas y archivos del usuario.
+- Memoria: crece también en Release y no se recupera. Es el hallazgo P-03-09 (Medio, confirmado), en el archivo del área 3 con todas las cifras. `measure.ps1` hecho.
+- P-02-01, mitad comprobable **reproducida** sin elevar y sin tocar variables de usuario: con el ejecutable Release y `--service Nada`, sin variables sale con 10; con `DOTNET_STARTUP_HOOKS` a un archivo que no existe falla en el gancho antes de `Main`; con `DOTNET_ROOT` a una carpeta vacía responde «You must install .NET».
+- Lo que escaló el área 9, resuelto por la conversación principal: (1) las dos conciliaciones de filas son distintas a propósito y las dos conservan la selección, no hay defecto; (2) el lanzamiento elevado ya está cubierto por las áreas 2 y 7; (3) `TIMONEL_DATA` en Release: el proceso elevado solo la usa para `crash.log`, es H-02-1.
+- Descartados al consolidar: P-10-03 (la frase es correcta; es gusto), P-11-05 (la frase de `CONTEXT.md` es exacta: el mismo ejecutable se relanza como administrador, y la línea 44 ya dice que la app no se eleva), P-11-08 (la 0.1.0 es la primera versión y resume por secciones; no hay cambio que falte).
+- Unión: P-09-P2 con P-09-05 (la propuesta es la solución del hallazgo). P-12-10 se queda aparte de P-11-09: añade el botón en la app y la vía para fallos de seguridad.
+
+## Cierre de la Fase 1
+
+- **Validador:** 0 errores, 1 aviso dado por bueno (en `ROADMAP.md`, «por la mañana» es de una medición y ya estaba).
+- **Destino de «Para otras áreas»:** `LargeFiles.cs` → P-01-03; `GetTempPath` → P-07-03; `null` en los JSON → P-07-05; línea mal formada → P-07-06; `history.json` → P-11-01; `TrackPopupMenu` → P-01-09; temporizadores de 2 y 5 s → P-01-06; `[InstallDelete]` → P-12-01; `CheckAsync` → P-06-06; Ctrl+F → P-06-09; Intro al cerrar → P-06-07; «Arrancar» y «Arranque» → P-10-01; repositorio escrito a mano → P-09-11; protección en el menú → P-09-16; `LoadAsync` y `AnalyzeAsync` sin capturar errores → a hipótesis, con los `async void`; sin CI → propuesta P-12-08.
+- **Destino de «Hipótesis por verificar»:** apartado 7 del informe, salvo H1 del área 5 (descartada) y H-2 del área 3 (confirmada, P-03-09). Las de contraste con el acento del usuario (H4) y la `TitleBar` como parada de tabulación (H6) salen de WinUI y no de la app: se quedan en su archivo.
+- **Destino de «Pendiente de verificar en ejecución»:** hechas, H1 y P-05-02 (área 5), P-06-01, P-06-02 y P-06-09 (área 6), H-2 (área 3), P-08-06 (área 8) y la parte sin elevar de P-02-01. No comprobadas, y por eso en el apartado 10 del informe: lo que pide permisos de administrador, instalar, otra máquina, Narrador, texto grande o alto contraste, y las mediciones de 30 minutos o más.
+- **Personales:** borradas las evidencias de Conexiones. Las capturas de Procesos y Servicios enseñan qué programas y servicios tiene este equipo: no conviene publicarlas.
+- **Restos:** ninguno. Tema restaurado, sin copias abiertas, sin claves en `HKCU\Software\Timonel.Tests` ni carpetas temporales. Se recompiló `bin/Release`, que git ignora.
+- **Calibración final, en tokens por unidad de peso:** Sonnet medium, 164500 (seis áreas); Sonnet high, factor 1,5; Haiku, 0,7 en tokens, sin contar que cada uno cuesta menos.
