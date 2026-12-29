@@ -15,7 +15,7 @@ public interface IDataFile
 
 /// <summary>Un archivo JSON con los datos de la app. Un fallo de disco no lanza: se sigue con lo que hay en memoria.</summary>
 /// <param name="path">Dónde está.</param>
-/// <param name="pause">Cómo esperar entre dos intentos de lectura. Solo lo cambian las pruebas.</param>
+/// <param name="pause">Cómo esperar entre dos intentos. Solo lo cambian las pruebas.</param>
 public sealed class JsonFile<T>(string path, Action<TimeSpan>? pause = null) : IDataFile where T : new()
 {
     // Otro programa suele soltar el archivo enseguida. Al arrancar se leen cuatro en el hilo de la interfaz: con todos
@@ -79,16 +79,21 @@ public sealed class JsonFile<T>(string path, Action<TimeSpan>? pause = null) : I
         File.Move(temporary, path, overwrite: true);
     });
 
-    private static bool TryDo(Action action)
+    /// <summary>Insiste igual que la lectura: basta con que otro programa esté leyendo el archivo para que Windows no deje cambiarlo.</summary>
+    private bool TryDo(Action action)
     {
-        try
+        for (int attempt = 0; ; attempt++)
         {
-            action();
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return false;
+            try
+            {
+                action();
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (attempt == _waits.Length) return false;
+                (pause ?? Thread.Sleep)(TimeSpan.FromMilliseconds(_waits[attempt]));
+            }
         }
     }
 }

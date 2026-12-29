@@ -19,6 +19,8 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 - If a Timonel update is cut short, just run the installer again. Before, it could refuse to continue.
 - If another program was holding your settings or a history just as Timonel opened, they were taken as empty and lost on the
   next save. Now they are kept, and a notice tells you.
+- If another program was reading your settings or a history just as Timonel saved them, the change was silently lost. Now Timonel
+  keeps trying for a moment until it can save.
 - In Cleanup, “Temporary files” checks that the folder really is a temporary one: if Windows points to one of yours, such as
   your profile or your documents, it isn’t touched. It also shows which folder it’s about to clean.
 - In Services, “Undo changes” takes each service’s name from Windows, shows its internal name too, and only offers the ones that

@@ -42,6 +42,33 @@ public sealed class JsonFileTests : IDisposable
     }
 
     [Fact]
+    public void FileHeldForAMoment_IsSavedOnRetry()
+    {
+        File.WriteAllText(FilePath, Saved);
+        FileStream held = Hold();
+        var file = new JsonFile<List<string>>(FilePath, _ => held.Dispose());
+
+        Assert.True(file.SaveText("[]"));
+
+        Assert.Equal("[]", File.ReadAllText(FilePath));
+        Assert.False(File.Exists(FilePath + ".tmp"));
+    }
+
+    [Fact]
+    public void HeldFile_IsNotSaved_AndKeepsWhatItHad()
+    {
+        File.WriteAllText(FilePath, Saved);
+        TimeSpan waited = TimeSpan.Zero;
+        var file = new JsonFile<List<string>>(FilePath, wait => waited += wait);
+
+        using (Hold()) Assert.False(file.SaveText("[]"));
+
+        Assert.InRange(waited, TimeSpan.FromMilliseconds(1), TimeSpan.FromMilliseconds(125));
+        Assert.Equal(Saved, File.ReadAllText(FilePath));
+        Assert.True(file.SaveText("[]"));
+    }
+
+    [Fact]
     public void DamagedFile_IsSetAside_AndSavingGoesOn()
     {
         File.WriteAllText(FilePath, "esto no es JSON");
