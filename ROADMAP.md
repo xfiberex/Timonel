@@ -94,16 +94,16 @@ Las que salieron de la [auditoría del 2026-12-28](docs/auditoria/2026-12-28/INF
 allí, con el mismo ID. Al cerrar una, pasa a `HISTORICO.md` con su fecha y su commit.
 
 <!-- indice:inicio -->
-**Última actualización:** 2026-12-28 · **Siguiente ID libre:** AUD-134 · **Último informe:** [2026-12-28](docs/auditoria/2026-12-28/INFORME.md)
+**Última actualización:** 2026-12-28 · **Siguiente ID libre:** AUD-135 · **Último informe:** [2026-12-28](docs/auditoria/2026-12-28/INFORME.md)
 
 | Tier | Abiertas | Cerradas | Esfuerzo de las abiertas (Bajo · Medio · Alto) |
 |---|---|---|---|
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 1 | 0 | 0 · 0 · 1 |
-| 2 · Medio | 28 | 0 | 19 · 9 · 0 |
-| 3 · Bajo | 82 | 0 | 70 · 12 · 0 |
+| 2 · Medio | 27 | 1 | 18 · 9 · 0 |
+| 3 · Bajo | 83 | 0 | 71 · 12 · 0 |
 | 4 · Propuestas | 22 | 0 | 16 · 5 · 1 |
-| **Total** | **133** | **0** | **105 · 26 · 2** |
+| **Total** | **133** | **1** | **105 · 26 · 2** |
 
 **Abiertas por área:** UI/UX 22 · Refactorización 19 · Accesibilidad 14 · Arquitectura 14 · Seguridad 12 · QA 11 · DevOps 11 · Código 10 · Rendimiento 9 · Documentación 9 · Redacción 2
 <!-- indice:fin -->
@@ -243,13 +243,6 @@ Sin tareas abiertas.
   - **Ubicación:** `src/Timonel/Pages/Cleanup/TemporaryPage.xaml.cs:34`
   - **Qué hacer:** guardar la selección en `CleanupViewModel` y aplicar las sugeridas solo tras un análisis nuevo.
   - **Criterio de aceptación:** desmarcar, cambiar de pestaña o sección y volver conserva la selección.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-019 · Un fallo momentáneo al leer un archivo de datos se toma por «no hay datos», y el siguiente guardado los borra**
-  - **Área:** Arquitectura · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/Storage/JsonFile.cs:28-31`
-  - **Qué hacer:** reintentar la lectura unas pocas veces; si sigue fallando, que ese `JsonFile` se niegue a guardar durante la sesión (`SaveText` devuelve `false`) y la app lo diga. Con un archivo apartado a `.bad`, decir una vez que los ajustes se han restablecido.
-  - **Criterio de aceptación:** prueba que abre el archivo con `FileShare.None`, llama a `Load`, lo suelta, llama a `Save` y comprueba que el contenido original sigue ahí.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-020 · Las consultas a winget y la descarga de la actualización no tienen tiempo máximo, y las consultas tampoco se pueden cancelar**
@@ -899,6 +892,13 @@ Sin tareas abiertas.
   - **Criterio de aceptación:** un `.cs` con LF o sangrado con tabuladores hace fallar `verify.ps1`.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
+- [ ] **AUD-134 · Con los ajustes ilegibles, los programas protegidos dejan de estarlo durante esa sesión**
+  - **Área:** Arquitectura · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Shell/AppServices.cs:57`
+  - **Qué hacer:** si `settings.json` no se pudo leer, decir en el aviso que los protegidos no están activos, o no dejar cerrar nada en lote hasta volver a abrir.
+  - **Criterio de aceptación:** con los ajustes cogidos al abrir, el aviso menciona los protegidos.
+  - **Depende de:** ninguna
+  - **Origen:** al corregir AUD-019, 2026-12-28
 
 ## Tier 4 · Propuestas
 

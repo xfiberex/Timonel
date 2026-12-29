@@ -38,10 +38,19 @@
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <InfoBar
+                    x:Name="DataBar"
+                    Title="{controls:T Es='Aviso sobre tus datos', En='About your data'}"
+                    Margin="36,16,36,0"
+                    AutomationProperties.AutomationId="DataBar"
+                    Severity="Warning"
+                    Visibility="{x:Bind DataBar.IsOpen, Mode=OneWay}" />
+                <InfoBar
                     x:Name="UpdateBar"
+                    Grid.Row="1"
                     Margin="36,16,36,0"
                     AutomationProperties.AutomationId="UpdateBar"
                     CloseButtonClick="OnUpdateBarClosed"
@@ -54,7 +63,7 @@
                             Content="{controls:T Es='Ver y actualizar', En='See and update'}" />
                     </InfoBar.ActionButton>
                 </InfoBar>
-                <Frame x:Name="ContentFrame" Grid.Row="1" />
+                <Frame x:Name="ContentFrame" Grid.Row="2" />
             </Grid>
         </NavigationView>
     </Grid>

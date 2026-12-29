@@ -73,6 +73,10 @@ public sealed partial class MainWindow : Window
             App.Services.UpdateReminder.Detach();
             _notifier.Remove();
         };
+
+        // Se queda puesto hasta que se cierre: quien abrió en la bandeja lo ve al enseñar la ventana.
+        DataBar.Message = App.Services.DataWarning;
+        DataBar.IsOpen = DataBar.Message.Length > 0;
         App.Services.Watch.Attach(App.Services.MainWindowHandle, _notifier);
         App.Services.UpdateReminder.Attach(_notifier);
         App.Services.ShowAppUpdate = () => _ = ShowAppUpdateAsync();

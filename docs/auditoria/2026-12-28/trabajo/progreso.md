@@ -139,8 +139,8 @@ AUD-001.1, AUD-006, AUD-017, AUD-018, AUD-019 y AUD-021. Commit local, uno por t
 | Tarea | Modelo · esfuerzo | Estado |
 |---|---|---|
 | AUD-001.1 | Sonnet 5.6 · medium · 32507 tokens | hecha: el ejecutable publicado ignora `DOTNET_ROOT` y `DOTNET_STARTUP_HOOKS` (sale con 10 en los tres casos); con un `obj` antiguo, también. `verify.ps1` en verde |
-| AUD-019 | Sonnet · medium | en curso |
-| AUD-021 | Sonnet · medium | pendiente |
+| AUD-019 | Sonnet 5.6 · medium · 71388 tokens | hecha; `-Full` en verde. Dejó AUD-134 |
+| AUD-021 | Sonnet · medium | en curso |
 | AUD-006 | Sonnet · medium | pendiente |
 | AUD-018 | Sonnet · medium | pendiente |
 | AUD-017 | Haiku · low | pendiente |

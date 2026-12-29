@@ -8,6 +8,10 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 
 ## [Unreleased]
 
+### Fixed
+- If another program was holding your settings or a history just as Timonel opened, they were taken as empty and lost on the
+  next save. Now they are kept, and a notice tells you.
+
 ## [0.3.0] — 2026-12-28
 
 ### Added

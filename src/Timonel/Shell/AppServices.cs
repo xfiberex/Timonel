@@ -8,9 +8,11 @@ using Timonel.Core.Programs;
 using Timonel.Core.Services;
 using Timonel.Core.Startup;
 using Timonel.Core.Storage;
+using Timonel.Core.Text;
 using Timonel.Core.Updating;
 using Timonel.Core.ViewModels;
 using Timonel.Native;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Shell;
 
@@ -53,7 +55,8 @@ internal sealed class AppServices
         Performance = new PerformanceViewModel(system, SystemReader.ProcessorName, culture);
 
         Guard = new ProcessGuard(_settings.ProtectedPrograms);
-        History = new CloseHistory(new JsonFile<List<CloseRecord>>(Path.Combine(DataFolder, "history.json")));
+        var historyFile = new JsonFile<List<CloseRecord>>(Path.Combine(DataFolder, "history.json"));
+        History = new CloseHistory(historyFile);
         var programs = new DevPrograms(_settings.DevPrograms);
         var killer = new ProcessKiller(
             new ProcessCloser(), Guard, History, TimeProvider.System,
@@ -61,9 +64,8 @@ internal sealed class AppServices
         Monitor = new ProcessMonitor(new DevProcessReader(new ProcessReader(), new LaunchReader(), programs), Environment.ProcessorCount);
         Processes = new ProcessesViewModel(Monitor, Guard, killer, _settings, culture);
         var services = new ServiceReader();
-        var manager = new ServiceManager(
-            services, new ServiceElevator(() => MainWindowHandle),
-            new JsonFile<List<ServiceChange>>(Path.Combine(DataFolder, "services.json")), TimeProvider.System);
+        var servicesFile = new JsonFile<List<ServiceChange>>(Path.Combine(DataFolder, "services.json"));
+        var manager = new ServiceManager(services, new ServiceElevator(() => MainWindowHandle), servicesFile, TimeProvider.System);
         Services = new ServicesViewModel(services, manager, Monitor, culture);
 
         Connections = new ConnectionsViewModel(new ConnectionReader(), Monitor, TrafficMeter, TimeProvider.System, culture);
@@ -75,7 +77,15 @@ internal sealed class AppServices
             RecycleBin, new ProcessReader(), TimeProvider.System, culture);
         LargeFiles = new LargeFilesViewModel(TestFolder is { } folder ? new LargeFileFinder(folder, []) : LargeFileFinder.OfThisComputer, RecycleBin, culture);
 
-        UpdateHistory = new UpdateHistory(new JsonFile<List<UpdateRecord>>(Path.Combine(DataFolder, "updates.json")));
+        var updatesFile = new JsonFile<List<UpdateRecord>>(Path.Combine(DataFolder, "updates.json"));
+        UpdateHistory = new UpdateHistory(updatesFile);
+
+        // Ya están leídos los cuatro.
+        DataWarning = DescribeData(
+            (T("los ajustes", "the settings"), settingsFile),
+            (T("el historial de cierres", "the history of closed programs"), historyFile),
+            (T("los cambios hechos en servicios", "the changes made to services"), servicesFile),
+            (T("el historial de actualizaciones", "the update history"), updatesFile));
         var winget = new WingetClient(WingetPath);
         var permission = new SinglePermission(
             IsWingetFake ? ElevatedWinget.WithoutPermission() : ElevatedWinget.AsAdministrator(() => MainWindowHandle), _settings);
@@ -182,6 +192,9 @@ internal sealed class AppServices
     private static ProgramFolders LeftoverFolders =>
         IsWingetFake ? new ProgramFolders(Path.Combine(DataFolder, "restos"), "", "", "", "", "") : ProgramFolders.OfThisComputer;
 
+    /// <summary>Lo que hay que contar de los archivos de datos, o vacío si se leyeron bien.</summary>
+    public string DataWarning { get; }
+
     public Heartbeat Heartbeat { get; }
 
     public MemoryKeeper Memory { get; }
@@ -249,6 +262,26 @@ internal sealed class AppServices
         Processes.RefreshProtection();
         _settings.ProtectedPrograms = [.. Guard.ProtectedNames];
         return SaveAsync();
+    }
+
+    private static string DescribeData(params (string Name, IDataFile File)[] files)
+    {
+        var lines = new List<string>();
+        string[] unreadable = [.. files.Where(f => f.File.IsUnreadable).Select(f => f.Name)];
+        if (unreadable.Length > 0)
+        {
+            lines.Add(T(
+                $"No se ha podido leer: {Texts.List(unreadable)}. Lo guardado sigue intacto, pero lo que cambies ahí ahora no se guardará. Para arreglarlo, cierra Timonel del todo y vuelve a abrirlo.",
+                $"Couldn’t read: {Texts.List(unreadable)}. What was saved is still intact, but changes you make there now won’t be saved. To fix it, close Timonel completely and open it again."));
+        }
+
+        foreach ((string name, IDataFile file) in files)
+        {
+            if (file.DamagedCopy is { } copy)
+                lines.Add(T($"Se ha empezado de cero con {name}: el archivo estaba dañado. El anterior quedó en {copy}", $"Starting from scratch with {name}: the file was damaged. The old one is in {copy}"));
+        }
+
+        return string.Join(Environment.NewLine, lines);
     }
 
     private static IReadOnlyList<Leftover> FindLeftovers(IReadOnlyList<InstalledProgram> removed, IReadOnlyList<InstalledProgram> remaining) =>

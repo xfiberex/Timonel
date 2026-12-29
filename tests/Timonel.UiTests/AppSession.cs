@@ -35,7 +35,8 @@ public sealed partial class AppSession : IDisposable
     /// <param name="winget">Un winget de mentira. Sin él, la página Programas preguntaría al de verdad.</param>
     /// <param name="releases">Una carpeta que hace de GitHub. Sin ella no hay ninguna versión publicada.</param>
     /// <param name="traffic">Quien mide la red de mentira. Sin él corre el de verdad, que sin permiso no puede.</param>
-    public AppSession(string? settings = null, string? winget = null, string? traffic = null, string? releases = null)
+    /// <param name="prepare">Se llama con la carpeta de datos antes de abrir la app.</param>
+    public AppSession(string? settings = null, string? winget = null, string? traffic = null, string? releases = null, Action<string>? prepare = null)
     {
         // El idioma se fija: los textos que buscan las pruebas no pueden depender del Windows en el que corran.
         JsonObject json = JsonNode.Parse(settings ?? "{}")!.AsObject();
@@ -46,6 +47,7 @@ public sealed partial class AppSession : IDisposable
         _start.Environment["TIMONEL_REGISTRY"] = _registry;
         if (releases is not null) _start.Environment["TIMONEL_RELEASES"] = releases;
         if (traffic is not null) _start.Environment["TIMONEL_TRAFFIC"] = traffic;
+        prepare?.Invoke(_data);
         Prepare(Registry.CurrentUser.CreateSubKey($@"{_registry}\user\Software\Microsoft\Windows\CurrentVersion\Run"));
         _app = FlaUI.Core.Application.Launch(_start);
         Process = Process.GetProcessById(_app.ProcessId);

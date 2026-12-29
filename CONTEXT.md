@@ -77,6 +77,8 @@ cambia la carpeta; la usan los UI tests.
   quedar un Timonel al que no se pueda llegar.
 - **Si Timonel se abre con Windows lo dice el registro**, no `settings.json`: también se cambia en Arranque y en el
   Administrador de tareas. Lo abre con `--background`, que no enseña la ventana si hay icono en la bandeja.
+- **Un archivo de datos que no se pudo leer no se vuelve a escribir** hasta abrir Timonel otra vez (`JsonFile`): lo leído sería un vacío,
+  y guardarlo borraría lo bueno.
 - **Un solo Timonel por carpeta de datos**, con `SingleInstance`. Dos se pisarían los ajustes.
 - **Los UI tests corren en un escritorio aparte**, con `tools\run-hidden.ps1`, para no molestar a quien los lanza. Allí no
   hay barra de tareas, y `Taskbar` pone una de mentira.
