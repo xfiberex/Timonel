@@ -142,5 +142,5 @@ AUD-001.1, AUD-006, AUD-017, AUD-018, AUD-019 y AUD-021. Commit local, uno por t
 | AUD-019 | Sonnet 5.6 · medium · 71388 tokens | hecha; `-Full` en verde. Dejó AUD-134 |
 | AUD-021 | Sonnet 5.6 · medium · 60954 tokens | hecha; la conversación principal endureció la regla dentro de los perfiles; `-Full` en verde |
 | AUD-006 | Sonnet 5.6 · medium · 62501 tokens | hecha; la conversación principal corrigió la pregunta al deshacer; `-Full` en verde |
-| AUD-018 | Sonnet · medium | en curso |
-| AUD-017 | Haiku · low | pendiente |
+| AUD-018 | Sonnet 5.6 · medium · 56161 tokens | hecha; `-Full` en verde |
+| AUD-017 | Sonnet · medium (el criterio pide preguntar antes de cerrar nada: ya no es un cambio mecánico) | en curso |

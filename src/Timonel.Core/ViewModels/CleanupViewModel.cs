@@ -37,6 +37,8 @@ public sealed partial class CleanupViewModel(
     /// <summary>Menos que esto no merece una fila.</summary>
     private const ulong MinimumBytes = 1024 * 1024;
 
+    private readonly HashSet<CleanupRow> _chosen = [];
+
     private static CleanupCategory Bin => new(
         T("Papelera de reciclaje", "Recycle Bin"),
         T("Todo lo que has borrado, de todos los discos. Al vaciarla, ya no se puede recuperar.", "Everything you deleted, from every drive. Once emptied, you can’t get it back."),
@@ -44,6 +46,9 @@ public sealed partial class CleanupViewModel(
 
     /// <summary>Lo que ocupa algo, en el orden del catálogo.</summary>
     public ObservableCollection<CleanupRow> Rows { get; } = [];
+
+    /// <summary>Lo elegido para limpiar, en el orden de la lista. Vive aquí porque la página se tira al salir de ella.</summary>
+    public IReadOnlyList<CleanupRow> Chosen => [.. Rows.Where(_chosen.Contains)];
 
     /// <summary>Qué se está haciendo; vacío si nada.</summary>
     [ObservableProperty]
@@ -58,7 +63,14 @@ public sealed partial class CleanupViewModel(
     /// <summary>Lo que ocupa lo elegido, para el botón.</summary>
     public string Total(IEnumerable<CleanupRow> rows) => Format.Bytes(rows.Aggregate(0UL, (total, row) => total + row.Amount.Bytes), culture);
 
-    /// <summary>Mide cuánto se puede limpiar. No borra nada.</summary>
+    /// <summary>Lo que la persona marca y desmarca. Lo que tiene su programa abierto no se puede elegir.</summary>
+    public void Choose(IEnumerable<CleanupRow> added, IEnumerable<CleanupRow> removed)
+    {
+        _chosen.ExceptWith(removed);
+        _chosen.UnionWith(added.Where(r => !r.IsBlocked));
+    }
+
+    /// <summary>Mide cuánto se puede limpiar y deja elegido lo sugerido. No borra nada.</summary>
     public async Task AnalyzeAsync()
     {
         if (Working.Length > 0) return;
@@ -68,6 +80,7 @@ public sealed partial class CleanupViewModel(
         try
         {
             await MeasureAsync();
+            Choose(Rows.Where(r => r.Category.IsSuggested), []);
         }
         finally
         {
@@ -113,6 +126,9 @@ public sealed partial class CleanupViewModel(
             found.Add(new CleanupRow(Bin, bin.Measure(), isRecycleBin: true, isBlocked: false, culture));
             return found;
         });
+
+        // Las filas son nuevas: lo elegido era de las anteriores. Tras limpiar no queda nada marcado.
+        _chosen.Clear();
         Rows.Clear();
         foreach (CleanupRow row in rows.Where(r => r.Amount.Bytes >= MinimumBytes)) Rows.Add(row);
         EmptyText = Rows.Count == 0 ? T("No hay nada que merezca la pena limpiar.", "There’s nothing worth cleaning up.") : "";

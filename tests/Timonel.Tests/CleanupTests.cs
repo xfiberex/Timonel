@@ -129,6 +129,34 @@ public sealed class CleanupTests : IDisposable
         Assert.NotEqual("", viewModel.EmptyText);
     }
 
+    [Fact]
+    public async Task ViewModel_KeepsWhatIsChosen_UntilItAnalyzesAgain()
+    {
+        Leave(@"temp\grande.tmp", 3 * 1024 * 1024, days: 30);
+        Leave(@"local\Google\Chrome\User Data\Default\Cache\Cache_Data\f_1", 2 * 1024 * 1024, 0);
+        Leave(@"local\npm-cache\paquete", 2 * 1024 * 1024, days: 0);
+        _processes.Names = ["chrome.exe"];
+        CleanupViewModel viewModel = Create();
+        await viewModel.AnalyzeAsync();
+        CleanupRow temp = viewModel.Rows[0], chrome = viewModel.Rows[1], npm = viewModel.Rows[2];
+        Assert.Equal([temp], viewModel.Chosen);
+
+        viewModel.Choose([npm, chrome], []);
+        Assert.True(chrome.IsBlocked);
+        Assert.Equal([temp, npm], viewModel.Chosen);
+
+        viewModel.Choose([], [temp]);
+        Assert.Equal([npm], viewModel.Chosen);
+
+        await viewModel.AnalyzeAsync();
+        Assert.Equal(["Archivos temporales"], viewModel.Chosen.Select(r => r.Name));
+
+        // Después de limpiar no queda nada marcado, ni lo sugerido que siga ahí.
+        await viewModel.CleanAsync([viewModel.Rows[2]]);
+        Assert.Contains(viewModel.Rows, r => r.Category.IsSuggested);
+        Assert.Empty(viewModel.Chosen);
+    }
+
     /// <summary>También si se abrió después de analizar.</summary>
     [Fact]
     public async Task OpenBrowsers_AreNotCleaned()

@@ -36,6 +36,42 @@ public sealed class CleanupTests : IDisposable
     }
 
     [Fact]
+    public void Temporary_WhatIsUnchosen_StaysSoWhenComingBack()
+    {
+        string old = Create(@"temp\viejo.tmp", 5);
+        File.SetCreationTimeUtc(old, DateTime.UtcNow.AddDays(-30));
+        File.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddDays(-30));
+        string npm = Create(@"local\npm-cache\paquete", 2);
+        _session.Open("cleanup");
+        AppSession.Until(() => _session.Find("CleanSelected").Name.StartsWith("Limpiar 5", StringComparison.Ordinal), "Lo inofensivo no viene marcado.");
+        Rows("CleanupList")[0].Patterns.SelectionItem.Pattern.RemoveFromSelection();
+        Rows("CleanupList")[1].Patterns.SelectionItem.Pattern.AddToSelection();
+        AppSession.Until(() => _session.Find("CleanSelected").Name.StartsWith("Limpiar 2", StringComparison.Ordinal), "No sigue lo que se elige.");
+
+        _session.Find("TabLarge").Patterns.SelectionItem.Pattern.Select();
+        AppSession.Until(() => Shown("FindLarge"), "No cambia de pestaña.");
+        _session.Find("TabTemporary").Patterns.SelectionItem.Pattern.Select();
+        AssertOnlyNpmIsChosen("al cambiar de pestaña");
+
+        _session.Open("settings");
+        AppSession.Until(() => !Shown("CleanSelected"), "No cambia de sección.");
+        _session.Open("cleanup");
+        AssertOnlyNpmIsChosen("al cambiar de sección");
+
+        _session.Find("CleanSelected").AsButton().Invoke();
+        _session.Press("Borrar");
+        AppSession.Until(() => _session.HasText("Se liberaron 2"), "No cuenta el resultado.");
+        Assert.True(File.Exists(old));
+        Assert.False(File.Exists(npm));
+
+        void AssertOnlyNpmIsChosen(string when)
+        {
+            AppSession.Until(() => _session.Find("CleanSelected").Name.StartsWith("Limpiar 2", StringComparison.Ordinal), $"No conserva lo elegido {when}.");
+            Assert.Equal([false, true], Rows("CleanupList").Select(r => r.Patterns.SelectionItem.Pattern.IsSelected.Value));
+        }
+    }
+
+    [Fact]
     public void LargeFile_GoesToTheBin()
     {
         string file = Create(@"videos\boda.mp4", 120);
@@ -53,6 +89,8 @@ public sealed class CleanupTests : IDisposable
         Assert.False(File.Exists(file));
         Assert.True(File.Exists(Path.Combine(_session.DataFolder, "papelera", "boda.mp4")));
     }
+
+    private bool Shown(string automationId) => _session.Window.FindFirstDescendant(cf => cf.ByAutomationId(automationId)) is not null;
 
     private AutomationElement[] Rows(string list) => _session.Find(list).FindAllChildren(cf => cf.ByControlType(ControlType.ListItem));
 

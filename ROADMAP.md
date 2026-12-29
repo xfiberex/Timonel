@@ -100,12 +100,12 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORICO.md` con su fecha y su c
 |---|---|---|---|
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 1 | 0 | 0 · 0 · 1 |
-| 2 · Medio | 25 | 3 | 16 · 9 · 0 |
+| 2 · Medio | 24 | 4 | 15 · 9 · 0 |
 | 3 · Bajo | 83 | 0 | 71 · 12 · 0 |
 | 4 · Propuestas | 22 | 0 | 16 · 5 · 1 |
-| **Total** | **131** | **3** | **103 · 26 · 2** |
+| **Total** | **130** | **4** | **102 · 26 · 2** |
 
-**Abiertas por área:** UI/UX 22 · Refactorización 19 · Accesibilidad 14 · Arquitectura 13 · Seguridad 11 · QA 11 · DevOps 11 · Código 10 · Rendimiento 9 · Documentación 9 · Redacción 2
+**Abiertas por área:** UI/UX 21 · Refactorización 19 · Accesibilidad 14 · Arquitectura 13 · Seguridad 11 · QA 11 · DevOps 11 · Código 10 · Rendimiento 9 · Documentación 9 · Redacción 2
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -229,13 +229,6 @@ Sin tareas abiertas.
   - **Ubicación:** `src/Timonel/Pages/SettingsPage.xaml:219-231`
   - **Qué hacer:** dejar la caja habilitada con el interruptor apagado; opcionalmente, al encenderlo decir cuántos procesos superan ya el límite y pedir confirmación.
   - **Criterio de aceptación:** se puede fijar el límite con el Auto-Kill apagado, y encenderlo no cierra nada que el usuario no haya podido ver antes.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-018 · Temporales vuelve a marcar lo que se había desmarcado, y eso se borra sin papelera**
-  - **Área:** UI/UX · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/Cleanup/TemporaryPage.xaml.cs:34`
-  - **Qué hacer:** guardar la selección en `CleanupViewModel` y aplicar las sugeridas solo tras un análisis nuevo.
-  - **Criterio de aceptación:** desmarcar, cambiar de pestaña o sección y volver conserva la selección.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-020 · Las consultas a winget y la descarga de la actualización no tienen tiempo máximo, y las consultas tampoco se pueden cancelar**

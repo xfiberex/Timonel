@@ -15,6 +15,7 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
   tus documentos, no la toca. Además enseña qué carpeta va a limpiar.
 - En Servicios, «Deshacer cambios» toma el nombre de cada servicio de Windows, enseña también el interno, y solo ofrece los que siguen
   como los dejó Timonel. Si deshacer va a dejar deshabilitado uno que no es de desarrollo, pregunta antes.
+- En Limpieza, lo que desmarcas en Temporales sigue sin marcar al cambiar de pestaña o de sección, hasta que vuelvas a analizar.
 
 ## [0.3.0] — 2026-12-28
 

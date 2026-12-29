@@ -15,6 +15,7 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
   your profile or your documents, it isn’t touched. It also shows which folder it’s about to clean.
 - In Services, “Undo changes” takes each service’s name from Windows, shows its internal name too, and only offers the ones that
   are still as Timonel left them. If undoing would leave a non-development service disabled, it asks first.
+- In Cleanup, what you clear in Temporary stays clear when you switch tabs or sections, until you analyze again.
 
 ## [0.3.0] — 2026-12-28
 

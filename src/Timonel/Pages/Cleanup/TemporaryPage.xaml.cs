@@ -11,6 +11,7 @@ namespace Timonel.Pages.Cleanup;
 public sealed partial class TemporaryPage : Page
 {
     private CleanupPage? _host;
+    private bool _isApplying;
 
     public TemporaryPage()
     {
@@ -21,8 +22,6 @@ public sealed partial class TemporaryPage : Page
 
     public CleanupViewModel ViewModel { get; } = App.Services.Cleanup;
 
-    private IReadOnlyList<CleanupRow> Selected => [.. List.SelectedItems.OfType<CleanupRow>().Where(r => !r.IsBlocked)];
-
     public static Visibility HasText(string text) => text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     protected override void OnNavigatedTo(NavigationEventArgs e) => _host = (CleanupPage)e.Parameter;
@@ -30,16 +29,27 @@ public sealed partial class TemporaryPage : Page
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         ViewModel.PropertyChanged += OnChanged;
-        UpdateButtons();
-        if (ViewModel.HasAnalyzed) SelectSuggested();
-        else await AnalyzeAsync();
+        ApplyChosen();
+        if (!ViewModel.HasAnalyzed) await AnalyzeAsync();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e) => ViewModel.PropertyChanged -= OnChanged;
 
-    private void OnChanged(object? sender, PropertyChangedEventArgs e) => UpdateButtons();
+    private void OnChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        // Al terminar, las filas son nuevas. También si el análisis lo pidió una página anterior.
+        if (e.PropertyName == nameof(ViewModel.Working) && ViewModel.Working.Length == 0) ApplyChosen();
+        else UpdateButtons();
+    }
 
-    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateButtons();
+    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // También llega al rellenar la lista o al tirar la página, y eso no lo ha decidido nadie.
+        if (_isApplying || !IsLoaded) return;
+
+        ViewModel.Choose(e.AddedItems.OfType<CleanupRow>(), e.RemovedItems.OfType<CleanupRow>());
+        UpdateButtons();
+    }
 
     private async void OnAnalyzeClick(object sender, RoutedEventArgs e)
     {
@@ -51,19 +61,21 @@ public sealed partial class TemporaryPage : Page
     {
         await ViewModel.AnalyzeAsync();
         App.Services.Memory.ReleaseSoon();
-        SelectSuggested();
     }
 
-    private void SelectSuggested()
+    private void ApplyChosen()
     {
+        _isApplying = true;
         List.SelectedItems.Clear();
-        foreach (CleanupRow row in ViewModel.Rows.Where(r => r.Category.IsSuggested && !r.IsBlocked)) List.SelectedItems.Add(row);
+        foreach (CleanupRow row in ViewModel.Chosen) List.SelectedItems.Add(row);
+        _isApplying = false;
+        UpdateButtons();
     }
 
     private void UpdateButtons()
     {
         bool isFree = ViewModel.Working.Length == 0;
-        IReadOnlyList<CleanupRow> rows = Selected;
+        IReadOnlyList<CleanupRow> rows = ViewModel.Chosen;
         AnalyzeButton.IsEnabled = isFree;
         CleanButton.IsEnabled = isFree && rows.Count > 0;
         CleanButton.Content = T("Limpiar", "Clean up") + (rows.Count > 0 ? $" {ViewModel.Total(rows)}" : "");
@@ -74,7 +86,7 @@ public sealed partial class TemporaryPage : Page
 
     private async void OnCleanClick(object sender, RoutedEventArgs e)
     {
-        IReadOnlyList<CleanupRow> rows = Selected;
+        IReadOnlyList<CleanupRow> rows = ViewModel.Chosen;
         string total = ViewModel.Total(rows);
         bool accepted = await DialogGate.AskAsync(
             XamlRoot,
