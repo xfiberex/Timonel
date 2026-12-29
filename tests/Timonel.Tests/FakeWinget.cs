@@ -21,11 +21,22 @@ internal sealed class FakeWinget : IWinget
 
     public Action? During { get; set; }
 
+    /// <summary>Cuántas veces se ha preguntado qué hay instalado.</summary>
+    public int Listed { get; private set; }
+
+    /// <summary>Si no es <c>null</c>, esa consulta no contesta hasta que termine.</summary>
+    public Task? Listing { get; set; }
+
     public Task<IReadOnlyList<ProgramUpdate>> GetUpdatesAsync(CancellationToken cancellation) => Answer(Updates);
 
     public Task<IReadOnlyList<CatalogueProgram>> SearchAsync(string text, CancellationToken cancellation) => Answer(Catalogue);
 
-    public Task<IReadOnlyList<InstalledProgram>> GetInstalledAsync(CancellationToken cancellation) => Answer(Installed);
+    public async Task<IReadOnlyList<InstalledProgram>> GetInstalledAsync(CancellationToken cancellation)
+    {
+        Listed++;
+        if (Listing is { } wait) await wait;
+        return await Answer(Installed);
+    }
 
     public Task<WingetResult> UpdateAsync(ProgramUpdate program, bool silent, IProgress<UpdateProgress> progress, CancellationToken cancellation) =>
         Work(program.Id);

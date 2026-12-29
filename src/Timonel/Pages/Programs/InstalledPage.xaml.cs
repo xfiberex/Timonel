@@ -49,10 +49,13 @@ public sealed partial class InstalledPage : Page
     private void UpdateButtons()
     {
         int count = Selected.Count;
+        ReloadButton.IsEnabled = !_worker.IsRunning && !ViewModel.IsLoading;
         ExportButton.IsEnabled = !_worker.IsRunning && !ViewModel.IsLoading && ViewModel.ToExport().Programs.Count > 0;
         ActionButton.IsEnabled = !_worker.IsRunning && !ViewModel.IsLoading && count > 0;
         ActionButton.Content = T("Desinstalar", "Uninstall") + (count > 1 ? $" {count}" : "");
     }
+
+    private async void OnReloadClick(object sender, RoutedEventArgs e) => await ViewModel.ReloadAsync();
 
     private async void OnExportClick(object sender, RoutedEventArgs e)
     {

@@ -57,6 +57,17 @@ public sealed class ProgramsTests : IDisposable
     public void UpdateAll_LeavesOutUnknownVersionsAndPinnedPrograms() =>
         Assert.Equal(["Git.Git", "PostgreSQL.PostgreSQL.17"], WingetOutput.ParseUpdates(Spanish).Where(u => u.IsForAll).Select(u => u.Id));
 
+    /// <summary>Con lo demás al día, los que hay que nombrar uno a uno son la única tabla.</summary>
+    [Fact]
+    public void UpdateAll_LeavesOutPinnedPrograms_WhenThereIsNothingElse() =>
+        Assert.False(Assert.Single(WingetOutput.ParseUpdates(Spanish[Spanish.IndexOf("Los siguientes", StringComparison.Ordinal)..])).IsForAll);
+
+    /// <summary>Sin conexión con el catálogo, winget lo dice delante de la tabla de siempre.</summary>
+    [Fact]
+    public void UpdateAll_KeepsTheNormalTable_AfterAWarning() =>
+        Assert.Equal(["Git.Git", "PostgreSQL.PostgreSQL.17"], WingetOutput.ParseUpdates(
+            "Error al intentar actualizar el origen: winget\r\n" + Spanish[Spanish.IndexOf("Nombre", StringComparison.Ordinal)..]).Where(u => u.IsForAll).Select(u => u.Id));
+
     [Theory]
     [InlineData("")]
     [InlineData("No se encontró ningún paquete instalado que coincida con los criterios de entrada.")]
@@ -279,6 +290,28 @@ public sealed class ProgramsTests : IDisposable
         if (isCut) await Assert.ThrowsAsync<OperationCanceledException>(() => update);
         else Assert.Equal(0, (await update).ExitCode);
         Assert.Equal(!isCut, File.Exists(done));
+    }
+
+    [Fact]
+    public async Task Client_ThatGetsNoAnswer_GivesUp_AndCanBeAskedAgain()
+    {
+        string slow = Path.Combine(_folder, "lento");
+        File.WriteAllText(slow, "");
+        var client = new WingetClient(Script($$"""
+            if (Test-Path '{{slow}}') { Start-Sleep -Seconds 120 }
+            Write-Host 'Nombre Id      Versión Origen'
+            Write-Host '-------------------------------'
+            Write-Host 'Git    Git.Git 2.56.1  winget'
+            """), TimeSpan.FromSeconds(3));
+        var viewModel = new InstalledViewModel(client, _worker, (_, _) => [], _settings, TimeProvider.System, CultureInfo.InvariantCulture);
+        await viewModel.EnsureLoadedAsync().WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.Contains("tarda demasiado", viewModel.Error);
+        Assert.False(viewModel.IsLoading);
+
+        // Con más paciencia: arrancar PowerShell ya lleva lo suyo, y esto no mide cuánto.
+        File.Delete(slow);
+        client = new WingetClient(Path.Combine(_folder, "winget.cmd"));
+        Assert.Equal("Git.Git", Assert.Single(await client.GetInstalledAsync(CancellationToken.None)).Id);
     }
 
     [Fact]

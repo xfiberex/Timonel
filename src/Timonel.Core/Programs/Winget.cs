@@ -114,7 +114,7 @@ public static partial class WingetOutput
         foreach (WingetTable.Row row in WingetTable.Parse(output))
         {
             // Si la fila no cuadra por posición (un nombre que se come el hueco), se separa por los espacios dobles.
-            ProgramUpdate? update = Create(row.Cells, row.Table) ?? Create(Gap().Split(row.Line.Trim()), row.Table);
+            ProgramUpdate? update = Create(row.Cells, IsPinned(row)) ?? Create(Gap().Split(row.Line.Trim()), IsPinned(row));
             if (update is not null && updates.All(u => u.Id != update.Id)) updates.Add(update);
         }
 
@@ -135,13 +135,13 @@ public static partial class WingetOutput
 
     /// <summary>
     /// Lee la tabla de <c>winget list</c>. Aquí el identificador sí puede llevar espacios, y la columna de la versión
-    /// disponible está vacía casi siempre.
+    /// disponible está vacía casi siempre. Si lo está para todos, winget no la escribe, y la cuarta es el origen.
     /// </summary>
     public static IReadOnlyList<InstalledProgram> ParseInstalled(string output) =>
     [
         .. WingetTable.Parse(output)
             .Where(r => r.Cells.Length >= 3 && r.Cells.Take(3).All(c => c.Length > 0))
-            .Select(r => new InstalledProgram(r.Cells[0], r.Cells[1], r.Cells[2], r.Cells.Length > 4 ? r.Cells[4] : ""))
+            .Select(r => new InstalledProgram(r.Cells[0], r.Cells[1], r.Cells[2], SourceOf(r.Cells)))
             .Distinct(),
     ];
 
@@ -191,13 +191,23 @@ public static partial class WingetOutput
         return last ?? T($"winget terminó con el código 0x{result.ExitCode:X8}.", $"winget ended with code 0x{result.ExitCode:X8}.");
     }
 
-    private static ProgramUpdate? Create(string[] cells, int table)
+    private static string SourceOf(string[] cells) => cells switch
+    {
+        [_, _, _, _, string source, ..] => source,
+        [_, _, _, "winget" or "msstore"] => cells[3],
+        _ => "",
+    };
+
+    /// <summary>Los que winget pide nombrar van en la última tabla, detrás de una frase; si no hay más, en la única.</summary>
+    private static bool IsPinned(WingetTable.Row row) => row.Table > 0 || row.IsAnnounced;
+
+    private static ProgramUpdate? Create(string[] cells, bool isPinned)
     {
         if (cells.Length < 4 || cells.Take(4).Any(c => c.Length == 0) || cells[1].Contains(' ')) return null;
 
         // La línea de resumen («26 actualizaciones disponibles») también se corta en celdas, pero no lleva versión.
         if (!cells[3].Any(char.IsAsciiDigit)) return null;
-        return new ProgramUpdate(cells[0], cells[1], cells[2], cells[3], cells.Length > 4 ? cells[4] : "", IsPinned: table > 0);
+        return new ProgramUpdate(cells[0], cells[1], cells[2], cells[3], cells.Length > 4 ? cells[4] : "", isPinned);
     }
 
     private static double ToBytes(string number, string unit) =>

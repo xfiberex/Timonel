@@ -104,12 +104,12 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su com
 |---|---|---|---|
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 0 | 1 | — |
-| 2 · Medio | 19 | 9 | 10 · 9 · 0 |
+| 2 · Medio | 13 | 15 | 7 · 6 · 0 |
 | 3 · Bajo | 82 | 1 | 70 · 12 · 0 |
 | 4 · Propuestas | 21 | 1 | 16 · 5 · 0 |
-| **Total** | **122** | **12** | **96 · 26 · 0** |
+| **Total** | **116** | **18** | **93 · 23 · 0** |
 
-**Abiertas por área:** UI/UX 20 · Refactorización 19 · Accesibilidad 14 · Arquitectura 12 · Código 10 · Seguridad 10 · Rendimiento 9 · QA 9 · Documentación 9 · DevOps 8 · Redacción 2
+**Abiertas por área:** UI/UX 20 · Refactorización 19 · Accesibilidad 14 · Seguridad 10 · Arquitectura 10 · Rendimiento 9 · Documentación 9 · QA 8 · DevOps 8 · Código 7 · Redacción 2
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -122,32 +122,11 @@ Sin tareas abiertas.
 
 ## Tier 2 · Medio
 
-- [ ] **AUD-002 · La lista de programas pierde el origen cuando nada tiene actualización, y no deja exportar**
-  - **Área:** Código · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/Programs/Winget.cs:144`
-  - **Qué hacer:** no fijar la posición. El origen es la última columna cuando hay 4 o más y su valor es `winget` o `msstore` (con 4 columnas, distinguirlo así de «Disponible» cuando no hay origen): `string source = r.Cells.Length > 3 && r.Cells[^1] is "winget" or "msstore" ? r.Cells[^1] : "";`
-  - **Criterio de aceptación:** una prueba con la tabla de 4 columnas devuelve `Source == "winget"` y `ToExport()` incluye el programa.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-003 · Los nombres con caracteres anchos (chino, japonés, coreano) desplazan el corte de las tablas de winget**
-  - **Área:** Código · **Severidad:** Medio · **Esfuerzo:** Medio
-  - **Ubicación:** `src/Timonel.Core/Programs/WingetTable.cs:53`
-  - **Qué hacer:** cortar por columnas de pantalla: recorrer la línea sumando 2 por cada carácter East Asian Wide/Fullwidth (y 0 por los combinantes) y usar esa posición, también para la cabecera.
-  - **Criterio de aceptación:** una prueba con esa salida real devuelve `Tencent.WeCom` con origen `winget` y `Tencent.WeChat` con origen `winget`.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-004 · Fuera de la carpeta del usuario, las piezas de un proyecto se pueden enviar a la papelera**
   - **Área:** Código · **Severidad:** Medio · **Esfuerzo:** Bajo
   - **Ubicación:** `src/Timonel.Core/Cleanup/LargeFiles.cs:118`
   - **Qué hacer:** aplicar `node_modules` y carpetas con punto a los tramos de cualquier ruta, y dejar solo `AppData` ligado a la carpeta del usuario: `string[] folders = path.Split('\\')[..^1]; if (folders.Any(f => f.StartsWith('.') || f.Equals("node_modules", StringComparison.OrdinalIgnoreCase))) return true;`
   - **Criterio de aceptación:** una prueba con `node_modules` y `.git` fuera de la carpeta del usuario los marca `IsFromProgram`.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-005 · «Actualizar todo» puede incluir los programas que winget pide nombrar uno a uno cuando son los únicos pendientes**
-  - **Área:** Código · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/Programs/Winget.cs:200`
-  - **Qué hacer:** decidir por lo que precede a la tabla y no por su número: la normal es lo primero que se escribe; la de «nombrar uno a uno» lleva delante una línea de texto.
-  - **Criterio de aceptación:** una prueba con esa salida (una sola tabla precedida del aviso) da `IsForAll == false`.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-007 · Midiendo la red con la ventana minimizada, lo medido se acumula sin recogerse hasta volver**
@@ -220,20 +199,6 @@ Sin tareas abiertas.
   - **Criterio de aceptación:** a 500 px, las tres vistas enseñan al menos 10 caracteres del nombre.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-020 · Las consultas a winget y la descarga de la actualización no tienen tiempo máximo, y las consultas tampoco se pueden cancelar**
-  - **Área:** Arquitectura · **Severidad:** Medio · **Esfuerzo:** Medio
-  - **Ubicación:** `src/Timonel.Native/WingetClient.cs:121-123`
-  - **Qué hacer:** en `WingetClient`, para las tres consultas, un `CancellationTokenSource` con límite (el registro que mata el proceso ya existe) y convertir ese corte en `WingetException` con su mensaje. En la descarga, un límite entre bloques, renovado en cada lectura.
-  - **Criterio de aceptación:** con el winget de pruebas durmiendo, la consulta acaba con un mensaje y se puede repetir; con un flujo que deja de entregar bytes, `DownloadAsync` lanza `IOException`.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-022 · Lo instalado se lee una sola vez y no hay forma de releerlo**
-  - **Área:** Arquitectura · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/ViewModels/InstalledViewModel.cs:61`
-  - **Qué hacer:** botón «Volver a consultar» en Instalados; `Invalidate` también tras `UpdateAsync` y `UninstallAsync`; y descartar la lectura al entrar en la pestaña si es vieja. Si llega un `Invalidate` con una lectura en marcha, que esa lectura no se dé por buena.
-  - **Criterio de aceptación:** prueba de ViewModel en la que, tras actualizar, la siguiente `EnsureLoadedAsync` vuelve a preguntar a winget; en la interfaz, el botón refleja un programa quitado por fuera.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-024 · La antigüedad mínima de los temporales y los bloqueos de Edge y Brave no están fijados**
   - **Área:** QA · **Severidad:** Medio · **Esfuerzo:** Bajo
   - **Ubicación:** `tests/Timonel.Tests/CleanupTests.cs:32-39`
@@ -246,13 +211,6 @@ Sin tareas abiertas.
   - **Ubicación:** `src/Timonel/Shell/AppServices.cs:246-252`
   - **Qué hacer:** en el UI test de protección, esperar `"PING"` en `settings.json` y reabrir la app. En el de restos, crear dos carpetas, marcar una, aceptar y comprobar que solo esa está en `papelera` (la papelera de prueba usa `File.Move`, hay que admitir carpetas en `TestRecycleBin.Send`, `src/Timonel/Shell/TestRecycleBin.cs:19`).
   - **Criterio de aceptación:** quitar la línea de guardado o enviar todas las filas hace fallar un UI test.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-026 · La consulta, la descarga y el lanzamiento de la actualización real no tienen ninguna prueba**
-  - **Área:** QA · **Severidad:** Medio · **Esfuerzo:** Medio
-  - **Ubicación:** `src/Timonel.Native/GitHubReleases.cs:17-101`
-  - **Qué hacer:** admitir un `HttpMessageHandler` en el constructor y probar 200, 404, 500, sin red, tope y cabecera. Separar la construcción del `ProcessStartInfo` de `Launch` y afirmar sus argumentos. En una prueba, leer los dos títulos de `release.ps1` y comprobar que son los de `AppRelease`.
-  - **Criterio de aceptación:** cambiar los argumentos, el `User-Agent` o un título hace fallar una prueba.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 ## Tier 3 · Bajo

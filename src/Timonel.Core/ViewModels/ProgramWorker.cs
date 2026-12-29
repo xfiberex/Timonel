@@ -101,6 +101,9 @@ public sealed partial class ProgramWorker : ObservableObject
     [ObservableProperty]
     public partial bool IsRunning { get; private set; }
 
+    /// <summary>Cuántas veces ha terminado de trabajar. Si cambia, lo instalado ya puede ser otra cosa.</summary>
+    public int Finished { get; private set; }
+
     /// <summary>Si ya se pidió parar y queda algo por terminar.</summary>
     [ObservableProperty]
     public partial bool IsCancelling { get; private set; }
@@ -160,6 +163,7 @@ public sealed partial class ProgramWorker : ObservableObject
         {
             foreach (TRow row in rows.Where(r => r.Status is ProgramStatus.Waiting or ProgramStatus.Working)) row.Set(ProgramStatus.None);
             _cancellation = null;
+            Finished++;
             IsCancelling = false;
             IsRunning = false;
             Summary = "";

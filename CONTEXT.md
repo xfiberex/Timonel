@@ -74,8 +74,11 @@ cambia la carpeta; la usan los UI tests.
   usuario lo podría cambiar cualquier programa sin permisos.
 - **Una lista importada no es de fiar.** Solo cuentan los identificadores y los nombres de los dos catálogos conocidos,
   nunca las direcciones que traiga, y nada se instala sin elegirlo y confirmarlo.
-- **La salida de winget no se lee por sus palabras**, que cambian con el idioma de Windows. Las tablas se cortan por la
-  posición de las columnas, los fallos salen del código y la fase, de la forma de las líneas.
+- **La salida de winget no se lee por sus palabras**, que cambian con el idioma de Windows. Las tablas se cortan por el
+  puesto de cada columna en pantalla (un carácter chino ocupa dos), los fallos salen del código y la fase, de la forma de las líneas.
+  Delante de cualquier tabla puede ir «Error al intentar actualizar el origen: winget»: los anclados se reconocen porque la frase que
+  los presenta acaba en dos puntos.
+- **Una consulta a winget tiene tiempo máximo; una instalación, no.** Cortar un instalador dejaría el programa a medias.
 - **Un instalador en marcha no se corta.** Cancelar detiene una descarga; si ya instala, termina ese programa y no empieza
   el siguiente.
 - **Un trabajo de winget a la vez en toda la app**, con `ProgramWorker`. Windows no admite dos instalaciones simultáneas.
@@ -198,4 +201,5 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | 2026-12-28 | Todo el repositorio en la 0.3.0, once áreas, sin Legal | [Informe](docs/auditoria/2026-12-28/INFORME.md): ningún Crítico y un Alto. Las tareas están en `ROADMAP.md` |
 | 2026-12-28 | Primera tanda de correcciones | Cerradas AUD-006, AUD-017, AUD-018, AUD-019 y AUD-021, y la primera mitad de AUD-001. Ver `HISTORY.md` |
 | 2026-12-29 | Segunda tanda: compilar, verificar y publicar | Cerradas AUD-001, AUD-023, AUD-027, AUD-028, AUD-029, AUD-110 y AUD-113 |
+| 2026-12-29 | Tercera tanda: winget y Programas | Cerradas AUD-002, AUD-003, AUD-005, AUD-020, AUD-022 y AUD-026 |
 

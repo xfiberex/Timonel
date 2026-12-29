@@ -28,7 +28,7 @@ public sealed class BatchTests : IDisposable
         CultureInfo culture = CultureInfo.GetCultureInfo("es-ES");
         var history = new UpdateHistory(new JsonFile<List<UpdateRecord>>(Path.Combine(_folder, "updates.json")));
         _updates = new UpdatesViewModel(_winget, worker, permission, history, _settings, () => { }, _time, culture);
-        _installed = new InstalledViewModel(_winget, worker, (_, _) => [], _settings, culture);
+        _installed = new InstalledViewModel(_winget, worker, (_, _) => [], _settings, _time, culture);
         _catalogue = new CatalogueViewModel(_winget, worker, permission, _installed, _settings);
         _winget.Updates = [new("Alfa", "a.alfa", "1", "2", "winget"), new("Beta", "a.beta", "1", "2", "winget"), new("Gama", "XP8K0J757HHRDW", "1", "2", "msstore")];
     }

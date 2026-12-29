@@ -142,13 +142,11 @@ public sealed partial class CatalogueViewModel(
         {
             await using PermissionBatch batch = permission.Prepare(
                 ProgramVerb.Install, rows.Where(r => r.IsAvailable).Select(r => (r.Program.Id, r.Program.Source)));
-            string summary = await worker.RunAsync(
+            return await worker.RunAsync(
                 rows, WorkWords.Install,
                 (row, progress, cancellation) => batch.RunAsync(
                     row.Program.Id, () => winget.InstallAsync(row.Program, settings.SilentUpdates, progress, cancellation), progress, cancellation),
                 (_, _) => { });
-            if (summary.Length > 0) installed.Invalidate();
-            return summary;
         }
         catch (WingetException ex)
         {

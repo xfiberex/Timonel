@@ -155,4 +155,10 @@ AUD-113 (prueba en una copia: los 61 UI tests en verde con la app nativa), AUD-0
 
 **Sin comprobar:** los modos elevados de la app nativa con permiso de verdad (servicios, cierre, arranque, winget y medir la red); piden aceptar la pregunta de Windows.
 
-**Siguiente acción:** tanda 3, winget y Programas: AUD-002, AUD-003, AUD-005, AUD-020 y AUD-022. Después: AUD-004, AUD-024, AUD-025 y AUD-026; AUD-007 y AUD-008; accesibilidad, AUD-009 a AUD-013; ventana estrecha, AUD-014 a AUD-016; y las de gravedad Bajo, junto al archivo que toquen. Las propuestas no se han pedido.
+## Fase 2 · Tanda 3
+
+Winget y Programas: AUD-002, AUD-003, AUD-005, AUD-020, AUD-022 y AUD-026. En la conversación principal, sin subagentes. `verify.ps1 -Full` en verde (575 y 62).
+
+AUD-005 no se hizo como proponía el informe: con el origen caído, winget escribe una línea de error justo delante de la tabla normal (visto en este equipo con winget 1.30), y «hay texto delante» habría vaciado «Actualizar todo». Se mira si esa línea acaba en dos puntos. **Sin comprobar** con un programa anclado de verdad: la prueba usa la segunda tabla de una salida real, sola.
+
+**Siguiente acción:** tanda 4: AUD-004, AUD-007, AUD-008, AUD-024 y AUD-025. Después: accesibilidad, AUD-009 a AUD-013; ventana estrecha, AUD-014 a AUD-016; y las de gravedad Bajo, junto al archivo que toquen. Las propuestas no se han pedido.

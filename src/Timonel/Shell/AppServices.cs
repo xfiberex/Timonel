@@ -90,7 +90,7 @@ internal sealed class AppServices
         var permission = new SinglePermission(
             IsWingetFake ? ElevatedWinget.WithoutPermission() : ElevatedWinget.AsAdministrator(() => MainWindowHandle), _settings);
         Updates = new UpdatesViewModel(winget, ProgramWorker, permission, UpdateHistory, _settings, () => _ = SaveAsync(), TimeProvider.System, culture);
-        Installed = new InstalledViewModel(winget, ProgramWorker, FindLeftovers, _settings, culture);
+        Installed = new InstalledViewModel(winget, ProgramWorker, FindLeftovers, _settings, TimeProvider.System, culture);
         Catalogue = new CatalogueViewModel(winget, ProgramWorker, permission, Installed, _settings);
         AppUpdate = CreateAppUpdate();
         UpdateReminder = new UpdateReminder(new UpdateWatch(Updates, _settings, TimeProvider.System), AppUpdate, _settings, Heartbeat, queue);

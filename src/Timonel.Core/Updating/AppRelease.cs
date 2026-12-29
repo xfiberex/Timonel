@@ -22,7 +22,8 @@ public static class AppLinks
 /// <param name="Notes">Qué cambia, en el idioma de la app.</param>
 public sealed partial record AppRelease(Version Version, Uri Setup, Uri Hash, string Notes)
 {
-    private const string EnglishHeading = "## English", DownloadHeading = "## Descarga / Download";
+    /// <summary>Los títulos por los que se cortan las notas. Los escribe <c>release.ps1</c>.</summary>
+    public const string EnglishHeading = "## English", DownloadHeading = "## Descarga / Download";
 
     /// <summary>
     /// Entiende la respuesta de GitHub. Con algo que no sea exactamente lo que publica <c>release.ps1</c> devuelve

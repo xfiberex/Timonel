@@ -30,14 +30,21 @@ public sealed class InstalledRow(InstalledProgram program) : ProgramRow
 /// <param name="worker">Quien hace los trabajos de uno en uno.</param>
 /// <param name="findLeftovers">Busca restos: recibe lo desinstalado y lo que queda.</param>
 /// <param name="settings">Los ajustes.</param>
+/// <param name="time">El reloj.</param>
 /// <param name="culture">Para ordenar los nombres.</param>
 public sealed partial class InstalledViewModel(
     IWinget winget, ProgramWorker worker, Func<IReadOnlyList<InstalledProgram>, IReadOnlyList<InstalledProgram>, IReadOnlyList<Leftover>> findLeftovers,
-    AppSettings settings, CultureInfo culture) : ObservableObject
+    AppSettings settings, TimeProvider time, CultureInfo culture) : ObservableObject
 {
+    /// <summary>Pasado este tiempo, algo se puede haber instalado o quitado por fuera.</summary>
+    private static readonly TimeSpan _freshness = TimeSpan.FromMinutes(10);
+
     private List<InstalledRow>? _all;
     private HashSet<string> _components = [];
     private Task? _loading;
+
+    /// <summary>Cuándo empezó la última lectura buena, y cuántos trabajos habían terminado entonces.</summary>
+    private (long Time, int Finished) _readAt;
 
     /// <summary>Los que coinciden con el filtro, por nombre.</summary>
     public ObservableCollection<InstalledRow> Rows { get; } = [];
@@ -57,14 +64,14 @@ public sealed partial class InstalledViewModel(
     [ObservableProperty]
     public partial string EmptyText { get; private set; } = "";
 
-    /// <summary>Lee lo instalado, si no se ha leído ya o algo lo cambió.</summary>
-    public Task EnsureLoadedAsync() => _all is null ? ReloadAsync() : Task.CompletedTask;
+    /// <summary>
+    /// Lee lo instalado, si no se ha leído, si Timonel ha cambiado algo desde entonces o si hace mucho. Con un trabajo en marcha no se
+    /// vuelve a leer: sus filas enseñan cómo va.
+    /// </summary>
+    public Task EnsureLoadedAsync() => _all is null || (IsStale && !worker.IsRunning) ? ReloadAsync() : Task.CompletedTask;
 
     /// <summary>Vuelve a leer lo instalado. Si ya se está leyendo, espera a esa lectura.</summary>
     public Task ReloadAsync() => _loading is { IsCompleted: false } ? _loading : _loading = LoadAsync();
-
-    /// <summary>Algo se instaló: la próxima vez habrá que leer de nuevo.</summary>
-    public void Invalidate() => _all = null;
 
     /// <summary>Si está instalado un programa del catálogo.</summary>
     public bool Contains(string id) => _components.Contains(id) || _all?.Any(r => r.Status != ProgramStatus.Done && r.Program.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) == true;
@@ -110,15 +117,21 @@ public sealed partial class InstalledViewModel(
         }
     }
 
+    private bool IsStale => _readAt.Finished != worker.Finished || time.GetElapsedTime(_readAt.Time) > _freshness;
+
     partial void OnFilterChanged(string value) => Show();
 
     private async Task LoadAsync()
     {
         IsLoading = true;
         Error = "";
+
+        // De antes de preguntar: si algo cambia mientras winget contesta, esta lectura ya nace vieja.
+        (long, int) now = (time.GetTimestamp(), worker.Finished);
         try
         {
             IReadOnlyList<InstalledProgram> programs = await winget.GetInstalledAsync(CancellationToken.None);
+            _readAt = now;
             _all =
             [
                 .. programs.Where(p => !p.IsComponent)

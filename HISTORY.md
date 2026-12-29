@@ -16,6 +16,12 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
 - 2026-12-29 · AUD-028 · **Cerrada.** La carpeta que Windows tiene apuntada también vale aunque falte el ejecutable. `installer\test.ps1` repara una instalación a medias y sigue negándose con una ajena.
 - 2026-12-29 · AUD-029 · **Cerrada.** Se vuelve a mirar el repositorio tras las pruebas y antes del commit, que solo lleva sus tres archivos. Comprobado en un repositorio aparte con un archivo editado, uno nuevo y `index.lock`: en los tres se para antes de la etiqueta.
 - 2026-12-29 · AUD-110 · **Cerrada.** El instalador ya no busca ni descarga .NET. No comprobado en un equipo ARM64.
+- 2026-12-29 · AUD-002 · **Cerrada.** Con cuatro columnas, el origen es la última si es `winget` o `msstore`. Pruebas con la tabla real de cuatro columnas, y con la que solo trae la versión disponible.
+- 2026-12-29 · AUD-003 · **Cerrada.** Las tablas se cortan por puestos de pantalla (`DisplayWidth`). Prueba con la salida real de buscar un nombre chino, y con emojis, tildes sueltas y coreano.
+- 2026-12-29 · AUD-005 · **Cerrada.** Un anclado se reconoce también en la primera tabla, porque la frase que la presenta acaba en dos puntos. No por «hay texto delante», como proponía el informe: con el origen caído, winget escribe un error delante de la normal. Sin comprobar con un anclaje de verdad.
+- 2026-12-29 · AUD-020 · **Cerrada.** Las tres consultas se cortan a los tres minutos y se pueden repetir; la descarga, a los treinta segundos sin recibir nada. Probado con un winget que duerme y una conexión que se calla.
+- 2026-12-29 · AUD-022 · **Cerrada.** Instalados se vuelve a leer tras cualquier trabajo, a los diez minutos o con su botón, y una lectura cruzada con un trabajo no se da por buena. Tres pruebas unitarias y una de interfaz.
+- 2026-12-29 · AUD-026 · **Cerrada.** `GitHubReleases` admite una red de mentira: dirección, `User-Agent`, 404, errores, tope y silencio. Los argumentos del instalador y los títulos de las notas se comparan con `installer.iss` y `release.ps1`.
 
 ## Tier 2 · Medio
 
@@ -88,6 +94,54 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
   - **Ubicación:** `release.ps1:158`
   - **Qué hacer:** tras las pruebas y antes de tocar archivos, repetir `git status --porcelain` y comprobar que `HEAD` sigue siendo `$head`; antes del commit, exigir que `git status --porcelain` solo liste `Directory.Build.props` y los dos CHANGELOG, y añadir esos tres por su ruta comprobando `$LASTEXITCODE`.
   - **Criterio de aceptación:** modificar o crear un `.cs` durante las pruebas detiene el corte antes del commit; con `.git/index.lock` presente no se crea etiqueta.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-002 · La lista de programas pierde el origen cuando nada tiene actualización, y no deja exportar**
+  - **Área:** Código · **Severidad:** Medio · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Core/Programs/Winget.cs:144`
+  - **Qué hacer:** no fijar la posición. El origen es la última columna cuando hay 4 o más y su valor es `winget` o `msstore` (con 4 columnas, distinguirlo así de «Disponible» cuando no hay origen): `string source = r.Cells.Length > 3 && r.Cells[^1] is "winget" or "msstore" ? r.Cells[^1] : "";`
+  - **Criterio de aceptación:** una prueba con la tabla de 4 columnas devuelve `Source == "winget"` y `ToExport()` incluye el programa.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-003 · Los nombres con caracteres anchos (chino, japonés, coreano) desplazan el corte de las tablas de winget**
+  - **Área:** Código · **Severidad:** Medio · **Esfuerzo:** Medio
+  - **Ubicación:** `src/Timonel.Core/Programs/WingetTable.cs:53`
+  - **Qué hacer:** cortar por columnas de pantalla: recorrer la línea sumando 2 por cada carácter East Asian Wide/Fullwidth (y 0 por los combinantes) y usar esa posición, también para la cabecera.
+  - **Criterio de aceptación:** una prueba con esa salida real devuelve `Tencent.WeCom` con origen `winget` y `Tencent.WeChat` con origen `winget`.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-005 · «Actualizar todo» puede incluir los programas que winget pide nombrar uno a uno cuando son los únicos pendientes**
+  - **Área:** Código · **Severidad:** Medio · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Core/Programs/Winget.cs:200`
+  - **Qué hacer:** decidir por lo que precede a la tabla y no por su número: la normal es lo primero que se escribe; la de «nombrar uno a uno» lleva delante una línea de texto.
+  - **Criterio de aceptación:** una prueba con esa salida (una sola tabla precedida del aviso) da `IsForAll == false`.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-020 · Las consultas a winget y la descarga de la actualización no tienen tiempo máximo, y las consultas tampoco se pueden cancelar**
+  - **Área:** Arquitectura · **Severidad:** Medio · **Esfuerzo:** Medio
+  - **Ubicación:** `src/Timonel.Native/WingetClient.cs:121-123`
+  - **Qué hacer:** en `WingetClient`, para las tres consultas, un `CancellationTokenSource` con límite (el registro que mata el proceso ya existe) y convertir ese corte en `WingetException` con su mensaje. En la descarga, un límite entre bloques, renovado en cada lectura.
+  - **Criterio de aceptación:** con el winget de pruebas durmiendo, la consulta acaba con un mensaje y se puede repetir; con un flujo que deja de entregar bytes, `DownloadAsync` lanza `IOException`.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-022 · Lo instalado se lee una sola vez y no hay forma de releerlo**
+  - **Área:** Arquitectura · **Severidad:** Medio · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Core/ViewModels/InstalledViewModel.cs:61`
+  - **Qué hacer:** botón «Volver a consultar» en Instalados; `Invalidate` también tras `UpdateAsync` y `UninstallAsync`; y descartar la lectura al entrar en la pestaña si es vieja. Si llega un `Invalidate` con una lectura en marcha, que esa lectura no se dé por buena.
+  - **Criterio de aceptación:** prueba de ViewModel en la que, tras actualizar, la siguiente `EnsureLoadedAsync` vuelve a preguntar a winget; en la interfaz, el botón refleja un programa quitado por fuera.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-026 · La consulta, la descarga y el lanzamiento de la actualización real no tienen ninguna prueba**
+  - **Área:** QA · **Severidad:** Medio · **Esfuerzo:** Medio
+  - **Ubicación:** `src/Timonel.Native/GitHubReleases.cs:17-101`
+  - **Qué hacer:** admitir un `HttpMessageHandler` en el constructor y probar 200, 404, 500, sin red, tope y cabecera. Separar la construcción del `ProcessStartInfo` de `Launch` y afirmar sus argumentos. En una prueba, leer los dos títulos de `release.ps1` y comprobar que son los de `AppRelease`.
+  - **Criterio de aceptación:** cambiar los argumentos, el `User-Agent` o un título hace fallar una prueba.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
   - **Cierre:** 2026-12-29

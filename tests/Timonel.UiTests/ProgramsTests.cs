@@ -23,7 +23,9 @@ public sealed class ProgramsTests : IDisposable
         if ($args[0] -eq 'list') {
             Write-Host 'Nombre      Id                                    Versión Disponible Origen'
             Write-Host '---------------------------------------------------------------------------'
-            Write-Host 'Bruma       Prueba.Bruma                          1.0.0              winget'
+            if (-not (Test-Path "$PSScriptRoot\quitado.txt")) {
+                Write-Host 'Bruma       Prueba.Bruma                          1.0.0              winget'
+            }
             Write-Host 'Componente  MSIX\Microsoft.VCLibs.140_14.0_x64   14.0'
             exit 0
         }
@@ -154,6 +156,17 @@ public sealed class ProgramsTests : IDisposable
         _session.Press("Dejarlo todo");
         AppSession.Until(() => _session.HasText("Se desinstaló 1 programa."), "No cuenta el resultado.");
         Assert.True(Directory.Exists(leftover));
+    }
+
+    [Fact]
+    public void InstalledList_CanBeReadAgain_AndForgetsWhatWasRemovedElsewhere()
+    {
+        OpenTab("TabInstalled");
+        AppSession.Until(() => Rows.Length == 1 && _session.Find("ReloadInstalled").IsEnabled, "La lista no se llena.");
+
+        File.WriteAllText(Path.Combine(_folder, "quitado.txt"), "");
+        _session.Find("ReloadInstalled").AsButton().Invoke();
+        AppSession.Until(() => Rows.Length == 0 && _session.HasText("winget no encuentra nada instalado."), "Sigue enseñando lo que ya no está.");
     }
 
     /// <summary>El lote de verdad, con su proceso aparte. Solo falta la pregunta de Windows, que una prueba no puede contestar.</summary>

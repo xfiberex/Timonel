@@ -19,6 +19,7 @@
                     <ColumnDefinition Width="100*" MaxWidth="360" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <AutoSuggestBox
@@ -43,6 +44,15 @@
                     Content="{controls:T Es='Guardar la lista', En='Save the list'}"
                     IsEnabled="False"
                     ToolTipService.ToolTip="{controls:T Es='Guarda qué programas tienes, para instalarlos en otro equipo', En='Saves which programs you have, so you can install them on another PC'}" />
+                <Button
+                    x:Name="ReloadButton"
+                    Grid.Column="3"
+                    AutomationProperties.AutomationId="ReloadInstalled"
+                    AutomationProperties.Name="{controls:T Es='Volver a consultar', En='Ask again'}"
+                    Click="OnReloadClick"
+                    ToolTipService.ToolTip="{controls:T Es='Volver a consultar', En='Ask again'}">
+                    <FontIcon FontSize="16" Glyph="&#xE72C;" />
+                </Button>
             </Grid>
             <TextBlock
                 AutomationProperties.AutomationId="Summary"

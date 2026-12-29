@@ -8,8 +8,12 @@ namespace Timonel.Native;
 
 /// <summary>Lanza winget con los permisos del usuario. Cada instalador pide los suyos si los necesita.</summary>
 /// <param name="path">El ejecutable de winget.</param>
-public sealed class WingetClient(string path) : IWinget
+/// <param name="patience">Cuánto se espera a una consulta. Solo lo cambian las pruebas.</param>
+public sealed class WingetClient(string path, TimeSpan? patience = null) : IWinget
 {
+    /// <summary>De sobra para la primera, que descarga los catálogos: lo normal son unos segundos.</summary>
+    private static readonly TimeSpan _patience = TimeSpan.FromMinutes(3);
+
     private const int NoneFound = unchecked((int)0x8A150014), NoneApplicable = unchecked((int)0x8A15002B);
 
     /// <summary>
@@ -21,8 +25,7 @@ public sealed class WingetClient(string path) : IWinget
     /// <inheritdoc />
     public async Task<IReadOnlyList<ProgramUpdate>> GetUpdatesAsync(CancellationToken cancellation)
     {
-        WingetResult result = await RunAsync(
-            ["upgrade", "--include-unknown", "--accept-source-agreements", "--disable-interactivity"], _ => { }, () => true, cancellation);
+        WingetResult result = await AskAsync(["upgrade", "--include-unknown", "--accept-source-agreements", "--disable-interactivity"], cancellation);
         if (result.ExitCode is 0 or NoneFound or NoneApplicable) return WingetOutput.ParseUpdates(result.Output);
         throw new WingetException(WingetOutput.ExplainFailure(result));
     }
@@ -38,8 +41,7 @@ public sealed class WingetClient(string path) : IWinget
     /// <inheritdoc />
     public async Task<IReadOnlyList<CatalogueProgram>> SearchAsync(string text, CancellationToken cancellation)
     {
-        WingetResult result = await RunAsync(
-            ["search", "--query", text, "--accept-source-agreements", "--disable-interactivity"], _ => { }, () => true, cancellation);
+        WingetResult result = await AskAsync(["search", "--query", text, "--accept-source-agreements", "--disable-interactivity"], cancellation);
         if (result.ExitCode is 0 or NoneFound) return WingetOutput.ParseSearch(result.Output);
         throw new WingetException(WingetOutput.ExplainFailure(result));
     }
@@ -47,7 +49,7 @@ public sealed class WingetClient(string path) : IWinget
     /// <inheritdoc />
     public async Task<IReadOnlyList<InstalledProgram>> GetInstalledAsync(CancellationToken cancellation)
     {
-        WingetResult result = await RunAsync(["list", "--accept-source-agreements", "--disable-interactivity"], _ => { }, () => true, cancellation);
+        WingetResult result = await AskAsync(["list", "--accept-source-agreements", "--disable-interactivity"], cancellation);
         if (result.ExitCode is 0 or NoneFound) return WingetOutput.ParseInstalled(result.Output);
         throw new WingetException(WingetOutput.ExplainFailure(result));
     }
@@ -61,6 +63,23 @@ public sealed class WingetClient(string path) : IWinget
         };
         if (version is not null) arguments.AddRange(["--version", version]);
         return RunAsync(arguments, _ => { }, () => false, CancellationToken.None);
+    }
+
+    /// <summary>Una consulta. Si winget no contesta, se corta: sin esto, no se podría volver a preguntar hasta cerrar Timonel.</summary>
+    private async Task<WingetResult> AskAsync(IReadOnlyList<string> arguments, CancellationToken cancellation)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        limit.CancelAfter(patience ?? _patience);
+        try
+        {
+            return await RunAsync(arguments, _ => { }, () => true, limit.Token);
+        }
+        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+        {
+            throw new WingetException(T(
+                "winget tarda demasiado en contestar. Comprueba la conexión y vuelve a intentarlo.",
+                "winget is taking too long to answer. Check your connection and try again."));
+        }
     }
 
     private async Task<WingetResult> DownloadAndRunAsync(

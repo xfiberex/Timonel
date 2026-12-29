@@ -11,11 +11,20 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 ### Changed
 - Timonel no longer needs .NET: it installs without downloading anything else, opens faster, and uses slightly less memory.
 
+### Added
+- In Programs, Installed has a button to check again what is installed. It also checks by itself after updating, installing, or
+  uninstalling, and when the list is more than ten minutes old.
+
 ### Security
 - A program without permissions can no longer slip its code into the Timonel that opens as administrator through .NET’s
   environment variables.
 
 ### Fixed
+- In Installed, “Save the list” could stay disabled when everything was up to date.
+- Programs with Chinese, Japanese, or Korean names didn’t show up in searches, or couldn’t be installed or uninstalled.
+- “Update all” could include programs pinned in winget when they were the only ones with a new version.
+- If winget doesn’t answer within three minutes, Timonel says so and you can try again. Before, you had to close it. The download of a
+  new Timonel version is also stopped after half a minute without receiving anything.
 - If a Timonel update is cut short, just run the installer again. Before, it could refuse to continue.
 - If another program was holding your settings or a history just as Timonel opened, they were taken as empty and lost on the
   next save. Now they are kept, and a notice tells you.

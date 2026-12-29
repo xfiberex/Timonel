@@ -209,15 +209,4 @@ public sealed class AppUpdateTests : IDisposable
             await target.WriteAsync(Setup, cancellation);
         }
     }
-
-    private sealed class ManualTime : TimeProvider
-    {
-        private long _now;
-
-        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-
-        public override long GetTimestamp() => _now;
-
-        public void Advance(TimeSpan time) => _now += time.Ticks;
-    }
 }

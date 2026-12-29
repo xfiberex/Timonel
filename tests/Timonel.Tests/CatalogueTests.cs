@@ -12,6 +12,8 @@ public sealed class CatalogueTests : IDisposable
     private readonly string _folder = Directory.CreateTempSubdirectory("timonel-catalogue").FullName;
     private readonly ProgramFolders _folders;
     private readonly FakeWinget _winget = new();
+    private readonly ManualTime _time = new();
+    private readonly ProgramWorker _worker = new();
     private readonly InstalledViewModel _installed;
     private readonly CatalogueViewModel _catalogue;
 
@@ -20,12 +22,11 @@ public sealed class CatalogueTests : IDisposable
         string Create(string name) => Directory.CreateDirectory(Path.Combine(_folder, name)).FullName;
         _folders = new(Create("Roaming"), Create("Local"), Create(@"Local\Programs"), Create("ProgramData"), Create("PF"), Create("PF86"));
 
-        var worker = new ProgramWorker();
         var settings = new AppSettings();
         _installed = new InstalledViewModel(
-            _winget, worker, (removed, remaining) => LeftoverFinder.Find(removed, remaining, [], _folders), settings, CultureInfo.GetCultureInfo("es-ES"));
+            _winget, _worker, (removed, remaining) => LeftoverFinder.Find(removed, remaining, [], _folders), settings, _time, CultureInfo.GetCultureInfo("es-ES"));
         _catalogue = new CatalogueViewModel(
-            _winget, worker, new SinglePermission(new FakeElevatedWinget { IsAvailable = false }, settings), _installed, settings);
+            _winget, _worker, new SinglePermission(new FakeElevatedWinget { IsAvailable = false }, settings), _installed, settings);
         _winget.Installed =
         [
             new("VLC media player", "VideoLAN.VLC", "3.0", "winget"),
@@ -72,6 +73,61 @@ public sealed class CatalogueTests : IDisposable
         Assert.Equal(("Git.Git", "2.56.0", "winget"), (programs[1].Id, programs[1].Version, programs[1].Source));
     }
 
+    /// <summary>Con todo al día, winget no escribe la columna de lo disponible.</summary>
+    [Fact]
+    public async Task Installed_KeepsTheSource_WhenNothingHasAnUpdate()
+    {
+        _winget.Installed = WingetOutput.ParseInstalled("""
+            Nombre       Id                                           Versión  Origen
+            -------------------------------------------------------------------------
+            AMD Software ARP\Machine\X64\AMD Catalyst Install Manager 26.12.1
+            Git          Git.Git                                      2.56.1.2 winget
+            """);
+        await _installed.EnsureLoadedAsync();
+
+        Assert.Equal(["", "winget"], _winget.Installed.Select(p => p.Source));
+        (IReadOnlyList<InstalledProgram> programs, int left) = _installed.ToExport();
+        Assert.Equal(("Git.Git", 1), (Assert.Single(programs).Id, left));
+    }
+
+    /// <summary>Sin origen pero con versión nueva, la cuarta columna es la disponible.</summary>
+    [Fact]
+    public void Installed_DoesNotTakeTheAvailableVersionForTheSource() =>
+        Assert.Equal("", Assert.Single(WingetOutput.ParseInstalled("Name Id      Version Available\n-------------------------------\nGit  Git.Git 2.1     2.2\n")).Source);
+
+    /// <summary>Copiada de winget 1.30. Los caracteres chinos ocupan dos puestos, y winget alinea por puestos.</summary>
+    [Fact]
+    public void Search_ReadsNamesWithWideCharacters()
+    {
+        IReadOnlyList<CatalogueProgram> programs = WingetOutput.ParseSearch("""
+            Error al intentar actualizar el origen: winget
+            Nombre          Id                     Versión       Coincidencia    Origen
+            ---------------------------------------------------------------------------
+            MDX Notes       maqibin.MDXNotes       1.0.3         Tag: 微信       winget
+            WeChat          Tencent.WeChat         3.9.12.57     Tag: 微信       winget
+            企业微信        Tencent.WeCom          5.0.16.6016   Tag: 微信       winget
+            微信开发者工具  Tencent.WeixinDevTools 2.02.2612010  Tag: 微信       winget
+            微信输入法      Tencent.WeType         3.0.5.49                      winget
+            Quanshi Meeting Quanshi.QuanshiMeeting 6.26.25011003 Tag: 微信邀请   winget
+            MarkGo          quietseek.MarkGo       0.7.7         Tag: 微信公众号 winget
+            """);
+
+        Assert.Equal(7, programs.Count);
+        Assert.All(programs, p => Assert.Equal("winget", p.Source));
+        Assert.Contains(new("企业微信", "Tencent.WeCom", "5.0.16.6016", "winget"), programs);
+        Assert.Contains(new("WeChat", "Tencent.WeChat", "3.9.12.57", "winget"), programs);
+        Assert.Contains(new("微信输入法", "Tencent.WeType", "3.0.5.49", "winget"), programs);
+    }
+
+    /// <summary>Un emoji ocupa dos puestos aunque sean varios caracteres, y una tilde suelta ninguno.</summary>
+    [Theory]
+    [InlineData("Rápido ⚡  ")]
+    [InlineData("Casa 👨‍👩‍👧    ")]
+    [InlineData("Cafe\u0301       ")]
+    [InlineData("한글 앱    ")]
+    public void Table_IsCutByWhatIsSeen(string name) =>
+        Assert.Equal([name.Trim(), "a.b", "1.0"], Assert.Single(WingetTable.Parse($"Name       Id  Version\n----------------------\n{name}a.b 1.0\n")).Cells);
+
     [Theory]
     [InlineData(@"MSIX\Microsoft.VCLibs.140.00_14.0_x64__8wekyb3d8bbwe", true)]
     [InlineData("Microsoft.WindowsAppRuntime.1.5", true)]
@@ -102,6 +158,61 @@ public sealed class CatalogueTests : IDisposable
         _winget.Installed = [.. _winget.Installed, new("VLC", "XPDM1ZW6815MQM", "3.0", "msstore")];
         await _installed.EnsureLoadedAsync();
         Assert.True(_installed.Contains("XPDM1ZW6815MQM"));
+    }
+
+    [Fact]
+    public async Task InstalledList_IsReadAgain_AfterAnyWork_AndWhenItIsOld()
+    {
+        await _installed.EnsureLoadedAsync();
+        await _installed.EnsureLoadedAsync();
+        Assert.Equal(1, _winget.Listed);
+
+        // Lo que hace la pestaña Actualizaciones.
+        var update = new UpdateRow(new("VLC media player", "VideoLAN.VLC", "3.0", "3.1", "winget"));
+        await _worker.RunAsync([update], WorkWords.Update, (row, _, _) => Task.FromResult(new WingetResult(0, "")), (_, _) => { });
+        _winget.Installed = [new("VLC media player", "VideoLAN.VLC", "3.1", "winget")];
+        await _installed.EnsureLoadedAsync();
+        Assert.Equal((2, "3.1"), (_winget.Listed, Assert.Single(_installed.Rows).VersionText));
+
+        await _installed.UninstallAsync([.. _installed.Rows]);
+        await _installed.EnsureLoadedAsync();
+        Assert.Equal(3, _winget.Listed);
+
+        _time.Advance(TimeSpan.FromMinutes(9));
+        await _installed.EnsureLoadedAsync();
+        Assert.Equal(3, _winget.Listed);
+        _time.Advance(TimeSpan.FromMinutes(2));
+        await _installed.EnsureLoadedAsync();
+        Assert.Equal(4, _winget.Listed);
+    }
+
+    /// <summary>Lo que winget contesta puede ser de antes de terminar el trabajo.</summary>
+    [Fact]
+    public async Task InstalledList_ReadWhileSomethingChanged_IsNotTrusted()
+    {
+        var answer = new TaskCompletionSource();
+        _winget.Listing = answer.Task;
+        Task reading = _installed.EnsureLoadedAsync();
+        var row = new CatalogueRow(_winget.Catalogue[1]);
+        await _worker.RunAsync([row], WorkWords.Install, (_, _, _) => Task.FromResult(new WingetResult(0, "")), (_, _) => { });
+        answer.SetResult();
+        await reading;
+
+        await _installed.EnsureLoadedAsync();
+        Assert.Equal(2, _winget.Listed);
+    }
+
+    [Fact]
+    public async Task InstalledList_IsNotReadAgain_WhileItsRowsAreWorking()
+    {
+        await _installed.EnsureLoadedAsync();
+        InstalledRow[] rows = [.. _installed.Rows];
+        _time.Advance(TimeSpan.FromHours(1));
+        _winget.During = () => Assert.True(_installed.EnsureLoadedAsync().IsCompleted);
+        await _installed.UninstallAsync(rows);
+
+        Assert.Equal((1, 2), (_winget.Listed, _winget.Asked.Count));
+        Assert.Equal(rows, _installed.Rows);
     }
 
     [Fact]
