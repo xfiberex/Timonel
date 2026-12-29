@@ -1,7 +1,7 @@
 **Estado:** cerrada
 **Commits:** commit local · uno por tarea
 **Rama de trabajo:** main
-**Entregables:** ROADMAP.md, HISTORICO.md, CHANGELOG.md, CONTEXT.md
+**Entregables:** ROADMAP.md, HISTORY.md, CHANGELOG.md, CONTEXT.md
 
 # Progreso · Auditoría de Timonel · 2026-12-28
 
@@ -34,7 +34,7 @@ En este proyecto se trabaja en `main`, sin otras ramas, y los push los hace el u
 
 ### Documentos
 
-- `ROADMAP.md`: se conservan las fases; las tareas `AUD-NNN` van en una sección nueva por gravedad. `HISTORICO.md` se crea al cerrar la primera.
+- `ROADMAP.md`: se conservan las fases; las tareas `AUD-NNN` van en una sección nueva por gravedad. `HISTORY.md` se crea al cerrar la primera.
 - Repositorio público: ningún commit en la Fase 1. El usuario decide al final qué se publica.
 
 ## Plan de uso

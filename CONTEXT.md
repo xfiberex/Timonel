@@ -189,4 +189,4 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | Fecha | Alcance | Resultado |
 |---|---|---|
 | 2026-12-28 | Todo el repositorio en la 0.3.0, once áreas, sin Legal | [Informe](docs/auditoria/2026-12-28/INFORME.md): ningún Crítico y un Alto. Las tareas están en `ROADMAP.md` |
-| 2026-12-28 | Primera tanda de correcciones | Cerradas AUD-006, AUD-017, AUD-018, AUD-019 y AUD-021, y la primera mitad de AUD-001. Ver `HISTORICO.md` |
+| 2026-12-28 | Primera tanda de correcciones | Cerradas AUD-006, AUD-017, AUD-018, AUD-019 y AUD-021, y la primera mitad de AUD-001. Ver `HISTORY.md` |

@@ -91,10 +91,10 @@ Por ahora no se van a hacer:
 ## Tareas de la auditoría
 
 Las que salieron de la [auditoría del 2026-12-28](docs/auditoria/2026-12-28/INFORME.md), por gravedad. El porqué y la evidencia de cada una están
-allí, con el mismo ID. Al cerrar una, pasa a `HISTORICO.md` con su fecha y su commit.
+allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su commit.
 
 <!-- indice:inicio -->
-**Última actualización:** 2026-12-28 · **Siguiente ID libre:** AUD-135 · **Último informe:** [2026-12-28](docs/auditoria/2026-12-28/INFORME.md)
+**Última actualización:** 2026-12-29 · **Siguiente ID libre:** AUD-135 · **Último informe:** [2026-12-28](docs/auditoria/2026-12-28/INFORME.md)
 
 | Tier | Abiertas | Cerradas | Esfuerzo de las abiertas (Bajo · Medio · Alto) |
 |---|---|---|---|
