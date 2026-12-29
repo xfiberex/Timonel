@@ -89,7 +89,7 @@ public sealed partial class ElevatedWinget(Func<IReadOnlyList<string>, Task> lau
             await using CancellationTokenRegistration registration = cancellation.Register(() => Send(WingetWorker.Stop));
             while (await WingetWorker.ReadAsync(_reader) is { } line)
             {
-                WorkerMessage message = JsonSerializer.Deserialize<WorkerMessage>(line)!;
+                WorkerMessage message = JsonSerializer.Deserialize(line, PipeJson.Default.WorkerMessage)!;
                 if (message.IsCancelled) throw new OperationCanceledException(cancellation);
                 if (message.ExitCode is { } code) return new WingetResult(code, message.Output ?? "");
                 if (message.Phase is { } phase) progress.Report(new UpdateProgress(phase, message.Percent));

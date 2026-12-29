@@ -26,7 +26,7 @@ public sealed partial class UpdatesPage : Page
 
     public UpdatesViewModel ViewModel { get; } = App.Services.Updates;
 
-    private IReadOnlyList<UpdateRow> Selected => [.. List.SelectedItems.OfType<UpdateRow>().Where(r => r.IsAvailable)];
+    private List<UpdateRow> Selected => [.. List.SelectedItems.OfType<UpdateRow>().Where(r => r.IsAvailable)];
 
     private bool IsFree => !ViewModel.IsChecking && !_worker.IsRunning;
 
@@ -112,7 +112,7 @@ public sealed partial class UpdatesPage : Page
         if (element is not ListViewItem container || List.ItemFromContainer(container) is not UpdateRow row) return;
 
         var menu = new MenuFlyout();
-        Add(T("Actualizar", "Update"), async () => await UpdateAsync([row]), IsFree && row.IsAvailable);
+        Add(T("Actualizar", "Update"), async () => await UpdateAsync(new[] { row }), IsFree && row.IsAvailable);
         menu.Items.Add(new MenuFlyoutSeparator());
         Add(T($"Omitir la versión {row.Update.Available}", $"Skip version {row.Update.Available}"), () => ViewModel.Hide(row, onlyThisVersion: true), IsFree);
         Add(T("No volver a mostrar este programa", "Don’t show this program again"), () => ViewModel.Hide(row, onlyThisVersion: false), IsFree);

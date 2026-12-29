@@ -12,16 +12,20 @@ function Get-Version {
 function New-Publish {
     $out = Join-Path ([IO.Path]::GetTempPath()) "Timonel-installer-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
     & dotnet publish (Join-Path $root "src\Timonel\Timonel.csproj") -c Release --nologo -v q -p:DebugType=none -o $out | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw "No se pudo publicar." }
+    if ($LASTEXITCODE -ne 0) { throw "No se pudo publicar. Hacen falta las herramientas de C++ de Visual Studio." }
+
+    # Con .NET dentro o al lado, cualquier programa del usuario podría meter su código en el proceso elevado. Ver Timonel.csproj.
+    if (Test-Path (Join-Path $out "Timonel.dll")) { throw "Lo publicado no es nativo." }
 
     Copy-Item (Join-Path $root "LICENSE"), (Join-Path $root "LICENSE-EXCEPTION.md"), (Join-Path $root "THIRD-PARTY-NOTICES.txt") $out
     $licenses = New-Item -ItemType Directory (Join-Path $out "licenses")
+    Copy-Item (Join-Path $PSScriptRoot "license.dotnet.txt") (Join-Path $licenses "dotnet-runtime-license.txt")
     $assets = Get-Content (Join-Path $root "src\Timonel\obj\project.assets.json") -Raw | ConvertFrom-Json
     $packages = @($assets.packageFolders.PSObject.Properties.Name)[0]
     foreach ($library in $assets.libraries.PSObject.Properties) {
         $id = $library.Name.Split("/")[0]
-        if ($id -notmatch '^(Microsoft\.WindowsAppSDK|Microsoft\.Web\.WebView2|CommunityToolkit)') { continue }
-        Get-ChildItem (Join-Path $packages $library.Value.path) -File | Where-Object Name -match '^(license|notice|thirdpartynotices)' |
+        if ($id -notmatch '^(Microsoft\.WindowsAppSDK|Microsoft\.Web\.WebView2|CommunityToolkit|Microsoft\.DotNet\.ILCompiler)') { continue }
+        Get-ChildItem (Join-Path $packages $library.Value.path) -File | Where-Object Name -match '^(license|notice|third-?party-?notices)' |
             ForEach-Object { Copy-Item $_.FullName (Join-Path $licenses "$id-$($_.BaseName).txt") }
     }
     $out

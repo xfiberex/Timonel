@@ -7,7 +7,6 @@
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
-    <SelfContained>false</SelfContained>
     <Platforms>x64;ARM64</Platforms>
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -15,18 +14,13 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <!-- Avisa de expresiones de colección que fallarían con recorte o AOT, y esta app no se publica con ninguno de los dos. -->
-    <NoWarn>$(NoWarn);CsWinRT1032</NoWarn>
     <SatelliteResourceLanguages>es;en</SatelliteResourceLanguages>
-    <!-- Este mismo ejecutable se relanza elevado, y con DOTNET_ROOT cualquier programa del usuario elige de dónde carga .NET:
-         se busca solo en la instalación global. Solo surte efecto al publicar, y no cubre el perfilador de .NET. -->
-    <AppHostDotNetSearch>Global</AppHostDotNetSearch>
-  </PropertyGroup>
-
-  <!-- DOTNET_STARTUP_HOOKS mete código ajeno antes de Main, también en el proceso elevado. En Debug se dejan porque algunas
-       herramientas de desarrollo los usan. No cubre el perfilador de .NET. -->
-  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
-    <StartupHookSupport>false</StartupHookSupport>
+    <!-- Se publica como código nativo. Este mismo ejecutable se relanza elevado, y .NET obedece a variables de entorno que
+         puede escribir cualquier programa del usuario: DOTNET_ROOT, DOTNET_STARTUP_HOOKS, DOTNET_GCPath, el perfilador y el
+         puerto de diagnóstico. En nativo no hay .NET que cargar. Al compilar sin publicar sigue siendo .NET normal. -->
+    <PublishAot>true</PublishAot>
+    <!-- Los símbolos del ejecutable nativo pesan 70 MB. -->
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
   </PropertyGroup>
 
   <ItemGroup>

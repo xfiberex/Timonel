@@ -114,16 +114,26 @@ public sealed partial class AppSession : IDisposable
 
     public string SettingsPath => Path.Combine(_data, "settings.json");
 
-    // tests\Timonel.UiTests\bin\<config>\<tfm> → la app con la misma configuración.
+    /// <summary>
+    /// La app con la que se prueba: la compilada, o la que diga <c>TIMONEL_APP</c>, que es como <c>verify.ps1</c> prueba la
+    /// nativa. Siempre en Debug: en Release no existen el winget, el registro ni la papelera de mentira, y las pruebas
+    /// actuarían sobre este equipo.
+    /// </summary>
     public static string AppPath
     {
         get
         {
+            // tests\Timonel.UiTests\bin\<config>\<tfm>
             var output = new DirectoryInfo(AppContext.BaseDirectory);
             string configuration = output.Parent!.Name;
+            string? chosen = Environment.GetEnvironmentVariable("TIMONEL_APP");
+            if (configuration != "Debug" || chosen?.Contains(@"\Debug\", StringComparison.OrdinalIgnoreCase) == false)
+                throw new InvalidOperationException("Los UI tests solo valen con la app en Debug: en Release tocaría el winget, el registro y la papelera de verdad.");
+            if (chosen is not null) return chosen;
+
             string repository = output.Parent!.Parent!.Parent!.Parent!.Parent!.FullName;
             return Directory.GetFiles(Path.Combine(repository, "src", "Timonel", "bin"), "Timonel.exe", SearchOption.AllDirectories)
-                .Where(p => p.Contains($@"\{configuration}\", StringComparison.OrdinalIgnoreCase) && !p.Contains(@"\publish\"))
+                .Where(p => p.Contains($@"\{configuration}\", StringComparison.OrdinalIgnoreCase) && !p.Contains(@"\publish\") && !p.Contains(@"\native\") && !p.Contains(@"\nativa\"))
                 .MaxBy(File.GetLastWriteTimeUtc)
                 ?? throw new FileNotFoundException("Compila la app antes de lanzar los UI tests.");
         }

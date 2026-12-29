@@ -50,7 +50,7 @@ public sealed partial class ConnectionsViewModel(
 
     public ConnectionColumns Columns { get; } = new();
 
-    public static IReadOnlyList<string> FilterNames =>
+    public static string[] FilterNames =>
         [T("Con otros equipos", "With other computers"), T("Internet", "Internet"), T("Red local", "Local network"), T("En este equipo", "On this PC")];
 
     [ObservableProperty]

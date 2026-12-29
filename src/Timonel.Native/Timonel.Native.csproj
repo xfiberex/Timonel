@@ -4,6 +4,7 @@
     <TargetFramework>$(WindowsTfm)</TargetFramework>
     <TargetPlatformMinVersion>$(WindowsMinVersion)</TargetPlatformMinVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
   <ItemGroup>

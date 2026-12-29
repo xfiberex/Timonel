@@ -8,7 +8,15 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 
 ## [Unreleased]
 
+### Changed
+- Timonel no longer needs .NET: it installs without downloading anything else, opens faster, and uses slightly less memory.
+
+### Security
+- A program without permissions can no longer slip its code into the Timonel that opens as administrator through .NET’s
+  environment variables.
+
 ### Fixed
+- If a Timonel update is cut short, just run the installer again. Before, it could refuse to continue.
 - If another program was holding your settings or a history just as Timonel opened, they were taken as empty and lost on the
   next save. Now they are kept, and a notice tells you.
 - In Cleanup, “Temporary files” checks that the folder really is a temporary one: if Windows points to one of yours, such as

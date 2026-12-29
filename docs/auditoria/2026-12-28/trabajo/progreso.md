@@ -1,5 +1,5 @@
 **Estado:** cerrada
-**Commits:** commit local · uno por tarea
+**Commits:** commit local · uno por tanda
 **Rama de trabajo:** main
 **Entregables:** ROADMAP.md, HISTORY.md, CHANGELOG.md, CONTEXT.md
 
@@ -146,3 +146,13 @@ AUD-001.1, AUD-006, AUD-017, AUD-018, AUD-019 y AUD-021. Commit local, uno por t
 | AUD-017 | Sonnet 5.6 · medium · 79707 tokens (el criterio pide preguntar antes de cerrar nada: ya no es un cambio mecánico) | hecha; `-Full` en verde |
 
 **Tanda 1 cerrada el 2026-12-28.** AUD-001 sigue abierta por su segunda mitad (AUD-001.2). Nueva: AUD-134. Los avisos y diálogos nuevos se vieron en captura en el escritorio oculto, salvo «Deshacer cambios», que pide cambiar un servicio real. No hay más tandas aprobadas; para empezar otra, volver a «fase 2».
+
+## Fase 2 · Tanda 2
+
+El usuario aprobó el 2026-12-29 seguir con todas las tareas, por tandas y con un commit por tanda. Los commits, en `main` y sin push.
+
+AUD-113 (prueba en una copia: los 61 UI tests en verde con la app nativa), AUD-001.2, AUD-023, AUD-027, AUD-028, AUD-029 y, de rebote, AUD-110. Hechas en la conversación principal, sin subagentes. `verify.ps1 -Full` (551 y 61) e `installer\test.ps1` (13 comprobaciones) en verde.
+
+**Sin comprobar:** los modos elevados de la app nativa con permiso de verdad (servicios, cierre, arranque, winget y medir la red); piden aceptar la pregunta de Windows.
+
+**Siguiente acción:** tanda 3, winget y Programas: AUD-002, AUD-003, AUD-005, AUD-020 y AUD-022. Después: AUD-004, AUD-024, AUD-025 y AUD-026; AUD-007 y AUD-008; accesibilidad, AUD-009 a AUD-013; ventana estrecha, AUD-014 a AUD-016; y las de gravedad Bajo, junto al archivo que toquen. Las propuestas no se han pedido.

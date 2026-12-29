@@ -64,7 +64,7 @@ winget, cuando usas Programas.
 ## Instalar
 
 Descarga `Timonel-Setup-X.Y.Z.exe` de la [última versión](https://github.com/xfiberex/Timonel/releases/latest). Hace falta
-Windows 10 (19041) u 11 de 64 bits. Si falta .NET 11, el instalador lo descarga de Microsoft.
+Windows 10 (19041) u 11 de 64 bits, y nada más: no necesita .NET.
 
 El instalador no está firmado, así que Windows avisará de que no conoce al editor: *Más información → Ejecutar de todas
 formas*. Para comprobar que es el auténtico, compara su SHA-256 con el del archivo `.sha256` que lo acompaña:
@@ -80,7 +80,9 @@ Timonel es gratis y no guarda nada para quien paga. Si te sirve y te apetece, pu
 
 ## Desarrollo
 
-Hacen falta Windows 10 (19041) u 11 y el SDK de .NET 11.
+Hacen falta Windows 10 (19041) u 11 y el SDK de .NET 11. Lo que se instala es código nativo: para publicar, crear el instalador o
+pasar `.\verify.ps1 -Full` hacen falta además las herramientas de C++ de Visual Studio (carga de trabajo «Desarrollo para el
+escritorio con C++»).
 
 ```powershell
 dotnet run --project src/Timonel

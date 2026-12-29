@@ -18,9 +18,9 @@ public sealed partial class ProtectedDialog : ContentDialog
 
     private void Fill()
     {
-        IReadOnlyList<string> programs = _services.Guard.ProtectedNames;
+        string[] programs = _services.Guard.ProtectedNames;
         List.ItemsSource = programs;
-        Empty.Visibility = programs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        Empty.Visibility = programs.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async void OnRemoveClick(object sender, RoutedEventArgs e)

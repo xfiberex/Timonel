@@ -16,10 +16,11 @@ its own license. Their full texts are in the "licenses" folder of the installati
    MIT License.
    https://github.com/CommunityToolkit/dotnet
 
-No van dentro del instalador / Not included in the installer:
+3) .NET Runtime — © .NET Foundation and Contributors
+   MIT License. Va compilado dentro de Timonel.exe. / Compiled into Timonel.exe.
+   https://github.com/dotnet/runtime
 
-   .NET Runtime — © .NET Foundation and Contributors — MIT License
-   Se descarga de Microsoft si falta. / Downloaded from Microsoft if missing.
+No van dentro del instalador / Not included in the installer:
 
    winget — © Microsoft Corporation — MIT License
    Timonel usa el que ya trae Windows. / Timonel uses the one that comes with Windows.

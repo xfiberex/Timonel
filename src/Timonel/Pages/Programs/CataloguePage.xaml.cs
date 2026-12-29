@@ -22,7 +22,7 @@ public sealed partial class CataloguePage : Page
 
     public CatalogueViewModel ViewModel { get; } = App.Services.Catalogue;
 
-    private IReadOnlyList<CatalogueRow> Selected => [.. List.SelectedItems.OfType<CatalogueRow>().Where(r => r.IsAvailable)];
+    private List<CatalogueRow> Selected => [.. List.SelectedItems.OfType<CatalogueRow>().Where(r => r.IsAvailable)];
 
     protected override void OnNavigatedTo(NavigationEventArgs e) => _host = (ProgramsPage)e.Parameter;
 

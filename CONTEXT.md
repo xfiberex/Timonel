@@ -45,6 +45,12 @@ cambia la carpeta; la usan los UI tests.
   deja entrar otros mensajes a mitad del trabajo: la carga de iconos cerraba la app de vez en cuando.
 - **Sin administrador por defecto.** La app corre como el usuario. Lo que necesita permisos lo hace `ServiceWorker`: el
   mismo ejecutable abierto con `--service`, sin ventana, que cumple un encargo y termina.
+- **Lo que se publica es código nativo** (`PublishAot`), porque el mismo ejecutable se abre como administrador y .NET obedece a
+  variables de entorno que escribe cualquier programa del usuario. `installer\common.ps1` se niega a empaquetar otra cosa. Obliga a
+  tres cosas: el JSON pasa por `StoreJson` o `PipeJson`, COM va con `[GeneratedComInterface]`, y a una lista de WinUI se le da un
+  `List<T>`, un `T[]` o una `ObservableCollection<T>`. Con un `IReadOnlyList<T>` hecho con `[...]`, la app nativa no abre la página.
+- **Los UI tests solo corren en Debug**, y lo comprueban: en Release no existen los sustitutos y tocarían el equipo. Con `verify.ps1
+  -Full` conducen la app nativa; sueltos, la compilada.
 - **El proceso elevado no se fía de quien lo llama.** Vuelve a comprobar el encargo entero con `ServiceCommand.Parse`, y
   se niega con los servicios de `ServiceRules`: los que sostienen Windows y los que lo protegen. No lee ajustes ni recibe
   listas: esa lista no se puede acortar desde fuera.
@@ -164,8 +170,9 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | En Conexiones, solo la dirección, sin opción para ver nombres | Timonel no envía nada fuera del equipo |
 | 2026-12-27 | El consumo, con el seguimiento de eventos y no con los contadores de cada conexión TCP | Los contadores también piden permiso, y se dejan UDP, que es buena parte de la navegación |
 | 2026-12-27 | El lado de aquí se busca en la tabla de conexiones | En lo recibido, Windows no deja claro a qué llama origen y a qué destino |
+| 2026-12-29 | Publicar en nativo y no un segundo ejecutable para lo elevado | Cierra de una vez `DOTNET_ROOT`, los ganchos, `DOTNET_GCPath`, el perfilador y el puerto de diagnóstico, con un solo ejecutable. Medido a la vez que la anterior: 76 MB y no 97, abre en unos 200 ms y no 400, y usa entre 6 y 10 MB menos. A cambio, .NET va dentro: sus parches de seguridad solo llegan publicando una versión, y `crash.log` no da números de línea |
 | 2026-12-28 | Inno Setup, como en WingetUSoft y FormatDiskPro | Ya está probado y funciona sin empaquetar la app |
-| 2026-12-28 | El instalador descarga .NET 11 si falta, con versión y SHA-256 fijos | Se ejecuta como administrador: tiene que ser justo el que se comprobó. Dentro, la instalación ocuparía unos 84 MB más |
+| 2026-12-28 | El instalador descarga .NET 11 si falta, con versión y SHA-256 fijos | Se ejecuta como administrador: tiene que ser justo el que se comprobó. Dentro, la instalación ocuparía unos 84 MB más. Sustituida por publicar en nativo |
 | 2026-12-28 | GPL con un permiso adicional para el Windows App SDK | WinUI no es software libre. Sin ese permiso, quien redistribuyera una versión modificada no lo tendría claro |
 | 2026-12-28 | Avisar de versiones nuevas viene encendido | Es lo único que Timonel pide a internet por su cuenta. Sin él, casi nadie recibiría los arreglos. No envía nada, y nada se instala sin pedirlo |
 | 2026-12-28 | Solo se actualiza la copia que puso el instalador | A una compilada a mano le instalaría otra al lado |
@@ -190,3 +197,5 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 |---|---|---|
 | 2026-12-28 | Todo el repositorio en la 0.3.0, once áreas, sin Legal | [Informe](docs/auditoria/2026-12-28/INFORME.md): ningún Crítico y un Alto. Las tareas están en `ROADMAP.md` |
 | 2026-12-28 | Primera tanda de correcciones | Cerradas AUD-006, AUD-017, AUD-018, AUD-019 y AUD-021, y la primera mitad de AUD-001. Ver `HISTORY.md` |
+| 2026-12-29 | Segunda tanda: compilar, verificar y publicar | Cerradas AUD-001, AUD-023, AUD-027, AUD-028, AUD-029, AUD-110 y AUD-113 |
+

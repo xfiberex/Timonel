@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
+using Timonel.Core.Processes;
 
 namespace Timonel.UiTests;
 
@@ -52,7 +53,7 @@ public sealed partial class DevelopmentTests : IDisposable
 
     /// <summary>Todos los de fábrica, con las versiones de Python que haya abiertas: lo que hay que proteger para no cerrar nada ajeno.</summary>
     internal static string[] FactoryPrograms() =>
-        [.. new[] { "node", "nodejs", "dotnet", "python", "pythonw", "java", "javaw", "deno", "bun", "bunx" }
+        [.. DevPrograms.BuiltIn
             .Union(Process.GetProcesses().Select(p => p.ProcessName).Where(n => n.StartsWith("python", StringComparison.OrdinalIgnoreCase)))];
 
     private AutomationElement[] VictimRows => [.. _session.Rows.Where(r => r.Name.Contains(VictimName))];
@@ -127,7 +128,7 @@ public sealed partial class DevelopmentTests : IDisposable
 
         // El aviso cuelga del icono de la bandeja, que Windows rechaza entero si algo de la petición no le gusta.
         Assert.True(_taskbar.HasIcon(window));
-        if (!_taskbar.IsReal) Assert.StartsWith("Cerrar todo lo de desarrollo: Pulsa otra vez", _taskbar.NoticeOf(window));
+        if (!_taskbar.IsReal) Assert.Matches("^Cerrar todo lo de desarrollo: Pulsa otra vez .* para cerrar 2 procesos", _taskbar.NoticeOf(window));
 
         Assert.True(PostMessage(window, HotkeyMessage, 1, 0));
         AppSession.Until(() => _victims.All(v => v.HasExited), "No se cerraron con la segunda.");

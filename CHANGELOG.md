@@ -8,7 +8,15 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 
 ## [Sin publicar]
 
+### Cambiado
+- Timonel ya no necesita .NET: se instala sin descargar nada más, se abre antes y ocupa algo menos de memoria.
+
+### Seguridad
+- Un programa sin permisos ya no puede colar su código en el Timonel que se abre como administrador a través de las variables de
+  entorno de .NET.
+
 ### Corregido
+- Si una actualización de Timonel se corta a medias, basta con volver a lanzar el instalador. Antes podía negarse a seguir.
 - Si otro programa tenía cogidos los ajustes o un historial justo al abrir Timonel, se daban por vacíos y se perdían al guardar.
   Ahora se conservan y un aviso lo dice.
 - En Limpieza, «Archivos temporales» comprueba que la carpeta sea de verdad temporal: si Windows señala una tuya, como tu perfil o

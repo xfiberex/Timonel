@@ -23,7 +23,7 @@ public sealed partial class LargeFilesPage : Page
 
     public LargeFilesViewModel ViewModel { get; } = App.Services.LargeFiles;
 
-    private IReadOnlyList<LargeFileRow> Selected => [.. List.SelectedItems.OfType<LargeFileRow>()];
+    private List<LargeFileRow> Selected => [.. List.SelectedItems.OfType<LargeFileRow>()];
 
     protected override void OnNavigatedTo(NavigationEventArgs e) => _host = (CleanupPage)e.Parameter;
 

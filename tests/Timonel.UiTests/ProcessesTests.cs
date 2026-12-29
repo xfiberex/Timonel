@@ -120,9 +120,8 @@ public sealed partial class ProcessesTests : IDisposable
         Rows[3].Patterns.SelectionItem.Pattern.Select();
 
         // Una lectura puede caer entre elegir y preguntar, así que vale el nombre cuando dos preguntas coinciden.
-        string name;
-        do name = SelectedName();
-        while (name != SelectedName());
+        string name = "";
+        AppSession.Until(() => (name = SelectedName()) == SelectedName(), "La selección no se está quieta.");
 
         // Tres latidos con la lista ordenada por CPU, que cambia en cada uno.
         Thread.Sleep(TimeSpan.FromSeconds(7));

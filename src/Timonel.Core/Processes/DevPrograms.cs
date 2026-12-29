@@ -3,6 +3,9 @@ namespace Timonel.Core.Processes;
 /// <summary>Qué ejecutables son de desarrollo: los de fábrica y los que añada el usuario.</summary>
 public sealed class DevPrograms(IEnumerable<string> custom)
 {
+    /// <summary>Los de fábrica, sin <c>.exe</c>. Los UI tests los protegen todos antes de cerrar nada.</summary>
+    public static IReadOnlyList<string> BuiltIn { get; } = ["node", "nodejs", "dotnet", "python", "pythonw", "java", "javaw", "deno", "bun", "bunx"];
+
     // Se sustituye entero y nunca se modifica: la lectura de procesos lo consulta desde otro hilo.
     private volatile string[] _custom = [.. custom.Select(Stem).Where(IsAllowed).Distinct()];
 
@@ -13,7 +16,7 @@ public sealed class DevPrograms(IEnumerable<string> custom)
     public bool Contains(string imageName)
     {
         string name = Stem(imageName);
-        return name is "node" or "nodejs" or "dotnet" or "python" or "pythonw" or "java" or "javaw" or "deno" or "bun" or "bunx"
+        return BuiltIn.Contains(name)
             || (name.Length > 6 && name.StartsWith("python", StringComparison.Ordinal) && name[6..].All(c => char.IsAsciiDigit(c) || c == '.'))
             || _custom.Contains(name);
     }

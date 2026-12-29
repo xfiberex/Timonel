@@ -44,14 +44,14 @@ public sealed record HistoryLine(string Title, string Detail)
 /// <summary>Algo que se ha hecho desde Timonel: cierres o actualizaciones.</summary>
 public sealed partial class HistoryDialog : ContentDialog
 {
-    private readonly Func<IReadOnlyList<HistoryLine>> _read;
+    private readonly Func<List<HistoryLine>> _read;
     private readonly Action _clear;
 
     /// <param name="title">Título del diálogo.</param>
     /// <param name="empty">Qué decir si no hay nada.</param>
     /// <param name="read">Da las líneas, de la más reciente a la más antigua.</param>
     /// <param name="clear">Lo borra todo.</param>
-    public HistoryDialog(string title, string empty, Func<IReadOnlyList<HistoryLine>> read, Action clear)
+    public HistoryDialog(string title, string empty, Func<List<HistoryLine>> read, Action clear)
     {
         _read = read;
         _clear = clear;
@@ -63,7 +63,7 @@ public sealed partial class HistoryDialog : ContentDialog
 
     private void Fill()
     {
-        IReadOnlyList<HistoryLine> lines = _read();
+        List<HistoryLine> lines = _read();
         List.ItemsSource = lines;
         Empty.Visibility = lines.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         IsSecondaryButtonEnabled = lines.Count > 0;

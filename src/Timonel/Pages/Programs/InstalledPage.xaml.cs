@@ -24,7 +24,7 @@ public sealed partial class InstalledPage : Page
 
     public InstalledViewModel ViewModel { get; } = App.Services.Installed;
 
-    private IReadOnlyList<InstalledRow> Selected => [.. List.SelectedItems.OfType<InstalledRow>().Where(r => r.IsAvailable)];
+    private List<InstalledRow> Selected => [.. List.SelectedItems.OfType<InstalledRow>().Where(r => r.IsAvailable)];
 
     protected override void OnNavigatedTo(NavigationEventArgs e) => _host = (ProgramsPage)e.Parameter;
 

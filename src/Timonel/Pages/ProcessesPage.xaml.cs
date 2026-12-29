@@ -34,7 +34,7 @@ public sealed partial class ProcessesPage : Page
     public ProcessesViewModel ViewModel { get; } = App.Services.Processes;
 
     /// <summary>Lo que cerrarían las filas elegidas.</summary>
-    private IReadOnlyList<ProcessSnapshot> SelectedProcesses => [.. _selected.SelectMany(r => r.Closable)];
+    private List<ProcessSnapshot> SelectedProcesses => [.. _selected.SelectMany(r => r.Closable)];
 
     // Funciones de la plantilla de las filas.
     public static Thickness Indent(bool isChild) => new(isChild ? 28 : 0, 0, 0, 0);
@@ -258,8 +258,8 @@ public sealed partial class ProcessesPage : Page
         Add((string)CloseButton.Content, () => _ = CloseSelectionAsync(), SelectedProcesses.Count > 0, VirtualKey.Delete);
         if (_selected.Count > 1) return menu;
 
-        IReadOnlyList<string> names = [.. App.Services.Guard.NamesProtecting(row.First)];
-        if (names.Count > 0)
+        string[] names = [.. App.Services.Guard.NamesProtecting(row.First)];
+        if (names.Length > 0)
         {
             Add(T($"Quitar la protección a {Texts.List(names)}", $"Remove protection from {Texts.List(names)}"), () => _ = SetProtectedAsync(names, false));
         }
@@ -356,7 +356,7 @@ public sealed partial class ProcessesPage : Page
         _ => InfoBarSeverity.Warning,
     };
 
-    private async Task SetProtectedAsync(IReadOnlyList<string> names, bool isProtected)
+    private async Task SetProtectedAsync(string[] names, bool isProtected)
     {
         bool saved = await App.Services.SetProtectedAsync(names, isProtected);
         if (!saved) ShowResult(names[0], T(

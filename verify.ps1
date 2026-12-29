@@ -3,7 +3,8 @@
     Verificación del repositorio: compilación sin advertencias, estilo, pruebas y dependencias vulnerables.
 
 .PARAMETER Full
-    Añade los UI tests, que abren la app real. Necesitan una sesión de escritorio, pero corren en uno aparte: no se ven, no
+    Añade los UI tests, que abren la app publicada en nativo, como la que se instala. Necesitan las herramientas de C++ de Visual
+    Studio y una sesión de escritorio, pero corren en uno aparte: no se ven, no
     quitan el foco y no mueven el ratón.
 #>
 [CmdletBinding()]
@@ -23,7 +24,7 @@ function Step([string]$name, [scriptblock]$command) {
 Step "Compilación (advertencias = error)" { dotnet build $solution --nologo -v q -warnaserror }
 Step "Estilo" { dotnet format style $solution --verify-no-changes --no-restore }
 Step "Analizadores" { dotnet format analyzers $solution --verify-no-changes --no-restore }
-Step "Pruebas unitarias" { dotnet test (Join-Path $PSScriptRoot "tests\Timonel.Tests") --nologo --no-build }
+Step "Pruebas unitarias" { dotnet test (Join-Path $PSScriptRoot "tests\Timonel.Tests") --nologo --no-build --blame-hang-timeout 5m --blame-hang-dump-type none }
 
 # Este comando devuelve 0 aunque encuentre algo: hay que mirar su salida.
 Step "Dependencias vulnerables" {
@@ -32,15 +33,20 @@ Step "Dependencias vulnerables" {
 if ($report -match '^\s*>\s') { $report; Write-Host "[X] Hay dependencias vulnerables." -ForegroundColor Red; exit 1 }
 
 if ($Full) {
+    # Compilada en Debug, que es donde están el winget, el registro y la papelera de mentira.
+    $native = Join-Path $PSScriptRoot "src\Timonel\bin\Debug\nativa"
+    Step "App nativa" { dotnet publish (Join-Path $PSScriptRoot "src\Timonel\Timonel.csproj") -c Debug --nologo -v q -o $native }
+
     # Por grupos y a la vez, cada uno en su escritorio: así no se quitan el foco. El último es todo lo que no está en los demás.
     Step "UI tests" {
-        $groups = @(@("DevelopmentTests", "ServicesTests"), @("ProcessesTests", "StartupTests"), @("ProgramsTests"))
+        $groups = @(@("DevelopmentTests", "HotkeyConflictTests", "ServicesTests"), @("ProcessesTests"), @("ProgramsTests", "StartupTests"), @("ConnectionsTests", "MeterTests"), @("TrayTests"))
         $filters = @($groups | ForEach-Object { ($_ | ForEach-Object { "FullyQualifiedName~UiTests.$_" }) -join "|" })
         $filters += ($groups | ForEach-Object { $_ } | ForEach-Object { "FullyQualifiedName!~UiTests.$_" }) -join "&"
         $jobs = $filters | ForEach-Object {
-            Start-Job -ArgumentList $PSScriptRoot, $_ -ScriptBlock {
-                param($root, $filter)
-                & "$root\tools\run-hidden.ps1" "dotnet test `"$root\tests\Timonel.UiTests`" --nologo --no-build --filter `"$filter`""
+            Start-Job -ArgumentList $PSScriptRoot, $_, (Join-Path $native "Timonel.exe") -ScriptBlock {
+                param($root, $filter, $app)
+                $env:TIMONEL_APP = $app
+                & "$root\tools\run-hidden.ps1" "dotnet test `"$root\tests\Timonel.UiTests`" --nologo --no-build --blame-hang-timeout 5m --blame-hang-dump-type none --filter `"$filter`""
                 if ($LASTEXITCODE -ne 0) { throw "UI tests: $filter" }
             }
         }
@@ -48,7 +54,7 @@ if ($Full) {
         $failed = @($jobs | Where-Object State -ne "Completed").Count
         $jobs | Remove-Job
 
-        # Al final y por su nombre: con cuatro grupos, lo que falló queda muy arriba.
+        # Al final y por su nombre: con tantos grupos, lo que falló queda muy arriba.
         if ($failed) {
             Write-Host "Han fallado:" -ForegroundColor Red
             $output | Select-String '(\S+) \[FAIL\]' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique |

@@ -256,7 +256,7 @@ internal sealed class AppServices
     public nint MainWindowHandle { get; set; }
 
     /// <summary>Protege o desprotege unos nombres y lo guarda. Devuelve si se pudo guardar.</summary>
-    public Task<bool> SetProtectedAsync(IEnumerable<string> names, bool isProtected)
+    public Task<bool> SetProtectedAsync(string[] names, bool isProtected)
     {
         foreach (string name in names) Guard.SetProtected(name, isProtected);
         Processes.RefreshProtection();

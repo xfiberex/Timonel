@@ -10,6 +10,6 @@ public sealed partial class DetailsDialog : ContentDialog
     {
         InitializeComponent();
         Title = name;
-        List.ItemsSource = details;
+        List.ItemsSource = new List<ProcessDetail>(details);
     }
 }

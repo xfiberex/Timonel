@@ -59,6 +59,10 @@ medir las dos versiones seguidas.
 **Fase 13, las tareas programadas.** Medida solo en Arranque y a la vez que la 0.2.0, el 2026-12-28, en el equipo de sobremesa
 (Ryzen 7 5800XT, 32 GB), así que no se compara con la tabla. Tras tres visitas, 84,1 MB frente a 87,5 MB, y la misma CPU.
 
+**En nativo.** Medida el 2026-12-29 seguida de la que usaba .NET, en el de sobremesa: 76 MB publicados y no 97, sin contar además el
+runtime que ya no hace falta; la ventana sale en 160-270 ms y no en 400-615; Inicio, 68,6 MB y no 75,8; tras seis secciones, 87,6 MB
+y no 94.
+
 ## Fuera de alcance
 
 - **«Liberar memoria».** Vaciar la memoria de los procesos baja el porcentaje un momento, pero Windows tiene que volver a
@@ -99,13 +103,13 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su com
 | Tier | Abiertas | Cerradas | Esfuerzo de las abiertas (Bajo · Medio · Alto) |
 |---|---|---|---|
 | 0 · Crítico | 0 | 0 | — |
-| 1 · Alto | 1 | 0 | 0 · 0 · 1 |
-| 2 · Medio | 23 | 5 | 14 · 9 · 0 |
-| 3 · Bajo | 83 | 0 | 71 · 12 · 0 |
-| 4 · Propuestas | 22 | 0 | 16 · 5 · 1 |
-| **Total** | **129** | **5** | **101 · 26 · 2** |
+| 1 · Alto | 0 | 1 | — |
+| 2 · Medio | 19 | 9 | 10 · 9 · 0 |
+| 3 · Bajo | 82 | 1 | 70 · 12 · 0 |
+| 4 · Propuestas | 21 | 1 | 16 · 5 · 0 |
+| **Total** | **122** | **12** | **96 · 26 · 0** |
 
-**Abiertas por área:** UI/UX 20 · Refactorización 19 · Accesibilidad 14 · Arquitectura 13 · Seguridad 11 · QA 11 · DevOps 11 · Código 10 · Rendimiento 9 · Documentación 9 · Redacción 2
+**Abiertas por área:** UI/UX 20 · Refactorización 19 · Accesibilidad 14 · Arquitectura 12 · Código 10 · Seguridad 10 · Rendimiento 9 · QA 9 · Documentación 9 · DevOps 8 · Redacción 2
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -114,15 +118,7 @@ Sin tareas abiertas.
 
 ## Tier 1 · Alto
 
-- [ ] **AUD-001 · Un programa sin permisos puede ejecutar su código dentro del Timonel elevado con variables de entorno de .NET**
-  - **Área:** Seguridad · **Severidad:** Alto · **Esfuerzo:** Alto
-  - **Ubicación:** `src/Timonel/Timonel.csproj:10`
-  - **Qué hacer:** a) Inmediata y barata, en `Timonel.csproj`: `<AppHostDotNetSearch>Global</AppHostDotNetSearch>` (ignora `DOTNET_ROOT`; disponible desde el SDK de .NET 9) y `<StartupHookSupport>false</StartupHookSupport>`. Comprobar que `verify.ps1` y los UI tests siguen en verde. Las dos existen en el SDK 11.0.101.
-  - **Criterio de aceptación:** con el ejecutable publicado, `DOTNET_ROOT*`, `DOTNET_STARTUP_HOOKS`, `CORECLR_PROFILER*` y `DOTNET_DiagnosticPorts`, puestas solo en el proceso, no cambian nada en los modos elevados. Se comprueba sin elevar.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-  - [x] **AUD-001.1** · Añadir `AppHostDotNetSearch=Global` y `StartupHookSupport=false` (en Release) a `Timonel.csproj`, y comprobarlo sobre la salida de `dotnet publish` (esfuerzo Bajo). Hecha el 2026-12-28
-  - [ ] **AUD-001.2** · Cerrar el perfilador y el puerto de diagnóstico: decidir la vía según AUD-113 y aplicarla (esfuerzo Alto)
+Sin tareas abiertas.
 
 ## Tier 2 · Medio
 
@@ -238,13 +234,6 @@ Sin tareas abiertas.
   - **Criterio de aceptación:** prueba de ViewModel en la que, tras actualizar, la siguiente `EnsureLoadedAsync` vuelve a preguntar a winget; en la interfaz, el botón refleja un programa quitado por fuera.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-023 · El aislamiento de los UI tests respecto al equipo real no se comprueba**
-  - **Área:** QA · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `tests/Timonel.UiTests/AppSession.cs:116-127`
-  - **Qué hacer:** en el constructor de `AppSession`, lanzar si la configuración no es `Debug`. Para la lista, una unitaria que recorra los nombres protegidos por el UI test contra una colección pública `DevPrograms.BuiltIn` (usada por ambos), y en el test del atajo exigir «2 procesos» en el aviso.
-  - **Criterio de aceptación:** `dotnet test tests\Timonel.UiTests -c Release` falla antes de abrir la app. Añadir un nombre de fábrica no deja sin proteger ninguno.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-024 · La antigüedad mínima de los temporales y los bloqueos de Edge y Brave no están fijados**
   - **Área:** QA · **Severidad:** Medio · **Esfuerzo:** Bajo
   - **Ubicación:** `tests/Timonel.Tests/CleanupTests.cs:32-39`
@@ -266,28 +255,6 @@ Sin tareas abiertas.
   - **Criterio de aceptación:** cambiar los argumentos, el `User-Agent` o un título hace fallar una prueba.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-027 · La verificación no tiene tiempo máximo y puede quedarse colgada sin ver nada**
-  - **Área:** QA · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `tools/run-hidden.ps1:53`
-  - **Qué hacer:** `--blame-hang-timeout 5m` en los dos `dotnet test`, `Wait-Job -Timeout` con parada y error, y sustituir el bucle por `AppSession.Until`.
-  - **Criterio de aceptación:** una prueba con `Thread.Sleep(Timeout.Infinite)` hace que `verify.ps1` falle nombrándola.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-028 · Una actualización interrumpida deja sin app, y el instalador puede negarse a repararla**
-  - **Área:** DevOps · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `installer/installer.iss:84-86`
-  - **Qué hacer:** reconocer también como propia la carpeta de una instalación registrada, por ejemplo comparando `{app}` con `InstallLocation` de `HKLM\...\Uninstall\{2C9E7A64-58D1-4B7F-8E3A-91F4D0B6C573}_is1`, o la carpeta por defecto `{autopf}\Timonel`; la negativa queda para las rutas puestas con `/DIR=`.
-  - **Criterio de aceptación:** `installer/test.ps1` borra `Timonel.exe` dejando el resto, vuelve a instalar y el instalador termina con código 0; el caso de la carpeta ajena sigue fallando.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-029 · Lo que se publica puede no corresponder al commit de la etiqueta**
-  - **Área:** DevOps · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `release.ps1:158`
-  - **Qué hacer:** tras las pruebas y antes de tocar archivos, repetir `git status --porcelain` y comprobar que `HEAD` sigue siendo `$head`; antes del commit, exigir que `git status --porcelain` solo liste `Directory.Build.props` y los dos CHANGELOG, y añadir esos tres por su ruta comprobando `$LASTEXITCODE`.
-  - **Criterio de aceptación:** modificar o crear un `.cs` durante las pruebas detiene el corte antes del commit; con `.git/index.lock` presente no se crea etiqueta.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-
 ## Tier 3 · Bajo
 
 - [ ] **AUD-030 · Al cerrar un programa, si el proceso más antiguo ya no estaba, se dice que «alguno sigue abierto»**
@@ -850,13 +817,6 @@ Sin tareas abiertas.
   - **Criterio de aceptación:** una excepción lanzada en un `new Thread` de una compilación de prueba deja una entrada en `crash.log` con la versión.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-110 · En Windows ARM64 el instalador busca .NET en la carpeta de otra arquitectura**
-  - **Área:** DevOps · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `installer/installer.iss:55`
-  - **Qué hacer:** si `IsArm64`, mirar `{commonpf64}\dotnet\x64\shared\...`; o limitar a `x64os` si ARM64 no se quiere admitir.
-  - **Criterio de aceptación:** en ARM64 con solo el runtime ARM64, el instalador descarga el x64 y la app abre; una segunda instalación no lo descarga.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-111 · El formato de `.editorconfig` (finales de línea, sangrado) no lo comprueba nadie**
   - **Área:** DevOps · **Severidad:** Bajo · **Esfuerzo:** Bajo
   - **Ubicación:** `.editorconfig:1,7`
@@ -880,22 +840,16 @@ Sin tareas abiertas.
   - **Qué hacer:** las tablas de prueba se escriben a mano y suponen columnas que winget omite (AUD-002) o anchos de un puesto por carácter (AUD-003).
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-113 · Para cerrar AUD-001 (b), probar antes AOT en la app entera que un segundo ejecutable**
-  - **Área:** Arquitectura · **Tipo:** Propuesta · **Retorno:** Alto · **Esfuerzo:** Alto
-  - **Ubicación:** `src/Timonel/Timonel.csproj`
-  - **Qué hacer:** el ejecutable elevado aparte es viable: los modos elevados usan `LibraryImport`, registro, tuberías y ETW. Cuesta: pasar `[ComImport]` a `[GeneratedComInterface]`; generación de origen para el JSON de las tuberías; sacar de la app `CrashLog` y la búsqueda del winget elevado.
-  - **Depende de:** AUD-001
-  - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-114 · Lista de comprobación manual de lo que exige UAC**
   - **Área:** QA · **Tipo:** Propuesta · **Retorno:** Alto · **Esfuerzo:** Bajo
   - **Ubicación:** `release.ps1`
   - **Qué hacer:** no hay lista escrita de lo que ninguna suite puede probar: cambiar y reiniciar un servicio, cerrar un proceso elevado, lote de winget elevado, medir la red, marcar arranque de todos los usuarios, decir «No» a UAC y actualizarse desde la versión anterior publicada.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-115 · Publicar un SBOM y avisar si el .NET que descarga el instalador se queda atrás**
+- [ ] **AUD-115 · Publicar un SBOM y avisar si el .NET que va dentro de Timonel se queda atrás**
   - **Área:** Seguridad · **Tipo:** Propuesta · **Retorno:** Medio · **Esfuerzo:** Bajo
   - **Ubicación:** `release.ps1:204-245`
-  - **Qué hacer:** la app se distribuye sin inventario de componentes (CycloneDX o SPDX), y la versión de .NET está escrita a mano (`11.0.1`): una instalación nueva recibiría una sin los parches posteriores. Que `release.ps1` genere el SBOM y compare la versión fijada con la última publicada.
+  - **Qué hacer:** la app se distribuye sin inventario de componentes (CycloneDX o SPDX), y desde el 2026-12-29 lleva .NET compilado dentro: Windows Update ya no lo pone al día, y un parche de seguridad solo llega publicando. Que `release.ps1` genere el SBOM y compare la versión del SDK con la última publicada.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-116 · No volver a enumerar todos los adaptadores de red en cada latido**

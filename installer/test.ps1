@@ -45,7 +45,7 @@ try {
     $second = New-Setup $publish "0.0.2" $work -Test
 
     Check "Se instala" ((Invoke-Setup $first $app "instalar") -eq 0 -and (Test-Path $exe))
-    Check "Lleva las licencias" ((Test-Path "$app\LICENSE") -and (Test-Path "$app\licenses\Microsoft.WindowsAppSDK.WinUI-license.txt"))
+    Check "Lleva las licencias" ((Test-Path "$app\LICENSE") -and (Test-Path "$app\licenses\Microsoft.WindowsAppSDK.WinUI-license.txt") -and (Test-Path "$app\licenses\dotnet-runtime-license.txt"))
 
     # En la bandeja y sin ventana, que es como más cuesta cerrarlo.
     $env:TIMONEL_DATA = Join-Path $work "datos"
@@ -59,6 +59,10 @@ try {
     Check "Al actualizar cierra Timonel, también en la bandeja" ($running.HasExited)
     Check "No quedan archivos de la versión anterior" (-not (Test-Path (Join-Path $app "sobra.dll")))
     Check "Los datos siguen ahí" (Test-Path (Join-Path $env:TIMONEL_DATA "settings.json"))
+
+    # Como si se hubiera cortado a mitad de copia: quedan archivos, pero no el ejecutable.
+    Remove-Item $exe
+    Check "Repara una instalación a medias" ((Invoke-Setup $second $app "reparar") -eq 0 -and (Test-Path $exe))
 
     # Como cuando se actualiza a sí mismo: al terminar tiene que volver a abrirse.
     $code = Invoke-Setup $second $app "sola" "/update=1"

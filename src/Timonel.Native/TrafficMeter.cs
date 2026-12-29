@@ -91,7 +91,7 @@ public sealed class TrafficMeter(Func<IReadOnlyList<string>, Task> launch, bool 
         {
             while (await reader.ReadLineAsync() is { } line)
             {
-                foreach (MeterMessage.Flow flow in JsonSerializer.Deserialize<MeterMessage>(line)?.Flows ?? [])
+                foreach (MeterMessage.Flow flow in JsonSerializer.Deserialize(line, PipeJson.Default.MeterMessage)?.Flows ?? [])
                 {
                     if (flow.ToSample() is { } sample) _tally.Add(sample);
                 }

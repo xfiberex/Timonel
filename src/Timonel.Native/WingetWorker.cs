@@ -100,7 +100,7 @@ public static class WingetWorker
     /// <summary>Escribe un mensaje. Si ya no hay nadie al otro lado, se sigue igual: el instalador no se deja a medias.</summary>
     private static void Send(Stream pipe, Lock writing, WorkerMessage message)
     {
-        byte[] line = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(message) + "\n");
+        byte[] line = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(message, PipeJson.Default.WorkerMessage) + "\n");
         lock (writing)
         {
             try

@@ -33,7 +33,7 @@ public sealed class ProcessGuard
         _byUser = new(protectedNames.Select(Normalize), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Lo que protegió el usuario, por orden alfabético: ejecutables sin <c>.exe</c>, scripts y proyectos.</summary>
-    public IReadOnlyList<string> ProtectedNames => [.. _byUser.Order(StringComparer.OrdinalIgnoreCase)];
+    public string[] ProtectedNames => [.. _byUser.Order(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>Si Windows depende de ese ejecutable.</summary>
     public static bool IsCritical(string imageName) => _critical.Contains(Normalize(imageName));

@@ -1,5 +1,5 @@
-using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 
 namespace Timonel.Core.Storage;
 
@@ -22,12 +22,8 @@ public sealed class JsonFile<T>(string path, Action<TimeSpan>? pause = null) : I
     // cogidos, la espera no llega a medio segundo.
     private static readonly int[] _waits = [10, 20, 40, 50];
 
-    // Sin escapar los acentos: el archivo se puede leer y editar a mano, y nunca acaba en una página web.
-    private static readonly JsonSerializerOptions _options = new()
-    {
-        WriteIndented = true,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
+    private static readonly JsonTypeInfo<T> _type = StoreJson.Readable.GetTypeInfo(typeof(T)) as JsonTypeInfo<T>
+        ?? throw new NotSupportedException(typeof(T).FullName);
 
     public bool IsUnreadable { get; private set; }
 
@@ -43,7 +39,7 @@ public sealed class JsonFile<T>(string path, Action<TimeSpan>? pause = null) : I
         {
             try
             {
-                return File.Exists(path) ? JsonSerializer.Deserialize<T>(File.ReadAllText(path), _options) ?? new T() : new T();
+                return File.Exists(path) ? JsonSerializer.Deserialize(File.ReadAllText(path), _type) ?? new T() : new T();
             }
             catch (JsonException)
             {
@@ -72,7 +68,7 @@ public sealed class JsonFile<T>(string path, Action<TimeSpan>? pause = null) : I
     public bool Save(T value) => SaveText(Serialize(value));
 
     /// <summary>El texto que se guardaría, para poder escribirlo después desde otro hilo.</summary>
-    public string Serialize(T value) => JsonSerializer.Serialize(value, _options);
+    public string Serialize(T value) => JsonSerializer.Serialize(value, _type);
 
     /// <summary>Guarda un texto que salió de <see cref="Serialize"/>.</summary>
     public bool SaveText(string text) => !IsUnreadable && TryDo(() =>

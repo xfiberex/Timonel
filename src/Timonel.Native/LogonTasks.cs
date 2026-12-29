@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.Marshalling;
 using System.Security.Principal;
 using Timonel.Core.Startup;
 
@@ -63,8 +64,8 @@ public sealed class LogonTasks : ILogonTasks
 
     private static ITaskService Connect()
     {
-        var service = (ITaskService)new TaskSchedulerClass();
-        service.Connect(null, null, null, null);
+        ITaskService service = TaskSchedulerClass.Create();
+        service.Connect(default, default, default, default);
         return service;
     }
 
@@ -77,7 +78,7 @@ public sealed class LogonTasks : ILogonTasks
         {
             try
             {
-                IRegisteredTask task = tasks.GetItem(i);
+                IRegisteredTask task = tasks.GetItem(ComVariant.Create(i));
                 if (LogonTask.Parse(task.GetXml(), isSomeoneElse, DateTime.Now) is { } logon) entries.Add(Describe(task, logon));
             }
             catch (Exception ex) when (IsFailure(ex))
@@ -91,7 +92,7 @@ public sealed class LogonTasks : ILogonTasks
         {
             try
             {
-                AddFrom(folders.GetItem(i), isSomeoneElse, entries);
+                AddFrom(folders.GetItem(ComVariant.Create(i)), isSomeoneElse, entries);
             }
             catch (Exception ex) when (IsFailure(ex))
             {

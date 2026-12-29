@@ -68,7 +68,7 @@ public static class MeterWorker
             [.. samples.Select(s => new MeterMessage.Flow(s.Protocol, s.ProcessId, s.IsSent, s.Source.ToString(), s.Destination.ToString(), s.Bytes))]);
         try
         {
-            await pipe.WriteAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(message) + "\n"));
+            await pipe.WriteAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(message, PipeJson.Default.MeterMessage) + "\n"));
             return true;
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException)

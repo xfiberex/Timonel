@@ -4,10 +4,10 @@
 
 .DESCRIPTION
     Es para los UI tests. Todo lo que abra el programa sale en ese mismo escritorio, que desaparece al terminar. Escribe su
-    salida y devuelve su código. Para ver las ventanas, se ejecuta el programa sin este script.
+    salida y devuelve su código. Si no acaba en los minutos de -Minutes, lo cierra con todo lo que abrió y falla. Para ver las ventanas, se ejecuta el programa sin este script.
 #>
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$CommandLine)
+param([Parameter(Mandatory)][string]$CommandLine, [int]$Minutes = 15)
 
 $ErrorActionPreference = "Stop"
 Add-Type -TypeDefinition @'
@@ -37,7 +37,9 @@ public static class HiddenDesktop
     [DllImport("kernel32.dll")] private static extern bool GetExitCodeProcess(IntPtr process, out int code);
     [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
 
-    public static int Run(string line, string folder)
+    public const int TimedOut = 258;
+
+    public static int Run(string line, string folder, int minutes)
     {
         const uint AllAccess = 0x10000000, NoWindow = 0x08000000;
         string name = "Timonel-" + Guid.NewGuid().ToString("N");
@@ -50,9 +52,15 @@ public static class HiddenDesktop
             ProcessInfo info;
             if (!CreateProcessW(null, new System.Text.StringBuilder(line), IntPtr.Zero, IntPtr.Zero, false, NoWindow, IntPtr.Zero, folder, ref start, out info))
                 throw new Win32Exception();
-            WaitForSingleObject(info.Process, uint.MaxValue);
             int code;
-            GetExitCodeProcess(info.Process, out code);
+            if (WaitForSingleObject(info.Process, (uint)minutes * 60000) == 0) GetExitCodeProcess(info.Process, out code);
+            else
+            {
+                var kill = new System.Diagnostics.ProcessStartInfo("taskkill.exe", "/T /F /PID " + info.ProcessId) { UseShellExecute = false, CreateNoWindow = true };
+                using (var killer = System.Diagnostics.Process.Start(kill)) killer.WaitForExit();
+                WaitForSingleObject(info.Process, 10000);
+                code = TimedOut;
+            }
             CloseHandle(info.Thread);
             CloseHandle(info.Process);
             return code;
@@ -65,13 +73,14 @@ public static class HiddenDesktop
 # Sin consola propia, la salida solo se puede recoger en un archivo.
 $log = [IO.Path]::GetTempFileName()
 try {
-    $code = [HiddenDesktop]::Run("cmd.exe /d /s /c `"$CommandLine > `"$log`" 2>&1`"", (Get-Location).ProviderPath)
+    $code = [HiddenDesktop]::Run("cmd.exe /d /s /c `"$CommandLine > `"$log`" 2>&1`"", (Get-Location).ProviderPath, $Minutes)
 
     # Compartido: si algo que abrió el programa sigue vivo, aún lo tiene cogido, y es cuando más falta hace leerlo.
     $stream = [IO.File]::Open($log, "Open", "Read", "ReadWrite")
     $reader = New-Object IO.StreamReader($stream, [Text.Encoding]::UTF8)
     while ($null -ne ($line = $reader.ReadLine())) { $line }
     $reader.Dispose()
+    if ($code -eq [HiddenDesktop]::TimedOut) { Write-Host "[X] No ha acabado en $Minutes minutos, y se ha cerrado: $CommandLine" -ForegroundColor Red }
 } finally {
     Remove-Item $log -ErrorAction SilentlyContinue
 }

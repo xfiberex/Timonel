@@ -25,10 +25,10 @@ public sealed partial class SettingsViewModel(
     private bool _isCheckingAutoKill;
 
     /// <summary>Los nombres de las combinaciones, en el orden de <see cref="HotkeyChoice"/>.</summary>
-    public static IReadOnlyList<string> HotkeyNames => ["Ctrl+Alt+K", T("Ctrl+Alt+Mayús+K", "Ctrl+Alt+Shift+K"), "Ctrl+Alt+F12"];
+    public static string[] HotkeyNames => ["Ctrl+Alt+K", T("Ctrl+Alt+Mayús+K", "Ctrl+Alt+Shift+K"), "Ctrl+Alt+F12"];
 
     /// <summary>Los idiomas, en el orden de <see cref="LanguageChoice"/>. Cada uno se llama en el suyo, para poder encontrarlo.</summary>
-    public static IReadOnlyList<string> LanguageNames => [T("El de Windows", "Same as Windows"), "Español", "English"];
+    public static string[] LanguageNames => [T("El de Windows", "Same as Windows"), "Español", "English"];
 
     /// <summary>Los ejecutables que añadió el usuario.</summary>
     public ObservableCollection<string> CustomPrograms { get; } = [.. programs.Custom];

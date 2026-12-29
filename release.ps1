@@ -203,6 +203,9 @@ $($notes.en)
         Write-Text $tested $head
     }
 
+    # Las pruebas tardan minutos: lo que se editara mientras tanto no está probado.
+    if ((& git status --porcelain) -or (& git rev-parse HEAD) -ne $head) { Die "El repositorio ha cambiado durante las pruebas. No se ha publicado nada." }
+
     if ($DryRun) {
         Write-Host ""
         Info "Notas que se publicarían en $tag"
@@ -234,7 +237,12 @@ $($notes.en)
         $localHash = (Get-FileHash $setup -Algorithm SHA256).Hash
 
         # ── 5. Commit, etiqueta y push ────────────────────────────────────
-        & git add -u 2>&1 | Out-Null
+        # Solo estos tres: el instalador se compila de lo que hay en la carpeta, y tiene que ser lo que lleva la etiqueta.
+        $own = @($props, $changelogs.es.Path, $changelogs.en.Path)
+        $foreign = & git status --porcelain | Where-Object { $_.Substring(3) -notin ($own | Split-Path -Leaf) }
+        if ($foreign -or (& git rev-parse HEAD) -ne $head) { throw "Algo ha cambiado mientras se compilaba el instalador: $($foreign -join ', ')" }
+        & git add -- $own 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "git no pudo preparar el commit." }
         & git diff --cached --quiet
         if ($LASTEXITCODE -ne 0) {
             & git commit --quiet -m "release: $tag"
