@@ -11,6 +11,8 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 ### Corregido
 - Si otro programa tenía cogidos los ajustes o un historial justo al abrir Timonel, se daban por vacíos y se perdían al guardar.
   Ahora se conservan y un aviso lo dice.
+- En Limpieza, «Archivos temporales» comprueba que la carpeta sea de verdad temporal: si Windows señala una tuya, como tu perfil o
+  tus documentos, no la toca. Además enseña qué carpeta va a limpiar.
 
 ## [0.3.0] — 2026-12-28
 

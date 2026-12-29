@@ -5,6 +5,7 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
 ## Registro
 
 - 2026-12-28 · AUD-019 · **Cerrada.** La lectura se reintenta y, si no se puede, ese archivo no se vuelve a escribir hasta reabrir; un aviso lo dice en la ventana. Tres pruebas unitarias y una de interfaz con el archivo cogido; `verify.ps1 -Full` en verde.
+- 2026-12-28 · AUD-021 · **Cerrada.** Dentro de los perfiles solo vale `%LocalAppData%\Temp`; fuera, ni raíces de unidad ni carpetas del usuario o de Windows. La fila y la confirmación enseñan la carpeta. 30 casos unitarios y la ruta comprobada en el diálogo; `verify.ps1 -Full` en verde.
 
 ## Tier 2 · Medio
 
@@ -13,6 +14,14 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
   - **Ubicación:** `src/Timonel.Core/Storage/JsonFile.cs:28-31`
   - **Qué hacer:** reintentar la lectura unas pocas veces; si sigue fallando, que ese `JsonFile` se niegue a guardar durante la sesión (`SaveText` devuelve `false`) y la app lo diga. Con un archivo apartado a `.bad`, decir una vez que los ajustes se han restablecido.
   - **Criterio de aceptación:** prueba que abre el archivo con `FileShare.None`, llama a `Load`, lo suelta, llama a `Save` y comprueba que el contenido original sigue ahí.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-28
+- [x] **AUD-021 · «Archivos temporales» borra sin papelera lo que haya en la carpeta que diga `TEMP`, sin comprobar que sea temporal**
+  - **Área:** Arquitectura · **Severidad:** Medio · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Core/Cleanup/CleanupCategory.cs:11`
+  - **Qué hacer:** una función pura que decida si la carpeta vale: ruta completa, que no sea raíz de unidad, que no sea ni contenga el perfil, `LocalAppData` o las carpetas de documentos, escritorio, descargas e imágenes, ni esté dentro de estas. Si no vale, usar `LocalAppData\Temp` o no ofrecer la categoría.
+  - **Criterio de aceptación:** pruebas de la función con perfil, `D:\`, `Documents` y ruta relativa que no ofrecen la categoría; con `D:\Temp` sí.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
   - **Cierre:** 2026-12-28

@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 ### Fixed
 - If another program was holding your settings or a history just as Timonel opened, they were taken as empty and lost on the
   next save. Now they are kept, and a notice tells you.
+- In Cleanup, “Temporary files” checks that the folder really is a temporary one: if Windows points to one of yours, such as
+  your profile or your documents, it isn’t touched. It also shows which folder it’s about to clean.
 
 ## [0.3.0] — 2026-12-28
 

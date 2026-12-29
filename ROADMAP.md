@@ -100,12 +100,12 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORICO.md` con su fecha y su c
 |---|---|---|---|
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 1 | 0 | 0 · 0 · 1 |
-| 2 · Medio | 27 | 1 | 18 · 9 · 0 |
+| 2 · Medio | 26 | 2 | 17 · 9 · 0 |
 | 3 · Bajo | 83 | 0 | 71 · 12 · 0 |
 | 4 · Propuestas | 22 | 0 | 16 · 5 · 1 |
-| **Total** | **133** | **1** | **105 · 26 · 2** |
+| **Total** | **132** | **2** | **104 · 26 · 2** |
 
-**Abiertas por área:** UI/UX 22 · Refactorización 19 · Accesibilidad 14 · Arquitectura 14 · Seguridad 12 · QA 11 · DevOps 11 · Código 10 · Rendimiento 9 · Documentación 9 · Redacción 2
+**Abiertas por área:** UI/UX 22 · Refactorización 19 · Accesibilidad 14 · Arquitectura 13 · Seguridad 12 · QA 11 · DevOps 11 · Código 10 · Rendimiento 9 · Documentación 9 · Redacción 2
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -250,13 +250,6 @@ Sin tareas abiertas.
   - **Ubicación:** `src/Timonel.Native/WingetClient.cs:121-123`
   - **Qué hacer:** en `WingetClient`, para las tres consultas, un `CancellationTokenSource` con límite (el registro que mata el proceso ya existe) y convertir ese corte en `WingetException` con su mensaje. En la descarga, un límite entre bloques, renovado en cada lectura.
   - **Criterio de aceptación:** con el winget de pruebas durmiendo, la consulta acaba con un mensaje y se puede repetir; con un flujo que deja de entregar bytes, `DownloadAsync` lanza `IOException`.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-021 · «Archivos temporales» borra sin papelera lo que haya en la carpeta que diga `TEMP`, sin comprobar que sea temporal**
-  - **Área:** Arquitectura · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/Cleanup/CleanupCategory.cs:11`
-  - **Qué hacer:** una función pura que decida si la carpeta vale: ruta completa, que no sea raíz de unidad, que no sea ni contenga el perfil, `LocalAppData` o las carpetas de documentos, escritorio, descargas e imágenes, ni esté dentro de estas. Si no vale, usar `LocalAppData\Temp` o no ofrecer la categoría.
-  - **Criterio de aceptación:** pruebas de la función con perfil, `D:\`, `Documents` y ruta relativa que no ofrecen la categoría; con `D:\Temp` sí.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-022 · Lo instalado se lee una sola vez y no hay forma de releerlo**

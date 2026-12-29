@@ -49,6 +49,8 @@ cambia la carpeta; la usan los UI tests.
 - **Lo que Limpieza borra no vuelve**, así que solo toca lo que se puede rehacer, en carpetas de este usuario escritas en
   `CleanupCategory`. De los temporales, cada cosa se quita entera o no se toca, y solo tras una semana sin cambios. No
   sigue enlaces, y no limpia un navegador abierto. Lo que pide administrador se deja a la limpieza de Windows.
+- **La carpeta temporal no se da por buena**: la dicen las variables de entorno. Entre los perfiles solo vale `LocalAppData\Temp`, y fuera,
+  ni la raíz de una unidad ni carpetas del usuario o de Windows (`CleanupFolders.IsTemporary`).
 - **Los archivos grandes van a la papelera**, y nunca los de Windows, de un programa o de un proyecto (`node_modules`,
   carpetas que empiezan por punto).
 - **Desactivar algo del arranque no borra nada.** Se escribe la misma marca que el Administrador de tareas, así que los dos

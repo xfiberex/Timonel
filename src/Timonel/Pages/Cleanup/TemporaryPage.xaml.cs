@@ -69,6 +69,9 @@ public sealed partial class TemporaryPage : Page
         CleanButton.Content = T("Limpiar", "Clean up") + (rows.Count > 0 ? $" {ViewModel.Total(rows)}" : "");
     }
 
+    private static string Line(CleanupRow row) =>
+        $"    {row.Name}, {row.SizeText}" + (row.Category.ShownFolder.Length > 0 ? $"\n        {row.Category.ShownFolder}" : "");
+
     private async void OnCleanClick(object sender, RoutedEventArgs e)
     {
         IReadOnlyList<CleanupRow> rows = Selected;
@@ -76,7 +79,7 @@ public sealed partial class TemporaryPage : Page
         bool accepted = await DialogGate.AskAsync(
             XamlRoot,
             T($"¿Borrar {total}?", $"Delete {total}?"),
-            string.Join("\n", rows.Select(r => $"    {r.Name}, {r.SizeText}")) + "\n\n"
+            string.Join("\n", rows.Select(Line)) + "\n\n"
                 + T("No va a la papelera: no se podrá recuperar.", "It doesn’t go to the Recycle Bin: you won’t be able to get it back."),
             T("Borrar", "Delete"),
             isActionDefault: false);

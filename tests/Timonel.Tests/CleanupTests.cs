@@ -40,6 +40,7 @@ public sealed class CleanupTests : IDisposable
         File.SetCreationTimeUtc(unzipped, _now.UtcDateTime);
 
         CleanupCategory temp = Category("Archivos temporales");
+        Assert.Equal(TimeSpan.FromDays(7), temp.MinimumAge);
         Assert.Equal(new CleanupAmount(30, 2), Cleaner().Measure(temp));
         Assert.Equal(new CleanupAmount(30, 2), Cleaner().Clean(temp));
         Assert.False(File.Exists(old));
@@ -145,6 +146,64 @@ public sealed class CleanupTests : IDisposable
         Assert.StartsWith("Está abierto", viewModel.Rows[0].Detail);
     }
 
+    [Theory]
+    [InlineData(@"C:\Users\Ana")]
+    [InlineData(@"c:\users\ANA\")]
+    [InlineData(@"C:\Users")]
+    [InlineData(@"C:\")]
+    [InlineData(@"D:\")]
+    [InlineData(@"\\servidor\recurso")]
+    [InlineData(@"\\?\C:\Users\Ana")]
+    [InlineData(@"Temp")]
+    [InlineData(@"\Temp")]
+    [InlineData("")]
+    [InlineData(@"C:\Users\Ana\AppData")]
+    [InlineData(@"C:\Users\Ana\AppData\Local")]
+    [InlineData(@"C:\Users\Ana\AppData\Roaming")]
+    [InlineData(@"C:\Windows")]
+    [InlineData(@"C:\Users\Ana\Documents")]
+    [InlineData(@"C:\Users\Ana\documents\facturas")]
+    [InlineData(@"C:\Users\Ana\Downloads\x\..")]
+    [InlineData(@"C:\Users\Ana\.ssh")]
+    [InlineData(@"C:\Users\Ana\proyectos\web")]
+    [InlineData(@"C:\Users\Ana\AppData\Local\Temporal")]
+    [InlineData(@"C:\Users\Anabel")]
+    [InlineData(@"E:\Fotos\2025")]
+    [InlineData(@"E:\")]
+    public void Temp_ThatIsNotTemporary_IsSwappedForTheUsualOne(string path)
+    {
+        Assert.False(CleanupFolders.IsTemporary(path, Known));
+        Assert.Equal(@"C:\Users\Ana\AppData\Local\Temp", CleanupFolders.Choose(path, Known).Temp);
+    }
+
+    [Theory]
+    [InlineData(@"C:\Users\Ana\AppData\Local\Temp\", @"C:\Users\Ana\AppData\Local\Temp")]
+    [InlineData(@"D:\Temp", @"D:\Temp")]
+    [InlineData(@"C:\Users\Ana\AppData\Local\Temp\2", @"C:\Users\Ana\AppData\Local\Temp\2")]
+    [InlineData(@"E:\Fotos temporales", @"E:\Fotos temporales")]
+    [InlineData(@"C:\Windows\Temp", @"C:\Windows\Temp")]
+    public void Temp_ThatIsTemporary_IsKept(string path, string expected)
+    {
+        Assert.True(CleanupFolders.IsTemporary(path, Known));
+        Assert.Equal(expected, CleanupFolders.Choose(path, Known).Temp);
+    }
+
+    [Fact]
+    public void WithoutTheProfile_NoTempCanBeJudged() =>
+        Assert.False(CleanupFolders.IsTemporary(@"D:\Temp", Known with { Profile = "" }));
+
+    [Fact]
+    public void WithoutLocalAppData_NothingIsOfferedByARelativePath()
+    {
+        KnownFolders known = Known with { Local = "" };
+
+        CleanupCategory temp = Assert.Single(CleanupCategory.All(CleanupFolders.Choose(@"D:\Temp", known)));
+        Assert.Equal([@"D:\Temp"], temp.Folders);
+        Assert.Equal(@"D:\Temp", temp.ShownFolder);
+        Assert.EndsWith(@"Carpeta: D:\Temp", temp.Description);
+        Assert.Empty(CleanupCategory.All(CleanupFolders.Choose(@"C:\Users\Ana", known)));
+    }
+
     [Fact]
     public void RealFolders_StayInsideThisUsersOwn()
     {
@@ -209,6 +268,11 @@ public sealed class CleanupTests : IDisposable
 
     [Fact]
     public void RealBin_CanBeMeasured() => Assert.True(new RecycleBin(() => 0).Measure().Files >= 0);
+
+    /// <summary>Inventadas, con las imágenes en otra unidad: no se toca nada del equipo.</summary>
+    private static KnownFolders Known => new(
+        @"C:\Users\Ana", @"C:\Users\Ana\AppData\Local", @"C:\Users\Ana\AppData\Roaming", @"C:\Windows",
+        [@"C:\Users\Ana\Documents", @"C:\Users\Ana\Downloads", @"E:\Fotos", ""]);
 
     private LargeFileFinder Finder() => new(Path.Combine(_root, "usuario"), [Path.Combine(_root, "windows")]);
 

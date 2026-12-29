@@ -23,6 +23,7 @@ public sealed class CleanupTests : IDisposable
 
         _session.Find("CleanSelected").AsButton().Invoke();
         AppSession.Until(() => _session.HasText("no se podrá recuperar"), "No avisa de que es para siempre.");
+        Assert.Contains(_session.Texts, t => t.Contains("no se podrá recuperar", StringComparison.Ordinal) && t.Contains(Path.GetDirectoryName(old)!, StringComparison.OrdinalIgnoreCase));
         _session.Press("Cancelar");
         Thread.Sleep(500);
         Assert.True(File.Exists(old));
