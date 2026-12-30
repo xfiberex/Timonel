@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Timonel.Core.ViewModels;
 using Timonel.Shell;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Pages;
 
@@ -43,14 +44,24 @@ public sealed partial class StartupPage : Page
         DisableButton.IsEnabled = canChange && Selected is { IsEnabled: true };
     }
 
-    private async void OnEnableClick(object sender, RoutedEventArgs e) => await SetAsync(true);
+    private async void OnEnableClick(object sender, RoutedEventArgs e)
+    {
+        if (Selected is { } row) await SetAsync(row, true);
+    }
 
-    private async void OnDisableClick(object sender, RoutedEventArgs e) => await SetAsync(false);
-
-    private async Task SetAsync(bool isEnabled)
+    private async void OnDisableClick(object sender, RoutedEventArgs e)
     {
         if (Selected is not { } row) return;
 
+        // Solo pregunta si se para algo más que el arranque, que es lo que dice la página.
+        if (row.DisableWarning.Length > 0 && !await DialogGate.AskAsync(
+            XamlRoot, T($"¿Desactivar {row.Name}?", $"Disable {row.Name}?"), row.DisableWarning, T("Desactivar", "Disable"), isActionDefault: false)) return;
+
+        await SetAsync(row, false);
+    }
+
+    private async Task SetAsync(StartupRow row, bool isEnabled)
+    {
         Task<(string Message, bool IsFine)> change = ViewModel.SetAsync(row, isEnabled);
         UpdateButtons();
         (string message, bool isFine) = await change;

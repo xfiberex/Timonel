@@ -52,6 +52,14 @@ public sealed partial class ProcessesTests : IDisposable
         _session.Press("Historial de cierres", ControlType.MenuItem);
         AppSession.Until(() => _session.Window.FindAllDescendants(cf => cf.ByControlType(ControlType.Text)).Any(t => t.Name.Contains("PING.EXE, 1 proceso", StringComparison.OrdinalIgnoreCase)),
             "El historial no enseña el cierre.");
+
+        _session.Press("Vaciar");
+        _session.Press("Vaciar");
+        AppSession.Until(() => _session.HasText("no se podrá recuperar"), "No pregunta antes de vaciar.");
+        Assert.Contains("PING.EXE", File.ReadAllText(_session.HistoryPath), StringComparison.OrdinalIgnoreCase);
+        _session.Press("Vaciar todo");
+        AppSession.Until(() => _session.HasText("Todavía no has cerrado"), "No se vacía.");
+        AppSession.Until(() => !File.ReadAllText(_session.HistoryPath).Contains("PING.EXE", StringComparison.OrdinalIgnoreCase), "Sigue en el archivo.");
     }
 
     /// <summary>

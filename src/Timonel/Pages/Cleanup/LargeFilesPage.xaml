@@ -54,7 +54,8 @@
                     Grid.Column="1"
                     AutomationProperties.AutomationId="CancelFind"
                     Click="OnCancelClick"
-                    Content="{controls:T Es='Cancelar', En='Cancel'}" />
+                    Content="{controls:T Es='Cancelar', En='Cancel'}"
+                    Visibility="{x:Bind ViewModel.IsSearching, Mode=OneWay}" />
             </Grid>
             <TextBlock
                 AutomationProperties.AutomationId="Summary"

@@ -108,11 +108,11 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su com
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 0 | 1 | — |
 | 2 · Medio | 0 | 28 | — |
-| 3 · Bajo | 52 | 31 | 41 · 11 · 0 |
+| 3 · Bajo | 48 | 35 | 37 · 11 · 0 |
 | 4 · Propuestas | 21 | 1 | 16 · 5 · 0 |
-| **Total** | **73** | **61** | **57 · 16 · 0** |
+| **Total** | **69** | **65** | **53 · 16 · 0** |
 
-**Abiertas por área:** Refactorización 18 · UI/UX 17 · Accesibilidad 9 · DevOps 8 · Rendimiento 7 · QA 6 · Seguridad 3 · Redacción 2 · Arquitectura 2 · Código 1
+**Abiertas por área:** Refactorización 18 · UI/UX 13 · Accesibilidad 9 · DevOps 8 · Rendimiento 7 · QA 6 · Seguridad 3 · Redacción 2 · Arquitectura 2 · Código 1
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -213,20 +213,6 @@ Sin tareas abiertas.
   - **Criterio de aceptación:** una consulta con la misma respuesta deja selección y estados como estaban.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-054 · Al cerrar procesos, Intro confirma: el criterio del botón por defecto no es el mismo que al borrar**
-  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Shell/DialogGate.cs:38,46`
-  - **Qué hacer:** `isActionDefault: false` al menos en el cierre en lote.
-  - **Criterio de aceptación:** Intro nada más abrirse la pregunta de un lote no cierra nada.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-055 · «Vaciar» borra el historial al primer clic**
-  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Dialogs/HistoryDialog.xaml:10-11`
-  - **Qué hacer:** confirmar dentro del mismo diálogo (no se puede abrir otro): un segundo clic en «Vaciar todo» o un `Flyout`.
-  - **Criterio de aceptación:** un solo clic no borra nada.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-056 · En Procesos sale un globo «Ctrl+F» suelto**
   - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
   - **Ubicación:** `src/Timonel/Pages/ProcessesPage.xaml:10-12`
@@ -283,13 +269,6 @@ Sin tareas abiertas.
   - **Criterio de aceptación:** cada mensaje de fallo termina con algo que se pueda hacer.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-064 · Al enviar a la papelera aparece un «Cancelar» que no hace nada**
-  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/Cleanup/LargeFilesPage.xaml:41-57`
-  - **Qué hacer:** ocultar el botón salvo durante la búsqueda.
-  - **Criterio de aceptación:** «Cancelar» solo se ve cuando cancela algo.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-065 · Los nombres de servicios se cortan y solo se leen enteros con el ratón**
   - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
   - **Ubicación:** `src/Timonel/Pages/ServicesPage.xaml:111-117,149-159`
@@ -302,13 +281,6 @@ Sin tareas abiertas.
   - **Ubicación:** `src/Timonel.Core/ViewModels/UpdatesViewModel.cs:102`
   - **Qué hacer:** añadir la fecha cuando no sea la de hoy.
   - **Criterio de aceptación:** una consulta de otro día muestra su fecha.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-067 · Desactivar una tarea que corre en otros momentos solo se explica después de hacerlo**
-  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/StartupPage.xaml:25`
-  - **Qué hacer:** confirmar solo en este caso con el texto que hoy va después.
-  - **Criterio de aceptación:** antes de desactivar una de estas tareas se dice que dejará de ejecutarse también en los demás momentos.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-075 · Se puede dar verde sin haber probado lo que dice el nombre**

@@ -8,6 +8,14 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 
 ## [Unreleased]
 
+### Changed
+- When you close several processes at once, Enter no longer closes them as soon as the question opens: you have to choose the button.
+- “Clear” in a history asks before deleting it.
+- In Startup, disabling a scheduled task that also runs at other times warns you first that it will stop running at all of them.
+
+### Fixed
+- Large files no longer shows a “Cancel” that did nothing while files are being moved to the Recycle Bin.
+
 ## [0.5.0] — 2026-12-29
 
 ### Changed

@@ -303,6 +303,25 @@ public sealed class CleanupTests : IDisposable
     }
 
     [Fact]
+    public async Task LargeFiles_CanBeCancelled_OnlyWhileSearching()
+    {
+        Big(@"usuario\boda.mp4", 300);
+        var viewModel = new LargeFilesViewModel(Finder(), _bin, _culture);
+        List<bool> offered = [];
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(viewModel.Working) && viewModel.Working.Length > 0) offered.Add(viewModel.IsSearching);
+        };
+
+        await viewModel.FindAsync(viewModel.UserFolder);
+        Assert.False(viewModel.IsSearching);
+        await viewModel.RecycleAsync([.. viewModel.Rows]);
+
+        Assert.Equal([true, false], offered);
+        Assert.False(viewModel.IsSearching);
+    }
+
+    [Fact]
     public async Task LargeFiles_ThatTheUserKeeps_AreNotAFailure_AndTheLastOneLeavesNoSummary()
     {
         Big(@"usuario\boda.mp4", 300);

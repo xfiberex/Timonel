@@ -86,6 +86,7 @@ public sealed partial class DevelopmentTests : IDisposable
         Assert.Equal("Finalizar 2", _session.Find("CloseProcess").Name);
 
         _session.Find("CloseProcess").AsButton().Invoke();
+        AssertEnterCancels();
         _session.Press("Cerrar 2 procesos");
         AppSession.Until(() => _victims.All(v => v.HasExited), "No se cerraron los dos.");
         AppSession.Until(() => File.ReadAllText(_session.HistoryPath).Contains("\"Batch\""), "El historial no dice que fue en lote.");
@@ -96,6 +97,7 @@ public sealed partial class DevelopmentTests : IDisposable
     {
         AppSession.Until(() => VictimRows.Length == 2, "No salen los dos procesos.");
         _session.Find("CloseAll").AsButton().Invoke();
+        AssertEnterCancels();
         _session.Press("Cancelar");
         Thread.Sleep(500);
         Assert.All(_victims, v => Assert.False(v.HasExited));
@@ -109,6 +111,11 @@ public sealed partial class DevelopmentTests : IDisposable
         AppSession.Until(() => File.ReadAllText(_session.HistoryPath).Contains("\"Batch\""), "No quedó en el historial.");
         Assert.DoesNotContain("node.exe", File.ReadAllText(_session.HistoryPath));
     }
+
+    /// <summary>El foco nace en el botón por defecto, que es el que pulsa Intro. En un escritorio aparte no llegan las teclas de verdad.</summary>
+    private void AssertEnterCancels() => AppSession.Until(
+        () => _session.Window.FindAllDescendants(cf => cf.ByControlType(ControlType.Button)).Single(b => b.Name == "Cancelar").Properties.HasKeyboardFocus.Value,
+        "Intro cerraría los procesos nada más abrirse la pregunta.");
 
     /// <summary>Para eso está la bandeja: el atajo sigue funcionando con la ventana cerrada.</summary>
     [Fact]

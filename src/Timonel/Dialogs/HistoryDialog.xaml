@@ -11,7 +11,23 @@
     SecondaryButtonText="{controls:T Es='Vaciar', En='Clear'}">
 
     <Grid MinWidth="380" MinHeight="120" MaxHeight="420">
-        <ListView x:Name="List" SelectionMode="None">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <InfoBar
+            x:Name="ClearQuestion"
+            Title="{controls:T Es='¿Vaciar el historial?', En='Clear the history?'}"
+            Margin="0,0,0,8"
+            AutomationProperties.AutomationId="ClearQuestion"
+            Message="{controls:T Es='Se borrará entero y no se podrá recuperar.', En='All of it will be deleted, and you won’t be able to get it back.'}"
+            Severity="Warning"
+            Visibility="{x:Bind ClearQuestion.IsOpen, Mode=OneWay}">
+            <InfoBar.ActionButton>
+                <Button Click="OnConfirmClearClick" Content="{controls:T Es='Vaciar todo', En='Clear all'}" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+        <ListView x:Name="List" Grid.Row="1" SelectionMode="None">
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="local:HistoryLine">
                     <StackPanel Padding="0,8">
@@ -23,6 +39,7 @@
         </ListView>
         <TextBlock
             x:Name="Empty"
+            Grid.Row="1"
             VerticalAlignment="Center"
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
             TextWrapping="Wrap" />

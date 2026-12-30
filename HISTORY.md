@@ -65,6 +65,10 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
 - 2026-12-30 · AUD-104 · **Cerrada.** El README enlaza las incidencias, nombra `crash.log` y avisa de mirarlo antes de adjuntarlo, porque puede llevar rutas con el nombre del usuario.
 - 2026-12-30 · AUD-105 · **Cerrada.** El README dice cómo actualizar, cómo desinstalar y dónde quedan los datos. Contrastado con `installer.iss`.
 - 2026-12-30 · AUD-106 · **Cerrada.** El README dice que el idioma se aplica al volver a abrir y que la lista lleva además el nombre, que winget ignora.
+- 2026-12-30 · AUD-054 · **Cerrada.** La pregunta de cerrar varios procesos y la de «Cerrar todos» dejan «Cancelar» por defecto. Finalizar un solo programa sigue igual. Dos UI tests miran qué botón tiene el foco. Escritos en la laptop, sin ejecutar.
+- 2026-12-30 · AUD-055 · **Cerrada.** «Vaciar» pregunta dentro del mismo diálogo, y lo que borra es otro botón en otro sitio, así que un doble clic tampoco borra nada. Vale para los dos historiales. Con un UI test, escrito en la laptop y sin ejecutar.
+- 2026-12-30 · AUD-064 · **Cerrada.** «Cancelar» solo se ve mientras se busca (`IsSearching`). Con una prueba unitaria, escrita en la laptop y sin ejecutar.
+- 2026-12-30 · AUD-067 · **Cerrada.** Desactivar una tarea que se ejecuta en otros momentos lo avisa y pregunta antes. El aviso tiene prueba unitaria, sin ejecutar; el diálogo no, porque en los UI tests la app no ve las tareas programadas.
 
 ## Tier 2 · Medio
 
@@ -563,6 +567,38 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
   - **Ubicación:** `README.md:47`
   - **Qué hacer:** `README.md:47`: «…y se puede cambiar en Ajustes; se aplica al volver a abrir Timonel.». `README.md:34-35`: «Es el formato de `winget export`, con un campo de nombre más que `winget` ignora.»
   - **Criterio de aceptación:** el README dice cuándo se aplica el idioma y qué lleva la lista.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-054 · Al cerrar procesos, Intro confirma: el criterio del botón por defecto no es el mismo que al borrar**
+  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Shell/DialogGate.cs:38,46`
+  - **Qué hacer:** `isActionDefault: false` al menos en el cierre en lote.
+  - **Criterio de aceptación:** Intro nada más abrirse la pregunta de un lote no cierra nada.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-055 · «Vaciar» borra el historial al primer clic**
+  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Dialogs/HistoryDialog.xaml:10-11`
+  - **Qué hacer:** confirmar dentro del mismo diálogo (no se puede abrir otro): un segundo clic en «Vaciar todo» o un `Flyout`.
+  - **Criterio de aceptación:** un solo clic no borra nada.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-064 · Al enviar a la papelera aparece un «Cancelar» que no hace nada**
+  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Pages/Cleanup/LargeFilesPage.xaml:41-57`
+  - **Qué hacer:** ocultar el botón salvo durante la búsqueda.
+  - **Criterio de aceptación:** «Cancelar» solo se ve cuando cancela algo.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-067 · Desactivar una tarea que corre en otros momentos solo se explica después de hacerlo**
+  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Pages/StartupPage.xaml:25`
+  - **Qué hacer:** confirmar solo en este caso con el texto que hoy va después.
+  - **Criterio de aceptación:** antes de desactivar una de estas tareas se dice que dejará de ejecutarse también en los demás momentos.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
   - **Cierre:** 2026-12-30

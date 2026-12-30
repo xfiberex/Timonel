@@ -218,3 +218,11 @@ AUD-100 no se hizo como proponía el informe: los UI tests ya se niegan a correr
 **Sin comprobar:** en la laptop solo se compila; no se ha pasado `verify.ps1`.
 
 **Siguiente acción:** las 52 de gravedad Bajo que quedan. Las propuestas no se han pedido.
+
+## Fase 2 · Tanda 10
+
+Evitar acciones por error: AUD-054, AUD-055, AUD-064 y AUD-067. En la laptop y en la conversación principal, sin subagentes.
+
+**Sin comprobar:** todo lo que se ejecuta. En la laptop solo se ha compilado: falta `verify.ps1 -Full` en el de sobremesa, y ver en pantalla la pregunta de «Vaciar» y la de desactivar una tarea que se ejecuta en otros momentos, que ningún UI test puede abrir.
+
+**Siguiente acción:** esa comprobación. Después, las 48 de gravedad Bajo que quedan.

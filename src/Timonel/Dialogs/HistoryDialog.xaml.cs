@@ -69,10 +69,20 @@ public sealed partial class HistoryDialog : ContentDialog
         IsSecondaryButtonEnabled = lines.Count > 0;
     }
 
+    /// <summary>
+    /// Pregunta dentro del mismo diálogo, porque no se puede abrir otro. Lo que borra es un botón distinto y en otro sitio: pulsar este dos
+    /// veces no borra nada.
+    /// </summary>
     private void OnClearClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
     {
-        // El diálogo se queda abierto, para que se vea que quedó vacío.
         args.Cancel = true;
+        ClearQuestion.IsOpen = true;
+    }
+
+    /// <summary>El diálogo se queda abierto, para que se vea que quedó vacío.</summary>
+    private void OnConfirmClearClick(object sender, RoutedEventArgs e)
+    {
+        ClearQuestion.IsOpen = false;
         _clear();
         Fill();
     }

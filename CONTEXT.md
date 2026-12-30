@@ -97,6 +97,8 @@ GitHub).
   todo va a la papelera.
 - **Un solo diálogo a la vez**, con `DialogGate`. WinUI lanza si se abre un segundo. El panel propio de un diálogo no desplaza: un texto que
   pueda ser largo va dentro de un `ScrollViewer`, o se corta.
+- **Intro no hace perder nada sin leerlo.** Una pregunta que borra, desinstala o cierra varios procesos deja «Cancelar» por defecto
+  (`isActionDefault: false`). Finalizar un solo programa no, como en el Administrador de tareas.
 - **Lo que aparece en la página se anuncia** con `controls:Accessible.Announces`: el `LiveSetting` de WinUI solo lo marca, no avisa. No se
   pone en lo que cambia en cada lectura. Lo que se desplaza sin tener dentro nada que coja el foco lleva `ScrollsWithKeyboard`.
 - **Ningún ancho o alto fijo para un texto.** Las filas llevan `MinHeight`, y las columnas se multiplican por `TextScale`
@@ -236,4 +238,5 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | 2026-12-29 | Séptima tanda: seguridad y código | Cerradas AUD-030 a AUD-041 y AUD-094, todas de gravedad Bajo |
 | 2026-12-29 | Octava tanda: datos y procesos elevados | Cerradas AUD-068 a AUD-074 y AUD-134, todas de gravedad Bajo |
 | 2026-12-30 | Novena tanda: documentación | Cerradas AUD-098 a AUD-106. Ya no quedan abiertas de Documentación |
+| 2026-12-30 | Décima tanda: acciones por error | Cerradas AUD-054, AUD-055, AUD-064 y AUD-067, todas de gravedad Bajo |
 

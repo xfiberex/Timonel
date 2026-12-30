@@ -8,6 +8,14 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 
 ## [Sin publicar]
 
+### Cambiado
+- Al cerrar varios procesos a la vez, Intro ya no los cierra nada más abrirse la pregunta: hay que elegir el botón.
+- «Vaciar» un historial pregunta antes de borrarlo.
+- En Arranque, desactivar una tarea programada que se ejecuta también en otros momentos avisa antes de que dejará de hacerlo en todos.
+
+### Corregido
+- En Archivos grandes ya no sale un «Cancelar» que no hacía nada mientras se envían archivos a la papelera.
+
 ## [0.5.0] — 2026-12-29
 
 ### Cambiado

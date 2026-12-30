@@ -302,7 +302,10 @@ public sealed class StartupTests : IDisposable
     {
         var entry = new StartupEntry(StartupSource.Task, @"\" + task, "Uno", "", Exe, true) { TaskName = task, RunsAtOtherTimes = runsAtOtherTimes };
 
-        Assert.Equal(expected, new StartupRow(entry, "", new StartupColumns()).ToString());
+        var row = new StartupRow(entry, "", new StartupColumns());
+        Assert.Equal(expected, row.ToString());
+        Assert.Equal(runsAtOtherTimes, row.DisableWarning.Contains("también en otros momentos", StringComparison.Ordinal));
+        Assert.Equal(runsAtOtherTimes, row.DisableWarning.Length > 0);
     }
 
     private static LogonTask? Parse(string triggers, string principal) =>

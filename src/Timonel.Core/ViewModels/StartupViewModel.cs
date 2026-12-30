@@ -39,6 +39,13 @@ public sealed partial class StartupRow(StartupEntry entry, string memoryText, St
         }
     }
 
+    /// <summary>Lo que hay que saber antes de desactivarlo; vacío si únicamente deja de abrirse con Windows.</summary>
+    public string DisableWarning => Entry.RunsAtOtherTimes
+        ? T(
+            "Es una tarea programada que se ejecuta también en otros momentos, y dejará de hacerlo en todos. El programa sigue instalado, y puedes volver a activarla.",
+            "It’s a scheduled task that also runs at other times, and it will stop running at all of them. The program stays installed, and you can enable the task again.")
+        : "";
+
     [ObservableProperty]
     public partial bool IsEnabled { get; private set; } = entry.IsEnabled;
 

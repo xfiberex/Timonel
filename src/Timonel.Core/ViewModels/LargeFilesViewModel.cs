@@ -46,6 +46,10 @@ public sealed partial class LargeFilesViewModel(LargeFileFinder finder, IRecycle
     [ObservableProperty]
     public partial string Working { get; private set; } = "";
 
+    /// <summary>Si lo que se está haciendo es buscar, que es lo único que se puede cancelar.</summary>
+    [ObservableProperty]
+    public partial bool IsSearching { get; private set; }
+
     [ObservableProperty]
     public partial string Summary { get; private set; } = "";
 
@@ -65,6 +69,7 @@ public sealed partial class LargeFilesViewModel(LargeFileFinder finder, IRecycle
     {
         if (Working.Length > 0) return;
 
+        IsSearching = true;
         Working = T($"Buscando en {folder}…", $"Searching {folder}…");
         Summary = "";
         EmptyText = "";
@@ -99,6 +104,7 @@ public sealed partial class LargeFilesViewModel(LargeFileFinder finder, IRecycle
         {
             _cancellation = null;
             Working = "";
+            IsSearching = false;
         }
     }
 

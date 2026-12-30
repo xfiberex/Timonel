@@ -344,7 +344,9 @@ public sealed partial class ProcessesPage : Page
         string action = processes.Count == 1
             ? T("Cerrar 1 proceso", "Close 1 process")
             : T($"Cerrar {processes.Count} procesos", $"Close {processes.Count} processes");
-        if (!await DialogGate.AskAsync(XamlRoot, question, detail, action)) return;
+
+        // Con Intro por defecto, dos pulsaciones seguidas cerraban varios programas sin haber leído cuáles.
+        if (!await DialogGate.AskAsync(XamlRoot, question, detail, action, isActionDefault: false)) return;
 
         BatchReport report = await ViewModel.CloseManyAsync(processes);
         ShowResult(T("Desarrollo", "Development"), CloseMessages.Describe(report), SeverityOf(report.Problem));
