@@ -8,6 +8,8 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 
 ## [Sin publicar]
 
+## [0.6.0] — 2026-12-30
+
 ### Cambiado
 - Al cerrar varios procesos a la vez, Intro ya no los cierra nada más abrirse la pregunta: hay que elegir el botón.
 - «Vaciar» un historial pregunta antes de borrarlo.

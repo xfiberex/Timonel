@@ -8,6 +8,8 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-30
+
 ### Changed
 - When you close several processes at once, Enter no longer closes them as soon as the question opens: you have to choose the button.
 - “Clear” in a history asks before deleting it.
