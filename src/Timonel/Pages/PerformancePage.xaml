@@ -47,7 +47,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <Grid>
-                        <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="CPU" />
+                        <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource BodyStrongTextBlockStyle}" Text="CPU" />
                         <TextBlock
                             HorizontalAlignment="Right"
                             AutomationProperties.AutomationId="CpuNow"
@@ -70,7 +70,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <Grid>
-                        <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{controls:T Es='Memoria', En='Memory'}" />
+                        <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{controls:T Es='Memoria', En='Memory'}" />
                         <TextBlock
                             HorizontalAlignment="Right"
                             AutomationProperties.AutomationId="MemoryNow"
@@ -93,7 +93,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <Grid>
-                        <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.DiskTitle, Mode=OneWay}" />
+                        <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.DiskTitle, Mode=OneWay}" />
                         <TextBlock
                             HorizontalAlignment="Right"
                             AutomationProperties.AutomationId="DiskNow"
@@ -116,7 +116,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <Grid>
-                        <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{controls:T Es='Red', En='Network'}" />
+                        <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{controls:T Es='Red', En='Network'}" />
                     </Grid>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="16">
                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -161,7 +161,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <Grid>
-                        <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="GPU" />
+                        <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource BodyStrongTextBlockStyle}" Text="GPU" />
                         <TextBlock
                             HorizontalAlignment="Right"
                             AutomationProperties.AutomationId="GpuNow"

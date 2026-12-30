@@ -144,7 +144,7 @@ public sealed class CatalogueTests : IDisposable
         await _catalogue.SearchAsync("vlc");
 
         Assert.Equal([true, false], _catalogue.Rows.Select(r => r.IsInstalled));
-        Assert.Equal("VLC media player, versión 3.0.24, de winget, ya instalado", _catalogue.Rows[0].ToString());
+        Assert.Equal($"VLC media player, {_catalogue.Rows[0].Program.Id}, versión 3.0.24, de winget, ya instalado", _catalogue.Rows[0].ToString());
         Assert.Equal("", await _catalogue.InstallAsync([_catalogue.Rows[0]]));
         Assert.Empty(_winget.Asked);
     }

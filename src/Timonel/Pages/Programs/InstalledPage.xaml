@@ -15,7 +15,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel Spacing="12">
-            <Grid ColumnSpacing="8">
+            <Grid controls:Accessible.KeepsFocus="True" ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="100*" MaxWidth="360" />
                     <ColumnDefinition Width="Auto" />

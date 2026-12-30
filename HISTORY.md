@@ -70,6 +70,12 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
 - 2026-12-30 · AUD-064 · **Cerrada.** «Cancelar» solo se ve mientras se busca (`IsSearching`). Con una prueba unitaria, escrita en la laptop y sin ejecutar.
 - 2026-12-30 · AUD-067 · **Cerrada.** Desactivar una tarea que se ejecuta en otros momentos lo avisa y pregunta antes. El aviso tiene prueba unitaria, sin ejecutar; el diálogo no, porque en los UI tests la app no ve las tareas programadas.
 - 2026-12-30 · AUD-054, AUD-055, AUD-064 y AUD-067 · **Comprobadas** en la laptop, con las pruebas que se habían escrito sin ejecutar: 633 unitarias y 77 UI tests en verde con la app nativa. La pregunta de AUD-067 sigue sin verse en pantalla.
+- 2026-12-30 · AUD-047 · **Cerrada.** Un botón que se desactiva mientras tiene el foco lo conserva (`Accessible.KeepsFocus`), en todas las barras de botones, en Instalados, en Instalar y en «Buscar versión nueva». Los demás desactivados no se convierten en paradas del tabulador, que es lo que habría pasado poniendo `AllowFocusWhenDisabled` en todos. Dos UI tests, uno con una pregunta por medio; sin el arreglo fallan.
+- 2026-12-30 · AUD-048 · **Cerrada.** Las tres tarjetas de Inicio y las cinco de Rendimiento son encabezados de nivel 2. Con UI test. No oído con Narrador.
+- 2026-12-30 · AUD-049 · **Cerrada.** Los once ajustes con explicación la llevan en `HelpText`, y Abrir con Windows, el ejecutable que añadir y el atajo dicen además su error. Con UI test. No oído con Narrador.
+- 2026-12-30 · AUD-050 · **Cerrada.** Cada botón dice sobre qué actúa: «Quitar miapi», «Mostrar» y el identificador, «Deshacer el cambio de» y el servicio. Un UI test con los de Ajustes; los de los tres diálogos, sin prueba propia.
+- 2026-12-30 · AUD-051 · **Cerrada.** La fila de un proceso dice lo que lee y escribe, si no es cero, y las de Instalar y Actualizaciones, el identificador. Con pruebas unitarias.
+- 2026-12-30 · AUD-052 · **Cerrada.** El máximo baja a 262144 MB (256 GB), que WinUI escribe entero. Un UI test mira que no salga en notación científica.
 
 ## Tier 2 · Medio
 
@@ -600,6 +606,54 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
   - **Ubicación:** `src/Timonel/Pages/StartupPage.xaml:25`
   - **Qué hacer:** confirmar solo en este caso con el texto que hoy va después.
   - **Criterio de aceptación:** antes de desactivar una de estas tareas se dice que dejará de ejecutarse también en los demás momentos.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-047 · El foco salta cuando el botón que lo tiene se desactiva**
+  - **Área:** Accesibilidad · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Pages/Programs/UpdatesPage.xaml.cs:60-63`
+  - **Qué hacer:** `AllowFocusWhenDisabled="True"` en esos botones, como en «Medir consumo», o mover el foco a la lista.
+  - **Criterio de aceptación:** tras cada acción por teclado el foco queda en el mismo botón o en la fila afectada.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-048 · Los títulos de tarjeta de Rendimiento e Inicio no son encabezados**
+  - **Área:** Accesibilidad · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Pages/PerformancePage.xaml:46,69,92`
+  - **Qué hacer:** `AutomationProperties.HeadingLevel="Level2"` en esos títulos.
+  - **Criterio de aceptación:** la tecla de encabezados de Narrador recorre las tarjetas.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-049 · Las explicaciones de Ajustes no están ligadas a su interruptor**
+  - **Área:** Accesibilidad · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Pages/SettingsPage.xaml:68-73`
+  - **Qué hacer:** `AutomationProperties.DescribedBy` hacia el texto (o `FullDescription`) en cada control; lo mismo para el campo y su error.
+  - **Criterio de aceptación:** al enfocar cada interruptor, Narrador ofrece su explicación.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-050 · Botones «Quitar», «Mostrar» y «Deshacer» repetidos sin decir sobre qué actúan**
+  - **Área:** Accesibilidad · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Pages/SettingsPage.xaml:148-152`
+  - **Qué hacer:** `AutomationProperties.Name` con el objeto: «Quitar {nombre}», «Mostrar {id}», «Deshacer el cambio de {servicio}».
+  - **Criterio de aceptación:** cada botón tiene un nombre distinto.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-051 · El nombre leído de algunas filas omite datos visibles**
+  - **Área:** Accesibilidad · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Core/ViewModels/ProcessRow.cs:161`
+  - **Qué hacer:** añadir E/S a `ProcessRow.ToString` (cuando no sea cero) y el Id en catálogo y actualizaciones.
+  - **Criterio de aceptación:** pruebas unitarias de `ToString` con esos campos.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-052 · El límite de Auto-Kill se lee con su máximo en notación científica**
+  - **Área:** Accesibilidad · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Pages/SettingsPage.xaml:227`
+  - **Qué hacer:** bajar el máximo a un valor que WinUI escriba entero (por ejemplo 262144) y comprobarlo; si no basta, dar el nombre del cuadro interior a mano. Comprobar que el mínimo de los ajustes editados a mano sigue valiendo.
+  - **Criterio de aceptación:** el árbol UIA no contiene «e+06».
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
   - **Cierre:** 2026-12-30

@@ -20,6 +20,9 @@ public sealed record ServiceChangeLine(ServiceChange Change)
             $"de «{ServiceMessages.NameOf(Change.Original)}» a «{ServiceMessages.NameOf(Change.Current)}»",
             $"from “{ServiceMessages.NameOf(Change.Original)}” to “{ServiceMessages.NameOf(Change.Current)}”");
 
+    /// <summary>Lo que dice el lector de pantalla en su botón: todos ponen «Deshacer».</summary>
+    public string UndoText => T($"Deshacer el cambio de {Title}", $"Undo the change to {Title}");
+
     public override string ToString() => $"{Title}, {Name}, {Detail}";
 }
 

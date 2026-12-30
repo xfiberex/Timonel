@@ -20,9 +20,12 @@ public sealed class StartupTests : IDisposable
         Rows[0].Patterns.SelectionItem.Pattern.Select();
         AppSession.Until(() => _session.Find("DisableStartup").IsEnabled && !_session.Find("EnableStartup").IsEnabled, "No deja desactivar.");
 
+        _session.Find("DisableStartup").Focus();
         _session.Find("DisableStartup").AsButton().Invoke();
         AppSession.Until(() => Rows[0].Name.Contains(", Desactivado") && _session.HasText("Sigue instalado"), "No se desactiva.");
         AppSession.Until(() => _session.Find("EnableStartup").IsEnabled, "No deja volver a activar.");
+        AutomationElement used = _session.Find("DisableStartup");
+        Assert.True(!used.IsEnabled && used.Properties.HasKeyboardFocus.Value, "El botón pierde el foco al desactivarse.");
         _session.Find("EnableStartup").AsButton().Invoke();
         AppSession.Until(() => Rows[0].Name.Contains(", Activado"), "No se vuelve a activar.");
     }

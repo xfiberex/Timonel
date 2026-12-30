@@ -7,7 +7,7 @@ namespace Timonel.Controls;
 
 /// <summary>
 /// Una fila que baja a la línea siguiente lo que no cabe, en lugar de cortarlo. Lo alineado a la derecha se pega a ese lado mientras
-/// comparta línea. El <c>WrapPanel</c> de WinUI todavía es experimental.
+/// comparta línea. Sus botones no pierden el foco al desactivarse. El <c>WrapPanel</c> de WinUI todavía es experimental.
 /// </summary>
 public sealed partial class FlowPanel : Panel
 {
@@ -23,6 +23,8 @@ public sealed partial class FlowPanel : Panel
 
     private readonly HashSet<UIElement> _lowered = [];
     private List<Line> _lines = [];
+
+    public FlowPanel() => Accessible.SetKeepsFocus(this, true);
 
     /// <summary>La separación entre los de una misma línea.</summary>
     public double Spacing { get; set; } = 8;

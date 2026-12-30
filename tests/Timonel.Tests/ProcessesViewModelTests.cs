@@ -61,6 +61,24 @@ public sealed class ProcessesViewModelTests : IDisposable
         Assert.Equal("10", Assert.Single(_viewModel.Rows).IdText);
     }
 
+    /// <summary>La columna se ve y se puede ordenar por ella; con los que no leen ni escriben, decirlo sería ruido.</summary>
+    [Fact]
+    public async Task Row_SaysWhatItReadsAndWrites_OnlyIfItDoes()
+    {
+        await _viewModel.RefreshAsync();
+        _reader.Timestamp = TimeSpan.FromSeconds(1);
+        _reader.Processes[2] = _reader.Processes[2] with { IoBytes = 15 * 1024 };
+        await _viewModel.RefreshAsync();
+
+        ProcessRow node = _viewModel.Rows.Single(r => r.Name == "node");
+        Assert.EndsWith($", entrada y salida {node.IoText}", node.ToString());
+        Assert.StartsWith("15", node.IoText);
+        Assert.DoesNotContain("entrada y salida", _viewModel.Rows.Single(r => r.Name == "svchost").ToString());
+
+        _viewModel.Show(ProcessView.Users);
+        Assert.Contains("entrada y salida 15", Assert.Single(_viewModel.Rows).ToString());
+    }
+
     /// <summary>Cerrar «un usuario» sería cerrarlo todo, también Timonel.</summary>
     [Fact]
     public async Task Users_AddUpTheirProcesses_AndCannotBeClosed()

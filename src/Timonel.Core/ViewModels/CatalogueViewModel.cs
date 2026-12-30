@@ -28,7 +28,7 @@ public sealed partial class CatalogueRow(CatalogueProgram program) : ProgramRow
     {
         string version = VersionText.Length > 0 ? T($", versión {VersionText}", $", version {VersionText}") : "";
         string installed = IsInstalled ? T(", ya instalado", ", already installed") : "";
-        return $"{Name}{version}, {T("de", "from")} {SourceText}{installed}{SpokenStatus}";
+        return $"{Name}, {Program.Id}{version}, {T("de", "from")} {SourceText}{installed}{SpokenStatus}";
     }
 }
 

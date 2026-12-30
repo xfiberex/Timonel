@@ -31,7 +31,8 @@
                             VerticalAlignment="Center"
                             Click="OnShowClick"
                             Content="{controls:T Es='Mostrar', En='Show'}"
-                            Tag="{x:Bind Id}" />
+                            Tag="{x:Bind Id}"
+                            controls:Accessible.ActsOn="{x:Bind Id}" />
                     </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>

@@ -70,6 +70,9 @@ public sealed partial class ProcessRow(string key, string? parentKey, ProcessCol
     [ObservableProperty]
     public partial string IoText { get; private set; } = "";
 
+    /// <summary>Si lee o escribe algo. Con casi todos es que no, y decirlo en cada fila sería ruido.</summary>
+    private bool _hasIo;
+
     [ObservableProperty]
     public partial bool CanExpand { get; private set; }
 
@@ -110,6 +113,7 @@ public sealed partial class ProcessRow(string key, string? parentKey, ProcessCol
         CpuText = Format.FinePercent(group.Cpu, culture);
         MemoryText = Format.Bytes(group.MemoryBytes, culture);
         IoText = Format.Rate(group.IoRate, culture);
+        _hasIo = group.IoRate >= 1;
     }
 
     /// <summary>Rellena la fila de un proceso suelto, o dentro de su programa o su usuario.</summary>
@@ -146,6 +150,7 @@ public sealed partial class ProcessRow(string key, string? parentKey, ProcessCol
         CpuText = Format.FinePercent(cpu, culture);
         MemoryText = Format.Bytes(memory, culture);
         IoText = Format.Rate(io, culture);
+        _hasIo = io >= 1;
     }
 
     /// <summary>La fila leída de corrido: es lo que dice el lector de pantalla.</summary>
@@ -162,7 +167,8 @@ public sealed partial class ProcessRow(string key, string? parentKey, ProcessCol
             : AllPorts.Contains(',') ? $", {T("puertos", "ports")} {AllPorts}"
             : $", {T("puerto", "port")} {AllPorts}";
         string id = IdText.Length > 0 ? $", PID {IdText}" : "";
+        string io = _hasIo ? $", {T("entrada y salida", "input and output")} {IoText}" : "";
         string idle = IdleText.Length > 0 ? $", {IdleText}" : "";
-        return $"{Name}{GroupText.Of(CanExpand, IsExpanded, ParentName)}{detail}{id}{port}, CPU {CpuText}, {T("memoria", "memory")} {MemoryText}{state}{idle}";
+        return $"{Name}{GroupText.Of(CanExpand, IsExpanded, ParentName)}{detail}{id}{port}, CPU {CpuText}, {T("memoria", "memory")} {MemoryText}{io}{state}{idle}";
     }
 }

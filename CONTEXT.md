@@ -101,6 +101,10 @@ GitHub).
   (`isActionDefault: false`). Finalizar un solo programa no, como en el Administrador de tareas.
 - **Lo que aparece en la página se anuncia** con `controls:Accessible.Announces`: el `LiveSetting` de WinUI solo lo marca, no avisa. No se
   pone en lo que cambia en cada lectura. Lo que se desplaza sin tener dentro nada que coja el foco lleva `ScrollsWithKeyboard`.
+- **Un botón que se desactiva al pulsarlo conserva el foco** (`Accessible.KeepsFocus`). `FlowPanel` ya lo hace con los suyos; en otra
+  fila de botones se pone a mano. No se usa `AllowFocusWhenDisabled` directamente: cada botón apagado sería una parada del tabulador.
+- **Un ajuste lleva su explicación en `HelpText`**, y su error si lo tiene (`SettingsPage.Explain`). Un botón que se repite en cada fila dice
+  sobre qué actúa, con `Accessible.ActsOn`.
 - **Ningún ancho o alto fijo para un texto.** Las filas llevan `MinHeight`, y las columnas se multiplican por `TextScale`
   (`IScaledColumns` en las listas grandes, `{controls:Scaled}` en lo demás).
 - **Una fila de botones va en un `FlowPanel`**, no en un `StackPanel` horizontal, que corta lo que no cabe sin avisar.
@@ -239,4 +243,5 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | 2026-12-29 | Octava tanda: datos y procesos elevados | Cerradas AUD-068 a AUD-074 y AUD-134, todas de gravedad Bajo |
 | 2026-12-30 | Novena tanda: documentación | Cerradas AUD-098 a AUD-106. Ya no quedan abiertas de Documentación |
 | 2026-12-30 | Décima tanda: acciones por error | Cerradas AUD-054, AUD-055, AUD-064 y AUD-067, todas de gravedad Bajo |
+| 2026-12-30 | Undécima tanda: teclado y lector de pantalla | Cerradas AUD-047 a AUD-052, todas de gravedad Bajo |
 

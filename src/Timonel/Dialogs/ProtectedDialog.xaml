@@ -18,7 +18,7 @@
                 <DataTemplate x:DataType="x:String">
                     <Grid Padding="0,4">
                         <TextBlock VerticalAlignment="Center" Text="{x:Bind}" />
-                        <Button HorizontalAlignment="Right" Click="OnRemoveClick" Content="{controls:T Es='Quitar', En='Remove'}" Tag="{x:Bind}" />
+                        <Button HorizontalAlignment="Right" Click="OnRemoveClick" Content="{controls:T Es='Quitar', En='Remove'}" Tag="{x:Bind}" controls:Accessible.ActsOn="{x:Bind}" />
                     </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>

@@ -50,6 +50,54 @@ public sealed partial class AccessibilityTests : IDisposable
         Assert.True(cpu.Properties.IsKeyboardFocusable.Value);
     }
 
+    [Theory]
+    [InlineData("home", 3)]
+    [InlineData("performance", 4)]
+    public void Cards_CanBeReachedByHeadings(string section, int least)
+    {
+        _session.Open(section);
+        AppSession.Until(
+            () => _session.Window.FindAllDescendants(cf => cf.ByControlType(ControlType.Text)).Count(t => t.Properties.HeadingLevel.ValueOrDefault == HeadingLevel.Level2) >= least,
+            "Las tarjetas no tienen encabezado.");
+    }
+
+    [Fact]
+    public void Settings_ExplainThemselves_AndTellTheirErrors()
+    {
+        _session.Open("settings");
+        string[] ids = ["Language", "KeepInTray", "OpenWithWindows", "ProgramBox", "ZombieFinder", "AutoKill", "Hotkey", "SilentUpdates", "SinglePermission", "NotifyUpdates", "CheckForNewVersion"];
+        string[] help = [.. ids.Select(Help)];
+        Assert.All(help, h => Assert.True(h.Length > 30, "Algún ajuste no dice para qué es."));
+        Assert.Equal(help.Length, help.Distinct().Count());
+        Assert.StartsWith("Cierra sin preguntar", Help("AutoKill"));
+
+        _session.Find("ProgramBox").AsTextBox().Text = "svchost.exe";
+        _session.Find("AddProgram").AsButton().Invoke();
+        AppSession.Until(() => Help("ProgramBox").StartsWith("Windows depende de él", StringComparison.Ordinal) && Help("ProgramBox").EndsWith(help[3], StringComparison.Ordinal), "El campo no dice su error.");
+
+        // WinUI escribe el máximo en el nombre del cuadro, y con siete cifras lo hacía en notación científica.
+        string[] limit = [.. _session.Find("AutoKillMegabytes").FindAllDescendants().Select(e => e.Properties.Name.ValueOrDefault ?? "")];
+        Assert.Contains(limit, n => n.Contains("262144", StringComparison.Ordinal));
+        Assert.DoesNotContain(limit, n => n.Contains("e+", StringComparison.Ordinal));
+
+        string Help(string id) => _session.Find(id).Properties.HelpText.ValueOrDefault ?? "";
+    }
+
+    [Fact]
+    public void RepeatedButtons_SayWhatTheyActOn()
+    {
+        _session.Open("settings");
+        foreach (string program in new[] { "miapi", "otra" })
+        {
+            _session.Find("ProgramBox").AsTextBox().Text = program + ".exe";
+            _session.Find("AddProgram").AsButton().Invoke();
+            AppSession.Until(() => _session.Texts.Contains(program), "No se añade.");
+        }
+
+        _session.Press("Quitar miapi", ControlType.Hyperlink);
+        AppSession.Until(() => !_session.Texts.Contains("miapi") && _session.Texts.Contains("otra"), "No quita el que dice.");
+    }
+
     /// <summary>Sin nada que coja el foco, lo que queda bajo el borde solo se vería con el ratón.</summary>
     [Fact]
     public void Page_CanBeReached_OnlyWhenItDoesNotFit()

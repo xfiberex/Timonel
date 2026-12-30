@@ -149,7 +149,7 @@ public sealed class ProgramsTests : IDisposable
         await _viewModel.CheckAsync();
 
         Assert.Equal(["Beta", "Gama", "Zeta"], Names);
-        Assert.Equal("Beta, versión 1.0, disponible 1.1, cambio menor", _viewModel.Rows[0].ToString());
+        Assert.Equal($"Beta, {_viewModel.Rows[0].Update.Id}, versión 1.0, disponible 1.1, cambio menor", _viewModel.Rows[0].ToString());
         Assert.Equal(["Beta", "Zeta"], _viewModel.ForAll().Select(r => r.Name));
     }
 

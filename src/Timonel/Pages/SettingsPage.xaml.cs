@@ -37,6 +37,9 @@ public sealed partial class SettingsPage : Page
 
     public static Visibility HasText(string text) => text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
+    /// <summary>Lo que un lector de pantalla dice de un ajuste además de su nombre. Si algo ha ido mal, eso va delante.</summary>
+    public static string Explain(string help, string error) => error.Length > 0 ? $"{error} {help}" : help;
+
     private void OnAppUpdateChanged(object? sender, PropertyChangedEventArgs e) => UpdateButtons();
 
     private void UpdateButtons()

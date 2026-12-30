@@ -14,6 +14,10 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 - In Startup, disabling a scheduled task that also runs at other times warns you first that it will stop running at all of them.
 
 ### Fixed
+- With the keyboard, the focus no longer jumps elsewhere when the button you just pressed is disabled while Timonel works.
+- A screen reader now says what each setting is for, what error it has, and what each “Remove”, “Show” or “Undo” acts on. It also says what a
+  process reads and writes, and the identifier of each program in Install and Updates, and it can jump between the cards in Home and
+  Performance.
 - Large files no longer shows a “Cancel” that did nothing while files are being moved to the Recycle Bin.
 
 ## [0.5.0] — 2026-12-29

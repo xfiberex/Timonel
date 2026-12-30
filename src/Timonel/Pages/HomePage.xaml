@@ -28,7 +28,7 @@
                 <StackPanel Spacing="20">
                     <StackPanel Spacing="6">
                         <Grid>
-                            <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="CPU" />
+                            <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource BodyStrongTextBlockStyle}" Text="CPU" />
                             <TextBlock
                                 HorizontalAlignment="Right"
                                 AutomationProperties.AutomationId="CpuText"
@@ -39,7 +39,7 @@
 
                     <StackPanel Spacing="6">
                         <Grid>
-                            <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{controls:T Es='Memoria', En='Memory'}" />
+                            <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{controls:T Es='Memoria', En='Memory'}" />
                             <TextBlock
                                 HorizontalAlignment="Right"
                                 AutomationProperties.AutomationId="MemoryText"
@@ -51,7 +51,7 @@
 
                     <StackPanel Spacing="6">
                         <Grid>
-                            <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.DriveTitle, Mode=OneWay}" />
+                            <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.DriveTitle, Mode=OneWay}" />
                             <TextBlock
                                 HorizontalAlignment="Right"
                                 AutomationProperties.AutomationId="DriveText"

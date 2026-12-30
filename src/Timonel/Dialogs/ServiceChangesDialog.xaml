@@ -30,6 +30,7 @@
                         <Button
                             Grid.Column="1"
                             VerticalAlignment="Center"
+                            AutomationProperties.Name="{x:Bind UndoText}"
                             Click="OnUndoClick"
                             Content="{controls:T Es='Deshacer', En='Undo'}"
                             Tag="{x:Bind}" />

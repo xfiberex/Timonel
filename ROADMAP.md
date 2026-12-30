@@ -108,11 +108,11 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su com
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 0 | 1 | — |
 | 2 · Medio | 0 | 28 | — |
-| 3 · Bajo | 48 | 35 | 37 · 11 · 0 |
+| 3 · Bajo | 42 | 41 | 31 · 11 · 0 |
 | 4 · Propuestas | 21 | 1 | 16 · 5 · 0 |
-| **Total** | **69** | **65** | **53 · 16 · 0** |
+| **Total** | **63** | **71** | **47 · 16 · 0** |
 
-**Abiertas por área:** Refactorización 18 · UI/UX 13 · Accesibilidad 9 · DevOps 8 · Rendimiento 7 · QA 6 · Seguridad 3 · Redacción 2 · Arquitectura 2 · Código 1
+**Abiertas por área:** Refactorización 18 · UI/UX 13 · DevOps 8 · Rendimiento 7 · QA 6 · Seguridad 3 · Accesibilidad 3 · Redacción 2 · Arquitectura 2 · Código 1
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -162,48 +162,6 @@ Sin tareas abiertas.
   - **Ubicación:** `tools/measure.ps1:65-75`
   - **Qué hacer:** carpeta de datos temporal con ajustes fijados; escenario de 20 vueltas por las secciones midiendo al final; escenario en bandeja con las vigilancias encendidas; arranque en varias tandas y hasta un elemento con datos vía UI Automation; anotar también el pico.
   - **Criterio de aceptación:** el script da filas «tras 20 vueltas» y «bandeja con vigilancias», y su resultado no cambia con los ajustes del usuario.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-047 · El foco salta cuando el botón que lo tiene se desactiva**
-  - **Área:** Accesibilidad · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/Programs/UpdatesPage.xaml.cs:60-63`
-  - **Qué hacer:** `AllowFocusWhenDisabled="True"` en esos botones, como en «Medir consumo», o mover el foco a la lista.
-  - **Criterio de aceptación:** tras cada acción por teclado el foco queda en el mismo botón o en la fila afectada.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-048 · Los títulos de tarjeta de Rendimiento e Inicio no son encabezados**
-  - **Área:** Accesibilidad · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/PerformancePage.xaml:46,69,92`
-  - **Qué hacer:** `AutomationProperties.HeadingLevel="Level2"` en esos títulos.
-  - **Criterio de aceptación:** la tecla de encabezados de Narrador recorre las tarjetas.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-049 · Las explicaciones de Ajustes no están ligadas a su interruptor**
-  - **Área:** Accesibilidad · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/SettingsPage.xaml:68-73`
-  - **Qué hacer:** `AutomationProperties.DescribedBy` hacia el texto (o `FullDescription`) en cada control; lo mismo para el campo y su error.
-  - **Criterio de aceptación:** al enfocar cada interruptor, Narrador ofrece su explicación.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-050 · Botones «Quitar», «Mostrar» y «Deshacer» repetidos sin decir sobre qué actúan**
-  - **Área:** Accesibilidad · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/SettingsPage.xaml:148-152`
-  - **Qué hacer:** `AutomationProperties.Name` con el objeto: «Quitar {nombre}», «Mostrar {id}», «Deshacer el cambio de {servicio}».
-  - **Criterio de aceptación:** cada botón tiene un nombre distinto.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-051 · El nombre leído de algunas filas omite datos visibles**
-  - **Área:** Accesibilidad · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/ViewModels/ProcessRow.cs:161`
-  - **Qué hacer:** añadir E/S a `ProcessRow.ToString` (cuando no sea cero) y el Id en catálogo y actualizaciones.
-  - **Criterio de aceptación:** pruebas unitarias de `ToString` con esos campos.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-052 · El límite de Auto-Kill se lee con su máximo en notación científica**
-  - **Área:** Accesibilidad · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/SettingsPage.xaml:227`
-  - **Qué hacer:** bajar el máximo a un valor que WinUI escriba entero (por ejemplo 262144) y comprobarlo; si no basta, dar el nombre del cuadro interior a mano. Comprobar que el mínimo de los ajustes editados a mano sigue valiendo.
-  - **Criterio de aceptación:** el árbol UIA no contiene «e+06».
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-053 · Cada consulta de actualizaciones rehace las filas y se lleva la selección y el motivo de los fallos**

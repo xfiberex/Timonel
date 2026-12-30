@@ -37,7 +37,7 @@ public sealed class UpdateRow(ProgramUpdate update) : ProgramRow
         string jump = kind.Length == 0 ? ""
             : ProgramVersion.Jump(Update.Installed, Update.Available) == VersionJump.Patch ? T(", cambio de parche", ", patch change")
             : T($", cambio {kind}", $", {kind} change");
-        return $"{Name}, {T("versión", "version")} {InstalledText}, {T("disponible", "available")} {Update.Available}{jump}{SpokenStatus}";
+        return $"{Name}, {Update.Id}, {T("versión", "version")} {InstalledText}, {T("disponible", "available")} {Update.Available}{jump}{SpokenStatus}";
     }
 }
 

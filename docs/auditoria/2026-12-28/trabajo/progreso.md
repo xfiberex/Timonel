@@ -228,3 +228,13 @@ Evitar acciones por error: AUD-054, AUD-055, AUD-064 y AUD-067. En la laptop y e
 **Siguiente acción:** esa comprobación. Después, las 48 de gravedad Bajo que quedan.
 
 **Comprobada después, el mismo día y en la laptop:** 633 unitarias y 77 UI tests en verde con la app nativa. Los mismos pasos que `verify.ps1 -Full`, pero con los UI tests de 3 en 3 grupos, porque la memoria libre llegó a bajar a 546 MB. Falló al principio `Page_CanBeReached_OnlyWhenItDoesNotFit`: pedía 500 píxeles, y al 125 % de escala el mínimo de la ventana son 625. Corregida la prueba, que ahora sigue la escala; se repitieron ella y las de accesibilidad, no las 77. Falta ver en pantalla la pregunta de desactivar una tarea.
+
+## Fase 2 · Tanda 11
+
+Teclado y lector de pantalla: AUD-047 a AUD-052. En la laptop y en la conversación principal, sin subagentes. 634 unitarias y 81 UI tests en verde con la app nativa, con los UI tests de 3 en 3 grupos.
+
+AUD-047 no se hizo como proponía el informe: con `AllowFocusWhenDisabled` fijo, cada botón apagado sería una parada del tabulador. Se pone solo mientras el botón tiene el foco. Comprobado que las pruebas fallan sin ello.
+
+**Sin comprobar:** nada se ha oído con Narrador, solo lo que recibe por UI Automation. Los nombres de los botones de Protegidos, Actualizaciones ocultas y Deshacer cambios no tienen prueba.
+
+**Siguiente acción:** las 42 de gravedad Bajo que quedan.
