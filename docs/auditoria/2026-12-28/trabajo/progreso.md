@@ -226,3 +226,5 @@ Evitar acciones por error: AUD-054, AUD-055, AUD-064 y AUD-067. En la laptop y e
 **Sin comprobar:** todo lo que se ejecuta. En la laptop solo se ha compilado: falta `verify.ps1 -Full` en el de sobremesa, y ver en pantalla la pregunta de «Vaciar» y la de desactivar una tarea que se ejecuta en otros momentos, que ningún UI test puede abrir.
 
 **Siguiente acción:** esa comprobación. Después, las 48 de gravedad Bajo que quedan.
+
+**Comprobada después, el mismo día y en la laptop:** 633 unitarias y 77 UI tests en verde con la app nativa. Los mismos pasos que `verify.ps1 -Full`, pero con los UI tests de 3 en 3 grupos, porque la memoria libre llegó a bajar a 546 MB. Falló al principio `Page_CanBeReached_OnlyWhenItDoesNotFit`: pedía 500 píxeles, y al 125 % de escala el mínimo de la ventana son 625. Corregida la prueba, que ahora sigue la escala; se repitieron ella y las de accesibilidad, no las 77. Falta ver en pantalla la pregunta de desactivar una tarea.

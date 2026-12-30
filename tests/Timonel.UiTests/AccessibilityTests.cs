@@ -1,11 +1,12 @@
 using System.Collections.Concurrent;
+using System.Runtime.InteropServices;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
 
 namespace Timonel.UiTests;
 
 /// <summary>Lo que recibe un lector de pantalla y a lo que se llega con el teclado.</summary>
-public sealed class AccessibilityTests : IDisposable
+public sealed partial class AccessibilityTests : IDisposable
 {
     private readonly AppSession _session = new();
 
@@ -65,15 +66,22 @@ public sealed class AccessibilityTests : IDisposable
         AppSession.Until(() => !IsScrollable && !IsFocusable, "Se para en ella sin nada que desplazar.");
     }
 
-    /// <summary>Cambia el tamaño y espera a que la página se haya colocado.</summary>
+    /// <summary>
+    /// Cambia el tamaño y espera a que la página se haya colocado. Las medidas son a escala 100 %, como el mínimo de la ventana: al 125 %,
+    /// Windows no la deja bajar de 625 píxeles.
+    /// </summary>
     private void Resize(int width, int height)
     {
-        _session.Window.Patterns.Transform.Pattern.Resize(width, height);
-        AppSession.Until(() => Math.Abs(_session.Window.BoundingRectangle.Width - width) < 20, "La ventana no cambia de tamaño.");
+        double scale = GetDpiForWindow(_session.Window.Properties.NativeWindowHandle.Value) / 96.0;
+        _session.Window.Patterns.Transform.Pattern.Resize(width * scale, height * scale);
+        AppSession.Until(() => Math.Abs(_session.Window.BoundingRectangle.Width - width * scale) < 20, "La ventana no cambia de tamaño.");
         Thread.Sleep(700);
     }
 
     private bool IsScrollable => _session.Find("PageScroll").Patterns.Scroll.Pattern.VerticallyScrollable.Value;
 
     private bool IsFocusable => _session.Find("PageScroll").Properties.IsKeyboardFocusable.Value;
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetDpiForWindow(nint window);
 }

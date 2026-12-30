@@ -69,6 +69,7 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
 - 2026-12-30 · AUD-055 · **Cerrada.** «Vaciar» pregunta dentro del mismo diálogo, y lo que borra es otro botón en otro sitio, así que un doble clic tampoco borra nada. Vale para los dos historiales. Con un UI test, escrito en la laptop y sin ejecutar.
 - 2026-12-30 · AUD-064 · **Cerrada.** «Cancelar» solo se ve mientras se busca (`IsSearching`). Con una prueba unitaria, escrita en la laptop y sin ejecutar.
 - 2026-12-30 · AUD-067 · **Cerrada.** Desactivar una tarea que se ejecuta en otros momentos lo avisa y pregunta antes. El aviso tiene prueba unitaria, sin ejecutar; el diálogo no, porque en los UI tests la app no ve las tareas programadas.
+- 2026-12-30 · AUD-054, AUD-055, AUD-064 y AUD-067 · **Comprobadas** en la laptop, con las pruebas que se habían escrito sin ejecutar: 633 unitarias y 77 UI tests en verde con la app nativa. La pregunta de AUD-067 sigue sin verse en pantalla.
 
 ## Tier 2 · Medio
 
