@@ -128,7 +128,7 @@ public sealed partial class PerformanceViewModel : ObservableObject
         HasGpu = reading.Gpus.Count > 0;
         Gpu = [.. history.Select(s => s.Gpu)];
         GpuText = Percent(last.Gpu);
-        
+
         // Sin dato en la gráfica tampoco lo hay para cada una: la lectura anterior es de antes de una pausa.
         double seconds = last.Gpu is null || _previous is null ? 0 : (reading.Timestamp - _previous.Timestamp).TotalSeconds;
         GpuDetail = string.Join("\n", reading.Gpus.Select(g => Describe(g, seconds, isAlone: reading.Gpus.Count == 1)));

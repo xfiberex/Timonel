@@ -110,6 +110,7 @@ dotnet run --project src/Timonel
 | Ensayar el instalador sin tocar el equipo | `.\installer\test.ps1` |
 | Ver qué se publicaría, sin publicar nada | `.\release.ps1 -Version X.Y.Z -DryRun` |
 | Publicar una versión | `.\release.ps1 -Version X.Y.Z` |
+| Terminar una que falló al subirse a GitHub | `.\release.ps1 -Version X.Y.Z -Resume` |
 
 GitHub pasa `.\verify.ps1` en cada `push` a `main` y en cada *pull request*. Al cambiar de SDK, cambia también su versión en
 `.github/workflows/verify.yml`.

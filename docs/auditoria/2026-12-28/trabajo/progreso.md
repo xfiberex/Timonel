@@ -244,3 +244,13 @@ AUD-047 no se hizo como proponía el informe: con `AllowFocusWhenDisabled` fijo,
 AUD-132, pedida por el usuario ahora que el repositorio es público. Probado antes en una rama temporal, ya borrada: en verde tarda 3 minutos con las 634 unitarias, y con un error de compilación a propósito sale en rojo.
 
 No usa `global.json`, como proponía el informe: con `latestFeature` instalaría el SDK más nuevo, y los `packages.lock.json` solo valen con el que los escribió. Tiene que ver con AUD-133, que sigue abierta.
+
+## Fase 2 · Tanda 12
+
+Publicación y diagnóstico: AUD-107, AUD-108, AUD-109 y AUD-111. En la laptop y en la conversación principal, sin subagentes. `verify.ps1` en verde con 634 unitarias, 81 UI tests con la app nativa e `installer\test.ps1` entero.
+
+`release.ps1` se probó en una copia que no podía publicar: un repositorio local haciendo de GitHub, un `gh` de mentira y un instalador simulado. Salió a la luz que el modo estricto a secas era peor que nada: con `Continue`, el error de una variable mal escrita se salta la comprobación entera.
+
+**Sin comprobar:** `-Resume` contra el GitHub de verdad, y el aviso de que falta Inno Setup.
+
+**Siguiente acción:** las 38 de gravedad Bajo que quedan. «Sin publicar» tiene ya cambios de tres tandas.

@@ -77,6 +77,10 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
 - 2026-12-30 · AUD-051 · **Cerrada.** La fila de un proceso dice lo que lee y escribe, si no es cero, y las de Instalar y Actualizaciones, el identificador. Con pruebas unitarias.
 - 2026-12-30 · AUD-052 · **Cerrada.** El máximo baja a 262144 MB (256 GB), que WinUI escribe entero. Un UI test mira que no salga en notación científica.
 - 2026-12-30 · AUD-132 · **Cerrada.** `verify.ps1` sin `-Full` en cada `push` a `main` y en cada *pull request*, con permiso solo de lectura y las dos acciones fijadas por SHA. El SDK va con su versión exacta y no con `global.json`, porque los `packages.lock.json` no valen con otro. Probado en una rama temporal: 634 unitarias en verde en 3 minutos, y en rojo con un error a propósito.
+- 2026-12-30 · AUD-107 · **Cerrada.** `release.ps1 -Resume` termina un corte que se quedó a medias al subirlo o al crear el release, con el instalador que ya se compiló; se niega si no es ese. Los dos avisos dan la orden completa. Probado en un repositorio aparte, con un GitHub de mentira: falla el push, falla el release, otro instalador y corte sin empezar.
+- 2026-12-30 · AUD-108 · **Cerrada.** Con Timonel abierto, `-DryRun` se para en un segundo, y también sin Inno Setup, esto último sin probar. `release.ps1` va en modo estricto y con un `catch` general: con `Continue`, un error dentro de una comprobación se la habría saltado. Una variable mal escrita a propósito lo para.
+- 2026-12-30 · AUD-109 · **Cerrada.** Cada entrada dice la versión de Timonel, la de Windows y la arquitectura, y se anotan los fallos de otros hilos. Comprobado con una copia nativa que falla en un hilo, con ventana y sin ella. Sin símbolos: en nativo, `DebugType` no añade números de línea.
+- 2026-12-30 · AUD-111 · **Cerrada.** `.gitattributes` fija CRLF en la carpeta en cualquier equipo, y `verify.ps1` pasa también `dotnet format whitespace`. Un archivo con LF y otro con un tabulador lo hacen fallar. Solo hubo que retocar cuatro líneas.
 
 ## Tier 2 · Medio
 
@@ -662,6 +666,38 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
   - **Ubicación:** `src/Timonel/Pages/SettingsPage.xaml:227`
   - **Qué hacer:** bajar el máximo a un valor que WinUI escriba entero (por ejemplo 262144) y comprobarlo; si no basta, dar el nombre del cuadro interior a mano. Comprobar que el mínimo de los ajustes editados a mano sigue valiendo.
   - **Criterio de aceptación:** el árbol UIA no contiene «e+06».
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-107 · Si falla el push, el corte no se puede retomar con el script y el aviso no dice cómo terminarlo**
+  - **Área:** DevOps · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `release.ps1:256`
+  - **Qué hacer:** escribir `$notesFile` antes del push e imprimir el comando completo como en la línea 263; o un `-ResumeRelease` que acepte la etiqueta existente si apunta a `HEAD` y solo haga push y release.
+  - **Criterio de aceptación:** con el remoto inaccesible en el push, el mensaje ofrece un camino que termina el release sin editar nada a mano.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-108 · Requisitos del instalador comprobados tarde y script sin modo estricto**
+  - **Área:** DevOps · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `release.ps1:145-175`
+  - **Qué hacer:** mover la búsqueda de `ISCC.exe` a una función de `common.ps1` y llamarla junto con `Get-Process Timonel` en el paso 1; añadir `Set-StrictMode -Version Latest` y probar con `-DryRun`.
+  - **Criterio de aceptación:** con Timonel abierto, `-DryRun` aborta en segundos.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-109 · `crash.log` no dice la versión y no recoge los fallos de hilos secundarios**
+  - **Área:** DevOps · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Shell/CrashLog.cs:30`
+  - **Qué hacer:** añadir versión y `Environment.OSVersion` a la línea de cabecera; enganchar `AppDomain.CurrentDomain.UnhandledException` en `Program.Main`; valorar `DebugType=embedded` en la publicación (pone números de línea; las rutas de compilación se neutralizan con `ContinuousIntegrationBuild=true`).
+  - **Criterio de aceptación:** una excepción lanzada en un `new Thread` de una compilación de prueba deja una entrada en `crash.log` con la versión.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-111 · El formato de `.editorconfig` (finales de línea, sangrado) no lo comprueba nadie**
+  - **Área:** DevOps · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `.editorconfig:1,7`
+  - **Qué hacer:** `* text=auto eol=crlf` en `.gitattributes`, renormalizar y añadir `dotnet format whitespace --verify-no-changes` a `verify.ps1`.
+  - **Criterio de aceptación:** un `.cs` con LF o sangrado con tabuladores hace fallar `verify.ps1`.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
   - **Cierre:** 2026-12-30

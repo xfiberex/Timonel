@@ -31,6 +31,10 @@
 .PARAMETER VerifyOnly
     Solo el paso 7, sobre una versión ya publicada.
 
+.PARAMETER Resume
+    Termina un corte que se quedó a medias al subirlo a GitHub: con el commit, la etiqueta y el instalador que ya se hicieron, sigue
+    desde el paso 5. No compila ni prueba nada, y se niega si algo de eso ha cambiado.
+
 .EXAMPLE
     .\release.ps1 -Version 0.2.0
 
@@ -40,18 +44,28 @@
     .\release.ps1 -Version 0.2.0 -DryRun
     .\release.ps1 -Version 0.2.0 -SkipTests
     .\release.ps1 -Version 0.2.0 -VerifyOnly
+
+.EXAMPLE
+    .\release.ps1 -Version 0.2.0 -Resume
+
+    Después de un fallo de red al subirla.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Version,
     [switch]$DryRun,
     [switch]$SkipTests,
-    [switch]$VerifyOnly
+    [switch]$VerifyOnly,
+    [switch]$Resume
 )
 
 # Los programas nativos se comprueban por su código de salida. En PowerShell 5.1, con Stop, uno que escriba en stderr aborta
 # el script aunque termine bien, y git siempre escribe ahí: moriría a mitad de publicar.
 $ErrorActionPreference = "Continue"
+
+# Una variable mal escrita da un error, y no un valor vacío. Con Continue, ese error solo saltaría la línea, que puede ser una de las que
+# impiden publicar: por eso todo va dentro de un try con su catch, que lo para.
+Set-StrictMode -Version Latest
 
 $root = $PSScriptRoot
 $repository = "xfiberex/Timonel"
@@ -64,6 +78,9 @@ $changelogs = [ordered]@{
 $setupName = "Timonel-Setup-$Version.exe"
 $setup = Join-Path $root "installer\Output\$setupName"
 $tested = Join-Path ([IO.Path]::GetTempPath()) "timonel-dry-run.txt"
+
+# Qué se iba a subir, por si falla: el commit y el SHA-256 del instalador. Lo lee -Resume.
+$halfway = Join-Path ([IO.Path]::GetTempPath()) "timonel-release-$Version.txt"
 
 function Info([string]$text) { Write-Host "==> $text" -ForegroundColor Cyan }
 function Ok([string]$text) { Write-Host "[OK] $text" -ForegroundColor Green }
@@ -93,8 +110,14 @@ function Get-Notes([string]$path, [string]$title) {
     ($lines -join "`n").Trim()
 }
 
+# Los otros scripts no están escritos para el modo estricto, que se hereda.
+function Invoke-Script([string]$path, [switch]$Full) {
+    Set-StrictMode -Off
+    if ($Full) { & (Join-Path $root $path) -Full } else { & (Join-Path $root $path) }
+}
+
 function Get-Gh {
-    $gh = (Get-Command gh -ErrorAction SilentlyContinue).Source
+    $gh = Get-Command gh -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source
     if (-not $gh) { Die "Falta GitHub CLI: winget install GitHub.cli" }
     & $gh auth status 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { Die "GitHub CLI no tiene sesión: gh auth login" }
@@ -110,7 +133,7 @@ function Test-Release([string]$gh, [bool]$isPrivate, [string]$localHash) {
             else { Invoke-RestMethod "https://api.github.com/repos/$repository/releases/latest" -UserAgent Timonel -ErrorAction Stop }
         if ($latest.tag_name -ne $tag) { $problems += "GitHub dice que la última es $($latest.tag_name), y no $tag." }
         foreach ($name in $setupName, "$setupName.sha256") {
-            if ($latest.assets.name -notcontains $name) { $problems += "Falta $name en el release." }
+            if (@($latest.assets | ForEach-Object { $_.name }) -notcontains $name) { $problems += "Falta $name en el release." }
         }
     } catch {
         $problems += "GitHub no contesta: $($_.Exception.Message)"
@@ -140,10 +163,59 @@ function Show-Result([string[]]$problems, [bool]$isPrivate) {
     if ($isPrivate) { Warn "El repositorio es privado: los Timonel instalados no verán esta versión hasta que lo hagas público." }
 }
 
+# Las notas de los dos idiomas, juntas. Timonel enseña solo el suyo, y corta por estos dos títulos: ver AppRelease.
+function Join-Notes([string]$es, [string]$en) {
+    @"
+$es
+
+## English
+
+$en
+
+## Descarga / Download
+
+``$setupName`` — Windows 10 (19041) u 11, 64 bits. No está firmado, así que Windows avisará de que no conoce al editor. / Not signed, so Windows will warn about an unknown publisher.
+"@ -replace "`r`n", "`n"
+}
+
+# Pasos 5 a 7, desde la etiqueta. Se puede repetir: lo que ya esté en GitHub no se vuelve a subir.
+function Publish-Tag([string]$gh, [bool]$isPrivate, [string]$body, [string]$localHash) {
+    $again = "Cuando se arregle, termínala con: .\release.ps1 -Version $Version -Resume"
+    Info "Subiendo a GitHub"
+    & git push --atomic origin main $tag 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+    if ($LASTEXITCODE -ne 0) { Die "No se subió nada. $again" }
+
+    # ── 6. Release ────────────────────────────────────────────────────────
+    & $gh release view $tag --repo $repository 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        $notesFile = Join-Path ([IO.Path]::GetTempPath()) "timonel-notes-$Version.md"
+        Write-Text $notesFile $body
+        & $gh release create $tag --repo $repository --title "Timonel $Version" --notes-file $notesFile $setup "$setup.sha256" | Out-Host
+        $isCreated = $LASTEXITCODE -eq 0
+        Remove-Item $notesFile -ErrorAction SilentlyContinue
+        if (-not $isCreated) { Die "La etiqueta está subida, pero falta el release. $again" }
+    }
+
+    # ── 7. Comprobar lo publicado ─────────────────────────────────────────
+    Info "Comprobando lo publicado"
+    $problems = Test-Release $gh $isPrivate $localHash
+    if (-not $problems) { Remove-Item $halfway -ErrorAction SilentlyContinue }
+    Show-Result $problems $isPrivate
+}
+
 Push-Location $root
 try {
     # ── 1. Comprobaciones ─────────────────────────────────────────────────
     if ($Version -notmatch '^\d{1,5}\.\d{1,5}\.\d{1,5}$') { Die "La versión tiene que ser X.Y.Z." }
+    if (@($DryRun, $SkipTests, $VerifyOnly, $Resume | Where-Object { $_ }).Count -gt 1) { Die "-DryRun, -SkipTests, -VerifyOnly y -Resume no se combinan." }
+
+    # Antes que nada, lo que si no se descubriría después de varios minutos de pruebas.
+    if (-not $VerifyOnly -and -not $Resume) {
+        . (Join-Path $root "installer\common.ps1")
+        if (-not (Get-InnoSetup)) { Die "Falta Inno Setup 6: winget install JRSoftware.InnoSetup" }
+        if (-not $SkipTests -and (Get-Process Timonel -ErrorAction SilentlyContinue)) { Die "Cierra Timonel antes; mira también en la bandeja. El ensayo del instalador lo necesita cerrado." }
+    }
+
     $gh = Get-Gh
     $isPrivate = (& $gh repo view $repository --json isPrivate --jq .isPrivate) -eq "true"
     if ($LASTEXITCODE -ne 0) { Die "No se pudo consultar $repository en GitHub." }
@@ -160,7 +232,18 @@ try {
     & git fetch --quiet --tags origin 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { Die "No se pudo consultar GitHub con git." }
     if ([int](& git rev-list --count "HEAD..origin/main") -gt 0) { Die "GitHub tiene commits que aquí faltan: git pull" }
-    if (& git tag --list $tag) { Die "La etiqueta $tag ya existe." }
+
+    if ($Resume) {
+        if (-not (& git tag --list $tag) -or (& git rev-parse "$tag^{commit}") -ne (& git rev-parse HEAD)) { Die "La etiqueta $tag no está en este commit: no hay nada que retomar." }
+        $hash = if ((Test-Path $setup) -and (Test-Path "$setup.sha256")) { (Get-FileHash $setup -Algorithm SHA256).Hash } else { "" }
+        if (-not (Test-Path $halfway) -or -not $hash -or (Read-Text $halfway).Trim() -ne "$(& git rev-parse HEAD) $hash" -or (Read-Text "$setup.sha256") -notmatch "^$hash\b") {
+            Die "El instalador de installer\Output no es el que se compiló para $tag. Si la etiqueta no llegó a GitHub, bórrala con «git tag -d $tag» y repite el corte entero; si llegó, publica la versión siguiente."
+        }
+        Publish-Tag $gh $isPrivate (Join-Notes (Get-Notes $changelogs.es.Path $Version) (Get-Notes $changelogs.en.Path $Version)) $hash
+        exit 0
+    }
+
+    if (& git tag --list $tag) { Die "La etiqueta $tag ya existe. Si su corte se quedó a medias: .\release.ps1 -Version $Version -Resume" }
 
     $last = & git tag --list "v*" | Where-Object { $_ -match '^v\d+\.\d+\.\d+$' } | ForEach-Object { [version]$_.Substring(1) } | Sort-Object | Select-Object -Last 1
     if ($last -and [version]$Version -le $last) { Die "$Version no es más nueva que la última, $last, y Timonel no la ofrecería." }
@@ -174,19 +257,7 @@ try {
         if ($log.IsPending) { $notes[$language] = Get-Notes $log.Path $log.Pending }
         if (-not $notes[$language]) { Die "$(Split-Path $log.Path -Leaf) no dice qué cambia: escríbelo en «$($log.Pending)»." }
     }
-
-    # Timonel enseña solo su idioma, y corta por estos dos títulos: ver AppRelease.
-    $body = @"
-$($notes.es)
-
-## English
-
-$($notes.en)
-
-## Descarga / Download
-
-``$setupName`` — Windows 10 (19041) u 11, 64 bits. No está firmado, así que Windows avisará de que no conoce al editor. / Not signed, so Windows will warn about an unknown publisher.
-"@ -replace "`r`n", "`n"
+    $body = Join-Notes $notes.es $notes.en
 
     # ── 3. Pruebas ────────────────────────────────────────────────────────
     $head = & git rev-parse HEAD
@@ -195,10 +266,10 @@ $($notes.en)
         Warn "Pruebas omitidas: ya pasaron en un -DryRun sobre $($head.Substring(0, 7))."
     } else {
         Info "Verificando el repositorio, con los UI tests"
-        & (Join-Path $root "verify.ps1") -Full
+        Invoke-Script "verify.ps1" -Full
         if ($LASTEXITCODE -ne 0) { Die "La verificación ha fallado. No se ha publicado nada." }
         Info "Ensayando el instalador"
-        & (Join-Path $root "installer\test.ps1")
+        Invoke-Script "installer\test.ps1"
         if ($LASTEXITCODE -ne 0) { Die "El ensayo del instalador ha fallado. No se ha publicado nada." }
         Write-Text $tested $head
     }
@@ -232,7 +303,7 @@ $($notes.en)
         }
 
         Info "Compilando el instalador"
-        & (Join-Path $root "installer\build.ps1")
+        Invoke-Script "installer\build.ps1"
         if (-not (Test-Path $setup) -or -not (Test-Path "$setup.sha256")) { throw "No se ha creado $setupName." }
         $localHash = (Get-FileHash $setup -Algorithm SHA256).Hash
 
@@ -259,21 +330,10 @@ $($notes.en)
     & git tag -a $tag -m "Timonel $tag"
     if ($LASTEXITCODE -ne 0) { Die "No se pudo crear la etiqueta. El commit está hecho, sin subir." }
 
-    Info "Subiendo a GitHub"
-    & git push --atomic origin main $tag 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
-    if ($LASTEXITCODE -ne 0) { Die "No se subió nada. Cuando se arregle: git push --atomic origin main $tag, y después el release a mano." }
-
-    # ── 6. Release ────────────────────────────────────────────────────────
-    $notesFile = Join-Path ([IO.Path]::GetTempPath()) "timonel-notes-$Version.md"
-    Write-Text $notesFile $body
-    & $gh release create $tag --repo $repository --title "Timonel $Version" --notes-file $notesFile $setup "$setup.sha256"
-    $isCreated = $LASTEXITCODE -eq 0
-    if (-not $isCreated) { Die "La etiqueta está subida, pero falta el release. Repite: gh release create $tag --title `"Timonel $Version`" --notes-file `"$notesFile`" `"$setup`" `"$setup.sha256`"" }
-    Remove-Item $notesFile -ErrorAction SilentlyContinue
-
-    # ── 7. Comprobar lo publicado ─────────────────────────────────────────
-    Info "Comprobando lo publicado"
-    Show-Result (Test-Release $gh $isPrivate $localHash) $isPrivate
+    Write-Text $halfway "$(& git rev-parse HEAD) $localHash"
+    Publish-Tag $gh $isPrivate $body $localHash
+} catch {
+    Die "El script ha fallado y se ha parado aquí: $_ ($($_.InvocationInfo.ScriptLineNumber))"
 } finally {
     Pop-Location
 }

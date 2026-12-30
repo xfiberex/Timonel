@@ -13,11 +13,28 @@ internal static partial class CrashLog
     private const uint IconError = 0x10;
     private const uint SetForeground = 0x10000;
 
+    private static Exception? _last;
+
     internal static string FilePath { get; } = Path.Combine(AppServices.DataFolder, "crash.log");
 
-    /// <summary>Anota el fallo. Nunca lanza: se la llama cuando ya ha ido algo mal.</summary>
-    internal static void Write(string origin, Exception ex)
+    /// <summary>
+    /// Anota también los fallos de otros hilos, que no pasan por WinUI ni por <c>Main</c>. Windows cierra el proceso igual.
+    /// </summary>
+    /// <param name="notifies">Si se avisa al usuario: el proceso elevado no tiene ventana, y de lo suyo ya informa la app.</param>
+    internal static void WatchOtherThreads(bool notifies) => AppDomain.CurrentDomain.UnhandledException += (_, e) =>
     {
+        if (e.ExceptionObject is not Exception ex || !Write("AppDomain.UnhandledException", ex)) return;
+        if (notifies) Notify();
+    };
+
+    /// <summary>
+    /// Anota el fallo, con la versión: el archivo sobrevive a las actualizaciones. Nunca lanza: se la llama cuando ya ha ido algo mal.
+    /// </summary>
+    /// <returns>Si es nuevo. El mismo puede llegar por WinUI y después por el hilo.</returns>
+    internal static bool Write(string origin, Exception ex)
+    {
+        if (ReferenceEquals(Interlocked.Exchange(ref _last, ex), ex)) return false;
+
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
@@ -30,12 +47,15 @@ internal static partial class CrashLog
                 File.WriteAllLines(FilePath, lines[(lines.Length / 2)..]);
             }
 
-            File.AppendAllText(FilePath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {origin}{Environment.NewLine}{ex}{Environment.NewLine}{Environment.NewLine}");
+            string versions = $"Timonel {typeof(CrashLog).Assembly.GetName().Version?.ToString(3)}, Windows {Environment.OSVersion.Version}, {RuntimeInformation.ProcessArchitecture}";
+            File.AppendAllText(FilePath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {versions}. {origin}{Environment.NewLine}{ex}{Environment.NewLine}{Environment.NewLine}");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             // Si ni siquiera se puede anotar, no queda nada mejor que hacer.
         }
+
+        return true;
     }
 
     /// <summary>Aviso con Win32 y no con WinUI: tiene que funcionar aunque la interfaz esté rota.</summary>

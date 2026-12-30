@@ -155,6 +155,9 @@ GitHub).
 - **Las notas de una versión se cortan por sus títulos** (`## English` y `## Descarga / Download`). Los escribe `release.ps1` y los
   lee `AppRelease`: si cambian en uno, cambian en el otro.
 - **La versión solo está en `Directory.Build.props`**, y la cambia `release.ps1`.
+- **Un corte que falla al subirse se termina con `release.ps1 -Resume`**, no a mano: sube el instalador que ya se compiló, y comprueba que es
+  ese. Todo `release.ps1` va dentro de un `try` con `catch`: con `Continue`, un error en una comprobación se la saltaría.
+- **Los finales de línea los fija `.gitattributes`**, no el git de cada equipo: LF en el repositorio y CRLF en la carpeta.
 - **Timonel se instala en Program Files.** Se vuelve a abrir a sí mismo como administrador, y en una carpeta del usuario
   cualquier programa podría cambiarle el ejecutable antes.
 - **Cuando Windows o un instalador piden cerrar, Timonel se cierra**, también en la bandeja (`Notifier.Ending`). Con una
@@ -248,4 +251,5 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | 2026-12-30 | Décima tanda: acciones por error | Cerradas AUD-054, AUD-055, AUD-064 y AUD-067, todas de gravedad Bajo |
 | 2026-12-30 | Undécima tanda: teclado y lector de pantalla | Cerradas AUD-047 a AUD-052, todas de gravedad Bajo |
 | 2026-12-30 | GitHub Actions | Cerrada AUD-132, la segunda propuesta que se hace |
+| 2026-12-30 | Duodécima tanda: publicación y diagnóstico | Cerradas AUD-107, AUD-108, AUD-109 y AUD-111, todas de gravedad Bajo |
 

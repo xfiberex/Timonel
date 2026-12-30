@@ -29,6 +29,7 @@ Step "Paquetes (los de packages.lock.json)" {
     }
 }
 Step "Compilación (advertencias = error)" { dotnet build $solution --no-restore --nologo -v q -warnaserror }
+Step "Formato" { dotnet format whitespace $solution --verify-no-changes --no-restore }
 Step "Estilo" { dotnet format style $solution --verify-no-changes --no-restore }
 Step "Analizadores" { dotnet format analyzers $solution --verify-no-changes --no-restore }
 Step "Pruebas unitarias" { dotnet test (Join-Path $PSScriptRoot "tests\Timonel.Tests") --nologo --no-build --blame-hang-timeout 5m --blame-hang-dump-type none }

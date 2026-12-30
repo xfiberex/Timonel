@@ -38,7 +38,8 @@ public sealed unsafe partial class TraceSession : IDisposable
             ulong handle = trace;
             _ = ProcessTrace(&handle, 1, 0, 0);
             _ended.SetResult();
-        }) { IsBackground = true };
+        })
+        { IsBackground = true };
         _thread.Start();
     }
 

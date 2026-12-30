@@ -1,1 +1,3 @@
-* text=auto
+# En el repositorio, LF; en la carpeta, CRLF en los dos equipos y en GitHub, diga lo que diga su git. Es lo que pide .editorconfig.
+* text=auto eol=crlf
+*.sh text eol=lf

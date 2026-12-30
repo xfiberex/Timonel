@@ -384,7 +384,8 @@ public sealed class CleanupTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_root, target));
         Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(_root, relative))!);
         using var link = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-            "cmd.exe", ["/c", "mklink", "/J", Path.Combine(_root, relative), Path.Combine(_root, target)]) { CreateNoWindow = true, RedirectStandardOutput = true })!;
+            "cmd.exe", ["/c", "mklink", "/J", Path.Combine(_root, relative), Path.Combine(_root, target)])
+        { CreateNoWindow = true, RedirectStandardOutput = true })!;
         link.WaitForExit();
         Assert.True(Directory.Exists(Path.Combine(_root, relative)));
     }

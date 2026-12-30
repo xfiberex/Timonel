@@ -108,11 +108,11 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su com
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 0 | 1 | — |
 | 2 · Medio | 0 | 28 | — |
-| 3 · Bajo | 42 | 41 | 31 · 11 · 0 |
+| 3 · Bajo | 38 | 45 | 27 · 11 · 0 |
 | 4 · Propuestas | 20 | 2 | 15 · 5 · 0 |
-| **Total** | **62** | **72** | **46 · 16 · 0** |
+| **Total** | **58** | **76** | **42 · 16 · 0** |
 
-**Abiertas por área:** Refactorización 18 · UI/UX 13 · Rendimiento 7 · DevOps 7 · QA 6 · Seguridad 3 · Accesibilidad 3 · Redacción 2 · Arquitectura 2 · Código 1
+**Abiertas por área:** Refactorización 18 · UI/UX 13 · Rendimiento 7 · QA 6 · Seguridad 3 · Accesibilidad 3 · DevOps 3 · Redacción 2 · Arquitectura 2 · Código 1
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -393,34 +393,6 @@ Sin tareas abiertas.
   - **Ubicación:** `installer/installer.iss:78-79`
   - **Qué hacer:** ES: «¿Borrar también tus ajustes, tus historiales y los cambios de servicios que podías deshacer desde Timonel?». EN: «Delete your settings, your history, and the service changes you could undo from Timonel?». Mantener `%n%nEstán en:%n%1`.
   - **Criterio de aceptación:** el texto menciona los cambios de servicios en los dos idiomas; `installer/test.ps1` sigue pasando (el mensaje no se muestra en modo silencioso).
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-107 · Si falla el push, el corte no se puede retomar con el script y el aviso no dice cómo terminarlo**
-  - **Área:** DevOps · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `release.ps1:256`
-  - **Qué hacer:** escribir `$notesFile` antes del push e imprimir el comando completo como en la línea 263; o un `-ResumeRelease` que acepte la etiqueta existente si apunta a `HEAD` y solo haga push y release.
-  - **Criterio de aceptación:** con el remoto inaccesible en el push, el mensaje ofrece un camino que termina el release sin editar nada a mano.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-108 · Requisitos del instalador comprobados tarde y script sin modo estricto**
-  - **Área:** DevOps · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `release.ps1:145-175`
-  - **Qué hacer:** mover la búsqueda de `ISCC.exe` a una función de `common.ps1` y llamarla junto con `Get-Process Timonel` en el paso 1; añadir `Set-StrictMode -Version Latest` y probar con `-DryRun`.
-  - **Criterio de aceptación:** con Timonel abierto, `-DryRun` aborta en segundos.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-109 · `crash.log` no dice la versión y no recoge los fallos de hilos secundarios**
-  - **Área:** DevOps · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Shell/CrashLog.cs:30`
-  - **Qué hacer:** añadir versión y `Environment.OSVersion` a la línea de cabecera; enganchar `AppDomain.CurrentDomain.UnhandledException` en `Program.Main`; valorar `DebugType=embedded` en la publicación (pone números de línea; las rutas de compilación se neutralizan con `ContinuousIntegrationBuild=true`).
-  - **Criterio de aceptación:** una excepción lanzada en un `new Thread` de una compilación de prueba deja una entrada en `crash.log` con la versión.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-111 · El formato de `.editorconfig` (finales de línea, sangrado) no lo comprueba nadie**
-  - **Área:** DevOps · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `.editorconfig:1,7`
-  - **Qué hacer:** `* text=auto eol=crlf` en `.gitattributes`, renormalizar y añadir `dotnet format whitespace --verify-no-changes` a `verify.ps1`.
-  - **Criterio de aceptación:** un `.cs` con LF o sangrado con tabuladores hace fallar `verify.ps1`.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 ## Tier 4 · Propuestas

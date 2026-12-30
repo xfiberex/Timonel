@@ -14,6 +14,7 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 - En Arranque, desactivar una tarea programada que se ejecuta también en otros momentos avisa antes de que dejará de hacerlo en todos.
 
 ### Corregido
+- El registro de fallos (`crash.log`) dice qué versión de Timonel y de Windows eran, y recoge fallos que antes cerraban Timonel sin dejar rastro.
 - Con el teclado, el foco ya no salta a otro sitio cuando el botón que acabas de pulsar se desactiva mientras Timonel trabaja.
 - Un lector de pantalla dice ahora para qué es cada ajuste, qué error tiene, y sobre qué actúa cada «Quitar», «Mostrar» o «Deshacer». También
   lo que lee y escribe un proceso y el identificador de cada programa en Instalar y Actualizaciones, y puede saltar entre las tarjetas de

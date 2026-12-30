@@ -1,4 +1,4 @@
-﻿# Lo que comparten build.ps1 y test.ps1.
+﻿# Lo que comparten build.ps1, test.ps1 y release.ps1.
 
 $root = Split-Path $PSScriptRoot -Parent
 
@@ -31,10 +31,15 @@ function New-Publish {
     $out
 }
 
+# El compilador de Inno Setup, o nada si no está.
+function Get-InnoSetup {
+    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" |
+        Where-Object { Test-Path $_ } | Select-Object -First 1
+}
+
 # Compila el instalador y devuelve su ruta.
 function New-Setup([string]$publish, [string]$version, [string]$output, [switch]$Test) {
-    $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" |
-        Where-Object { Test-Path $_ } | Select-Object -First 1
+    $iscc = Get-InnoSetup
     if (-not $iscc) { throw "Falta Inno Setup 6: winget install JRSoftware.InnoSetup" }
 
     $arguments = @("/Qp", "/DVersion=$version", "/DPublishDir=$publish", "/O$output")

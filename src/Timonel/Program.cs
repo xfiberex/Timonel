@@ -14,6 +14,8 @@ internal static class Program
     {
         // Hasta leer los ajustes, el de Windows: el proceso elevado no los lee, y un fallo temprano también se cuenta.
         Texts.Use(LanguageChoice.System, CultureInfo.CurrentUICulture);
+        bool hasWindow = arguments is [] or [OwnStartup.Argument];
+        CrashLog.WatchOtherThreads(notifies: hasWindow);
         try
         {
             // Lo primero, y sin tocar WinUI: este proceso es el elevado, y solo vive para un encargo.
@@ -39,7 +41,7 @@ internal static class Program
         catch (Exception ex)
         {
             CrashLog.Write("Program.Main", ex);
-            if (arguments is [] or [OwnStartup.Argument]) CrashLog.Notify();
+            if (hasWindow) CrashLog.Notify();
             return 1;
         }
     }

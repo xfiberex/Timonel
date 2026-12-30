@@ -181,6 +181,7 @@ public sealed record CleanupCategory(string Name, string Description, IReadOnlyL
         }
 
         return new CleanupCategory(
-            name, Browser, [.. profiles.SelectMany(p => new[] { @"Cache\Cache_Data", "Code Cache", "GPUCache" }.Select(c => Path.Combine(p, c)))]) { Blocker = executable };
+            name, Browser, [.. profiles.SelectMany(p => new[] { @"Cache\Cache_Data", "Code Cache", "GPUCache" }.Select(c => Path.Combine(p, c)))])
+        { Blocker = executable };
     }
 }
