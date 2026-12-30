@@ -30,7 +30,8 @@ cambia la carpeta; la usan los UI tests.
   cuando se suelta la tubería, también si Timonel se cae. Se para al salir de Conexiones y al esconder la ventana.
 - **La sesión de seguimiento es de Windows, no del proceso.** Lleva un nombre fijo, y al empezar se para la que quedara.
 - **Solo pide permiso para cerrar quien elige un programa a mano**: `ProcessKiller.Close`, si Windows no deja, y una vez para
-  todos sus procesos. `CloseDevelopment` nunca lo pide, porque a veces no hay nadie delante.
+  todos sus procesos. `CloseDevelopment` nunca lo pide, porque a veces no hay nadie delante. Con un programa tuyo que corre como
+  administrador muchas veces no hace falta: Windows protege su memoria, pero lo deja cerrar. Con los de un servicio, sí.
 - **El proceso elevado que cierra no lee los ajustes**, así que los protegidos por el usuario se comprueban antes. Él vuelve a
   comprobar la hora de arranque, los críticos y los servicios de `ServiceRules`. Con uno intocable en el encargo, no cierra
   ninguno.
@@ -166,7 +167,7 @@ cambia la carpeta; la usan los UI tests.
 | 2026-12-27 | Se puede tocar cualquier servicio menos los de `ServiceRules` | Una lista de permitidos no llegaría a lo que instala cada uno. El antivirus, el firewall y las piezas de Windows quedan fuera |
 | 2026-12-27 | En Todos, la memoria de un servicio es solo la de su proceso | De los `svchost` cuelgan programas que no son suyos |
 | 2026-12-27 | Detalles y Usuarios son vistas de Procesos y no secciones | Son los mismos procesos y las mismas acciones, agrupados de otra forma |
-| 2026-12-27 | «Windows y administrador» juntos en Usuarios | Sin permisos de administrador, Windows no dice de quién es un proceso elevado |
+| 2026-12-27 | «Windows y administrador» juntos en Usuarios | Sin permisos de administrador, Windows no siempre dice de quién es un proceso elevado. Medido el 2026-12-29 en Windows 11 (26300): de 14, dijo el dueño de 9 |
 | 2026-12-27 | La fila de un usuario no se puede cerrar | Serían todos sus programas de golpe, también Timonel |
 | 2026-12-27 | Licencia GPL-3.0 | La misma que ProcessDevKill. Lo que viene de WingetUSoft es MIT, que se puede incluir en un proyecto GPL |
 | 2026-12-27 | Recoger la memoria a propósito | .NET no ve lo que ocupan las páginas de WinUI y no pasaba nunca: la app llegaba a 141 MB. Los ajustes del recolector y precompilar se probaron y apenas cambian nada |

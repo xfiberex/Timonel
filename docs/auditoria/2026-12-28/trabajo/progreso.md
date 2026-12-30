@@ -153,7 +153,7 @@ El usuario aprobó el 2026-12-29 seguir con todas las tareas, por tandas y con u
 
 AUD-113 (prueba en una copia: los 61 UI tests en verde con la app nativa), AUD-001.2, AUD-023, AUD-027, AUD-028, AUD-029 y, de rebote, AUD-110. Hechas en la conversación principal, sin subagentes. `verify.ps1 -Full` (551 y 61) e `installer\test.ps1` (13 comprobaciones) en verde.
 
-**Sin comprobar:** los modos elevados de la app nativa con permiso de verdad (servicios, cierre, arranque, winget y medir la red); piden aceptar la pregunta de Windows.
+**Modos elevados, comprobados el 2026-12-29** por el usuario con la versión nativa publicada del commit `705889d`, aceptando la pregunta de Windows: iniciar y detener un servicio, cambiarle el arranque y deshacerlo (el diálogo «Deshacer cambios» se vio por fin en pantalla), desactivar y activar un programa de todos los usuarios, cerrar el proceso de un servicio, medir la red minimizando a mitad y actualizar un programa con el permiso único. Sin `crash.log`. Para el cierre no sirven el Bloc de notas ni `regedit` elevados, que se cierran sin permiso; se usó SQL Server VSS Writer.
 
 ## Fase 2 · Tanda 3
 
