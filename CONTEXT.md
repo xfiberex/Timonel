@@ -71,6 +71,11 @@ GitHub).
   actualizado y winget sigue ofreciendo vuelve como nuevo.
 - **Las medidas de una página salen de `PageLayout`**, y no se escriben en ella: con menos de 620 de alto se aprietan todas a la vez. En la
   ventana más pequeña tienen que caber tres filas enteras, también con un aviso abierto (`NarrowWindowTests.Lists_KeepThreeRows`).
+- **El título de una página es un `controls:PageTitle`, y está en el mismo sitio en todas.** Una página con ancho máximo lo pone en la columna de
+  un `Grid`: con `MaxWidth` en el panel, WinUI lo centra. Las filas y las cabeceras de una lista llevan los estilos de `App.xaml`
+  (`RowStyle` con `HeaderStyle`, y sus variantes `Check` y `Tree`), que van a la par.
+- **El resultado de algo sale debajo de los botones**, para no moverlos. En una página con pestañas lo lleva `TabHost`: se enseña en la pestaña
+  que se ve, dice de cuál es si no es la suya, y se cierra al cambiar.
 - **Un buscador dice qué busca con `controls:SearchHint.Says`**, no con `PlaceholderText`, que se corta si no cabe.
 - **La carpeta temporal no se da por buena**: la dicen las variables de entorno. Entre los perfiles solo vale `LocalAppData\Temp`, y fuera,
   ni la raíz de una unidad ni carpetas del usuario o de Windows (`CleanupFolders.IsTemporary`).
@@ -272,4 +277,4 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | 2026-12-30 | Decimotercera tanda: avisos y textos | Cerradas AUD-060, AUD-061, AUD-062, AUD-063, AUD-066 y AUD-096, ya después de la 0.6.0 |
 | 2026-12-30 | Decimocuarta tanda: rendimiento | Cerradas AUD-042 a AUD-045, todas de gravedad Bajo |
 | 2026-12-30 | Decimoquinta tanda: ventana pequeña y actualizaciones | Cerradas AUD-053, AUD-056 y AUD-057, todas de gravedad Bajo |
-
+| 2026-12-30 | Decimosexta tanda: lo que queda a la vista | Cerradas AUD-058, AUD-059, AUD-065 y AUD-097, ya después de la 0.7.0 |

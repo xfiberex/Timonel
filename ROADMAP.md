@@ -108,11 +108,11 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su com
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 0 | 1 | — |
 | 2 · Medio | 0 | 28 | — |
-| 3 · Bajo | 25 | 58 | 16 · 9 · 0 |
+| 3 · Bajo | 21 | 62 | 13 · 8 · 0 |
 | 4 · Propuestas | 20 | 2 | 15 · 5 · 0 |
-| **Total** | **45** | **89** | **31 · 14 · 0** |
+| **Total** | **41** | **93** | **28 · 13 · 0** |
 
-**Abiertas por área:** Refactorización 18 · QA 6 · UI/UX 5 · Rendimiento 3 · Seguridad 3 · Accesibilidad 3 · DevOps 3 · Arquitectura 2 · Redacción 1 · Código 1
+**Abiertas por área:** Refactorización 18 · QA 6 · Rendimiento 3 · Seguridad 3 · Accesibilidad 3 · DevOps 3 · UI/UX 2 · Arquitectura 2 · Código 1
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -134,27 +134,6 @@ Sin tareas abiertas.
   - **Ubicación:** `tools/measure.ps1:65-75`
   - **Qué hacer:** carpeta de datos temporal con ajustes fijados; escenario de 20 vueltas por las secciones midiendo al final; escenario en bandeja con las vigilancias encendidas; arranque en varias tandas y hasta un elemento con datos vía UI Automation; anotar también el pico.
   - **Criterio de aceptación:** el script da filas «tras 20 vueltas» y «bandeja con vigilancias», y su resultado no cambia con los ajustes del usuario.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-058 · Cada página repite su cabecera y sus medidas, y ya no coinciden**
-  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Medio
-  - **Ubicación:** `ServicesPage.xaml:17`
-  - **Qué hacer:** estilos compartidos en `App.xaml` para la cabecera, la separación y las filas, y un único criterio de ancho máximo y alineación.
-  - **Criterio de aceptación:** título y pestañas en la misma posición en todas las secciones, también maximizada.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-059 · Los avisos de progreso y resultado empujan los botones, y el de Programas sale en pestañas donde su fila no está**
-  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/Programs/ProgramsPage.xaml:26-52`
-  - **Qué hacer:** mismo sitio en todas (bajo los botones) y cerrar el resultado, o decir «en Actualizaciones», al cambiar de pestaña.
-  - **Criterio de aceptación:** los botones no cambian de sitio entre páginas equivalentes y ningún aviso remite a una fila que no se ve.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-065 · Los nombres de servicios se cortan y solo se leen enteros con el ratón**
-  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/ServicesPage.xaml:111-117,149-159`
-  - **Qué hacer:** estrechar Puerto y Arranque, o partir el nombre en dos líneas; `ToolTip` también en el detalle.
-  - **Criterio de aceptación:** a 1120 px no se corta un nombre habitual mientras haya columnas con hueco.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-075 · Se puede dar verde sin haber probado lo que dice el nombre**
@@ -295,13 +274,6 @@ Sin tareas abiertas.
   - **Ubicación:** `release.ps1:68-71`
   - **Qué hacer:** un `tools/common-output.ps1` con `Info/Ok/Warn/Die`, dot-sourced desde los cuatro; `Get-Version` de `common.ps1` como único lector de la versión, con el mismo patrón que `release.ps1`.
   - **Criterio de aceptación:** un único lector de la versión y un único juego de mensajes; `verify.ps1` y `release.ps1 -DryRun` dan la misma salida de formato.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-097 · La confirmación de borrar datos al desinstalar no nombra los cambios de servicios que se pueden deshacer**
-  - **Área:** Redacción · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `installer/installer.iss:78-79`
-  - **Qué hacer:** ES: «¿Borrar también tus ajustes, tus historiales y los cambios de servicios que podías deshacer desde Timonel?». EN: «Delete your settings, your history, and the service changes you could undo from Timonel?». Mantener `%n%nEstán en:%n%1`.
-  - **Criterio de aceptación:** el texto menciona los cambios de servicios en los dos idiomas; `installer/test.ps1` sigue pasando (el mensaje no se muestra en modo silencioso).
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 ## Tier 4 · Propuestas

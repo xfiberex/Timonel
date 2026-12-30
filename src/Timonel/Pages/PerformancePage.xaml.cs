@@ -44,7 +44,7 @@ public sealed partial class PerformancePage : Page
     private void Arrange(int columns)
     {
         SecondColumn.Width = columns == 2 ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-        Cards.ColumnSpacing = columns == 2 ? 16 : 0;
+        Cards.ColumnSpacing = columns == 2 ? 12 : 0;
         Border[] shown = [.. _cards.Where(c => c != Card5 || ViewModel.HasGpu)];
         for (int i = 0; i < shown.Length; i++)
         {

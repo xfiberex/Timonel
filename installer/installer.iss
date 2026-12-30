@@ -67,8 +67,8 @@ es.ForeignFolder=La carpeta de destino ya existe y no es de Timonel:%n%1%n%nEl i
 en.ForeignFolder=The destination folder already exists and isn’t Timonel’s:%n%1%n%nSetup would empty it before copying, so it won’t continue.
 es.StillOpen=Timonel está abierto. Ciérralo; si está junto al reloj, con clic derecho y Salir.
 en.StillOpen=Timonel is open. Close it; if it’s next to the clock, right-click it and choose Exit.
-es.DeleteData=¿Borrar también tus ajustes y tus historiales de Timonel?%n%nEstán en:%n%1
-en.DeleteData=Delete your Timonel settings and history too?%n%nThey are in:%n%1
+es.DeleteData=¿Borrar también tus ajustes, tus historiales y los cambios de servicios que podías deshacer desde Timonel?%n%nEstán en:%n%1
+en.DeleteData=Delete your settings, your history, and the service changes you could undo from Timonel?%n%nThey are in:%n%1
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

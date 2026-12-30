@@ -16,14 +16,7 @@
 
         <StackPanel Spacing="{x:Bind controls:PageLayout.Current.Gap, Mode=OneWay}">
             <controls:FlowPanel LineSpacing="4" Spacing="12">
-                <TextBlock
-                    Margin="{x:Bind controls:PageLayout.Current.TitleMargin, Mode=OneWay}"
-                    VerticalAlignment="Center"
-                    controls:FlowPanel.IsAlone="{x:Bind controls:PageLayout.Current.IsTall, Mode=OneWay}"
-                    AutomationProperties.AutomationId="PageTitle"
-                    AutomationProperties.HeadingLevel="Level1"
-                    Style="{x:Bind controls:PageLayout.Current.TitleStyle, Mode=OneWay}"
-                    Text="{controls:T Es='Servicios', En='Services'}" />
+                <controls:PageTitle Margin="{x:Bind controls:PageLayout.Current.TitleMargin, Mode=OneWay}" Text="{controls:T Es='Servicios', En='Services'}" />
                 <SelectorBar x:Name="ViewBar" Margin="-12,0,0,0" SelectionChanged="OnViewChanged">
                     <SelectorBarItem x:Name="DevelopmentItem" AutomationProperties.AutomationId="ServicesDevelopment" Text="{controls:T Es='Desarrollo', En='Development'}" />
                     <SelectorBarItem x:Name="AllItem" AutomationProperties.AutomationId="ServicesAll" Text="{controls:T Es='Todos', En='All'}" />
@@ -105,10 +98,8 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <Grid
-                    Padding="17,10,20,10"
-                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                    BorderThickness="0,0,0,1"
                     ColumnSpacing="12"
+                    Style="{StaticResource HeaderStyle}"
                     Visibility="{x:Bind controls:PageLayout.Current.HeaderVisibility, Mode=OneWay}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -134,17 +125,12 @@
                     Padding="0,2,0,8"
                     AutomationProperties.AutomationId="ServiceList"
                     AutomationProperties.Name="{controls:T Es='Servicios', En='Services'}"
+                    ItemContainerStyle="{StaticResource RowStyle}"
                     ItemsPanel="{StaticResource ShortCachePanel}"
                     ItemsSource="{x:Bind ViewModel.Rows}"
                     SelectionChanged="OnSelectionChanged"
                     SelectionMode="Single"
                     SizeChanged="OnListSizeChanged">
-                    <ListView.ItemContainerStyle>
-                        <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            <Setter Property="Padding" Value="16,0,16,0" />
-                        </Style>
-                    </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:ServiceRow">
                             <Grid MinHeight="{x:Bind controls:PageLayout.Current.ShortRowHeight, Mode=OneWay}" Padding="0,4" ColumnSpacing="12">
@@ -156,8 +142,18 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{x:Bind DisplayName}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind DisplayName}" />
-                                    <TextBlock Style="{StaticResource DetailStyle}" Text="{x:Bind Detail}" TextTrimming="CharacterEllipsis" />
+                                    <!-- En dos líneas si hace falta: varios servicios solo se distinguen por el final. -->
+                                    <TextBlock
+                                        MaxLines="2"
+                                        Text="{x:Bind DisplayName}"
+                                        TextTrimming="CharacterEllipsis"
+                                        TextWrapping="Wrap"
+                                        ToolTipService.ToolTip="{x:Bind DisplayName}" />
+                                    <TextBlock
+                                        Style="{StaticResource DetailStyle}"
+                                        Text="{x:Bind Detail}"
+                                        TextTrimming="CharacterEllipsis"
+                                        ToolTipService.ToolTip="{x:Bind Detail}" />
                                 </StackPanel>
                                 <StackPanel
                                     Grid.Column="1"
@@ -182,9 +178,11 @@
                                     Grid.Column="3"
                                     Width="{x:Bind Columns.Port, Mode=OneWay}"
                                     VerticalAlignment="Center"
+                                    MaxLines="2"
                                     Text="{x:Bind PortText, Mode=OneWay}"
                                     TextAlignment="Right"
                                     TextTrimming="CharacterEllipsis"
+                                    TextWrapping="Wrap"
                                     ToolTipService.ToolTip="{x:Bind PortText, Mode=OneWay}" />
                                 <TextBlock
                                     Grid.Column="4"

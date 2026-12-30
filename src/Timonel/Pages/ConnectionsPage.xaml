@@ -22,14 +22,7 @@
 
         <StackPanel Spacing="{x:Bind controls:PageLayout.Current.Gap, Mode=OneWay}">
             <controls:FlowPanel LineSpacing="4" Spacing="12">
-                <TextBlock
-                    Margin="{x:Bind controls:PageLayout.Current.TitleMargin, Mode=OneWay}"
-                    VerticalAlignment="Center"
-                    controls:FlowPanel.IsAlone="{x:Bind controls:PageLayout.Current.IsTall, Mode=OneWay}"
-                    AutomationProperties.AutomationId="PageTitle"
-                    AutomationProperties.HeadingLevel="Level1"
-                    Style="{x:Bind controls:PageLayout.Current.TitleStyle, Mode=OneWay}"
-                    Text="{controls:T Es='Conexiones', En='Connections'}" />
+                <controls:PageTitle Margin="{x:Bind controls:PageLayout.Current.TitleMargin, Mode=OneWay}" Text="{controls:T Es='Conexiones', En='Connections'}" />
                 <SelectorBar x:Name="ViewBar" Margin="-12,0,0,0" SelectionChanged="OnViewChanged">
                     <SelectorBarItem AutomationProperties.AutomationId="ViewConnections" Text="{controls:T Es='Conexiones', En='Connections'}" />
                     <SelectorBarItem AutomationProperties.AutomationId="ViewPorts" Text="{controls:T Es='Puertos abiertos', En='Open ports'}" />
@@ -105,9 +98,7 @@
                 </Grid.RowDefinitions>
 
                 <Grid
-                    Padding="4,10,16,10"
-                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                    BorderThickness="0,0,0,1"
+                    Style="{StaticResource TreeHeaderStyle}"
                     Visibility="{x:Bind controls:PageLayout.Current.HeaderVisibility, Mode=OneWay}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -175,6 +166,7 @@
                     AutomationProperties.Name="{controls:T Es='Conexiones', En='Connections'}"
                     ContextRequested="OnContextRequested"
                     GotFocus="OnListFocusChanged"
+                    ItemContainerStyle="{StaticResource TreeRowStyle}"
                     ItemsSource="{x:Bind ViewModel.Rows}"
                     LostFocus="OnListFocusChanged"
                     PointerEntered="OnListPointerEntered"
@@ -192,13 +184,6 @@
                     <ListView.ItemContainerTransitions>
                         <TransitionCollection />
                     </ListView.ItemContainerTransitions>
-                    <ListView.ItemContainerStyle>
-                        <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            <Setter Property="MinHeight" Value="36" />
-                            <Setter Property="Padding" Value="4,0,16,0" />
-                        </Style>
-                    </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:ConnectionRow">
                             <Grid MinHeight="36">

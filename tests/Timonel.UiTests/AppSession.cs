@@ -192,6 +192,23 @@ public sealed partial class AppSession : IDisposable
         Retry.WhileNull(() => Window.FindFirstDescendant(cf => cf.ByAutomationId(automationId)), Timeout, ignoreException: true).Result
         ?? throw new InvalidOperationException($"No se encontró {automationId}.");
 
+    /// <summary>Dónde empieza un elemento, cuando la página ha terminado de entrar: llega deslizándose.</summary>
+    public Point PlaceOf(string id)
+    {
+        Point last = default;
+        Until(
+            () =>
+            {
+                Point now = Find(id).BoundingRectangle.Location;
+                bool isStill = now == last && !now.IsEmpty;
+                last = now;
+                if (!isStill) Thread.Sleep(300);
+                return isStill;
+            },
+            $"{id} no se queda quieto.");
+        return last;
+    }
+
     public AutomationElement[] Rows => Find("ProcessList").FindAllChildren(cf => cf.ByControlType(ControlType.ListItem));
 
     public void SearchFor(string text)

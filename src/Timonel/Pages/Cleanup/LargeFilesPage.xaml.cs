@@ -9,7 +9,7 @@ using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Pages.Cleanup;
 
-public sealed partial class LargeFilesPage : Page
+public sealed partial class LargeFilesPage : Page, ITab
 {
     private CleanupPage? _host;
 
@@ -20,6 +20,8 @@ public sealed partial class LargeFilesPage : Page
     }
 
     public LargeFilesViewModel ViewModel { get; } = App.Services.LargeFiles;
+
+    InfoBar ITab.Notice => Result;
 
     private List<LargeFileRow> Selected => [.. List.SelectedItems.OfType<LargeFileRow>()];
 
@@ -57,7 +59,7 @@ public sealed partial class LargeFilesPage : Page
 
     private async Task FindAsync(string folder)
     {
-        _host?.ShowResult("", isFine: true);
+        _host?.Tabs.Show(this, "", isFine: true);
         await ViewModel.FindAsync(folder);
         App.Services.Memory.ReleaseSoon();
     }
@@ -86,7 +88,7 @@ public sealed partial class LargeFilesPage : Page
         if (!accepted) return;
 
         (string message, bool isFine) = await ViewModel.RecycleAsync(rows);
-        _host?.ShowResult(message, isFine);
+        _host?.Tabs.Show(this, message, isFine);
         UpdateButtons();
     }
 }

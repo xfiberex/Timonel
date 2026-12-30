@@ -8,7 +8,7 @@ using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Pages.Cleanup;
 
-public sealed partial class TemporaryPage : Page
+public sealed partial class TemporaryPage : Page, ITab
 {
     private CleanupPage? _host;
     private bool _isApplying;
@@ -20,6 +20,8 @@ public sealed partial class TemporaryPage : Page
     }
 
     public CleanupViewModel ViewModel { get; } = App.Services.Cleanup;
+
+    InfoBar ITab.Notice => Result;
 
     public static Visibility HasText(string text) => text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -52,7 +54,7 @@ public sealed partial class TemporaryPage : Page
 
     private async void OnAnalyzeClick(object sender, RoutedEventArgs e)
     {
-        _host?.ShowResult("", isFine: true);
+        _host?.Tabs.Show(this, "", isFine: true);
         await AnalyzeAsync();
     }
 
@@ -98,10 +100,10 @@ public sealed partial class TemporaryPage : Page
             isActionDefault: false);
         if (!accepted) return;
 
-        _host?.ShowResult("", isFine: true);
+        _host?.Tabs.Show(this, "", isFine: true);
         (string message, bool isFine) = await ViewModel.CleanAsync(rows);
         App.Services.Memory.ReleaseSoon();
-        _host?.ShowResult(message, isFine);
+        _host?.Tabs.Show(this, message, isFine);
         UpdateButtons();
     }
 }

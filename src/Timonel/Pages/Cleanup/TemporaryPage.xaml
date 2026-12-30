@@ -50,6 +50,10 @@
                     Click="OnCancelClick"
                     Content="{controls:T Es='Cancelar', En='Cancel'}" />
             </Grid>
+            <InfoBar
+                x:Name="Result"
+                AutomationProperties.AutomationId="CleanupResult"
+                Visibility="{x:Bind Result.IsOpen, Mode=OneWay}" />
         </StackPanel>
 
         <Border Grid.Row="1" Padding="0" Style="{StaticResource CardStyle}">
@@ -60,15 +64,10 @@
                     AutomationProperties.AutomationId="CleanupList"
                     AutomationProperties.Name="{controls:T Es='Qué se puede limpiar', En='What can be cleaned up'}"
                     IsMultiSelectCheckBoxEnabled="True"
+                    ItemContainerStyle="{StaticResource CheckRowStyle}"
                     ItemsSource="{x:Bind ViewModel.Rows}"
                     SelectionChanged="OnSelectionChanged"
                     SelectionMode="Multiple">
-                    <ListView.ItemContainerStyle>
-                        <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            <Setter Property="Padding" Value="12,0,16,0" />
-                        </Style>
-                    </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:CleanupRow">
                             <Grid MinHeight="{x:Bind controls:PageLayout.Current.RowHeight, Mode=OneWay}" Padding="{x:Bind controls:PageLayout.Current.RowPadding, Mode=OneWay}" ColumnSpacing="16">

@@ -8,9 +8,8 @@ using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Pages.Programs;
 
-public sealed partial class CataloguePage : Page
+public sealed partial class CataloguePage : Page, ITab
 {
-    private readonly ProgramWorker _worker = App.Services.ProgramWorker;
     private ProgramsPage? _host;
 
     public CataloguePage()
@@ -21,6 +20,10 @@ public sealed partial class CataloguePage : Page
 
     public CatalogueViewModel ViewModel { get; } = App.Services.Catalogue;
 
+    public ProgramWorker Worker { get; } = App.Services.ProgramWorker;
+
+    InfoBar ITab.Notice => Result;
+
     private List<CatalogueRow> Selected => [.. List.SelectedItems.OfType<CatalogueRow>().Where(r => r.IsAvailable)];
 
     protected override void OnNavigatedTo(NavigationEventArgs e) => _host = (ProgramsPage)e.Parameter;
@@ -28,7 +31,7 @@ public sealed partial class CataloguePage : Page
     private void OnEnter()
     {
         ViewModel.PropertyChanged += OnChanged;
-        _worker.PropertyChanged += OnChanged;
+        Worker.PropertyChanged += OnChanged;
         UpdateButtons();
         SearchBox.Focus(FocusState.Programmatic);
     }
@@ -36,7 +39,7 @@ public sealed partial class CataloguePage : Page
     private void OnLeave()
     {
         ViewModel.PropertyChanged -= OnChanged;
-        _worker.PropertyChanged -= OnChanged;
+        Worker.PropertyChanged -= OnChanged;
     }
 
     private void OnChanged(object? sender, PropertyChangedEventArgs e) => UpdateButtons();
@@ -46,9 +49,9 @@ public sealed partial class CataloguePage : Page
     private void UpdateButtons()
     {
         int count = Selected.Count;
-        SearchBox.IsEnabled = !_worker.IsRunning;
-        ImportButton.IsEnabled = !_worker.IsRunning && !ViewModel.IsSearching;
-        ActionButton.IsEnabled = !_worker.IsRunning && count > 0;
+        SearchBox.IsEnabled = !Worker.IsRunning;
+        ImportButton.IsEnabled = !Worker.IsRunning && !ViewModel.IsSearching;
+        ActionButton.IsEnabled = !Worker.IsRunning && count > 0;
         ActionButton.Content = T("Instalar", "Install") + (count > 1 ? $" {count}" : "");
     }
 
@@ -62,7 +65,7 @@ public sealed partial class CataloguePage : Page
     {
         if (await ListFile.PickToOpenAsync() is not { } path) return;
 
-        _host?.ShowResult("", isFine: true);
+        _host?.Tabs.Show(this, "", isFine: true);
         IReadOnlyList<CatalogueRow> missing = await ViewModel.ImportAsync(Path.GetFileName(path), () => ListFile.ReadAsync(path));
 
         // Vienen marcados: es lo que se quiere al importar, y todavía falta pulsar Instalar y confirmarlo.
@@ -84,9 +87,9 @@ public sealed partial class CataloguePage : Page
         if (!accepted) return;
 
         List.SelectedItems.Clear();
-        _host?.ShowResult("", isFine: true);
+        _host?.Tabs.Show(this, "", isFine: true);
         string summary = await ViewModel.InstallAsync(rows);
-        _host?.ShowResult(summary, rows.All(r => r.Status == ProgramStatus.Done));
+        _host?.Tabs.Show(this, summary, rows.All(r => r.Status == ProgramStatus.Done));
         UpdateButtons();
     }
 }

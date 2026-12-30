@@ -77,8 +77,8 @@ Get-FileHash .\Timonel-Setup-X.Y.Z.exe
 **Actualizar.** En Ajustes, «Buscar versión nueva» y luego «Actualizar»: Timonel descarga la versión, la comprueba, la instala con tu
 permiso y se vuelve a abrir.
 
-**Desinstalar.** Desde las aplicaciones instaladas de Windows. Tus ajustes y tus historiales están en `%LocalAppData%\Timonel`, y el
-desinstalador pregunta si los borra también.
+**Desinstalar.** Desde las aplicaciones instaladas de Windows. Tus ajustes, tus historiales y los cambios de servicios que se pueden deshacer
+están en `%LocalAppData%\Timonel`, y el desinstalador pregunta si los borra también. Los servicios se quedan como estén.
 
 **Si algo falla.** Cuéntalo en las [incidencias de GitHub](https://github.com/xfiberex/Timonel/issues). Si Timonel se cierra por un
 fallo, el detalle queda en `%LocalAppData%\Timonel\crash.log`. Míralo antes de adjuntarlo: puede llevar rutas con tu nombre de usuario.

@@ -8,6 +8,17 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 
 ## [Sin publicar]
 
+### Cambiado
+- Los nombres de los servicios se leen enteros: tienen más sitio y, si hace falta, dos líneas.
+- El avance y el resultado de Programas y Limpieza salen debajo de los botones, que ya no se mueven justo cuando ibas a pulsarlos.
+- Con la ventana maximizada, el título de Inicio, Rendimiento y Ajustes está en el mismo sitio que en las demás secciones.
+- El desinstalador dice que, con tus ajustes, se borran también los cambios de servicios que podías deshacer desde Timonel.
+
+### Corregido
+- En Programas, el resultado de una pestaña ya no se queda al pasar a otra. Si un trabajo acaba mientras miras otra pestaña, el aviso dice
+  de cuál es.
+- Las cabeceras de varias listas no acababan justo donde sus columnas.
+
 ## [0.7.0] — 2026-12-30
 
 ### Añadido

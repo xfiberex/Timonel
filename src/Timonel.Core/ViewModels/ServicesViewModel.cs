@@ -27,16 +27,16 @@ public sealed partial class ServiceColumns : ObservableObject, IScaledColumns
     } = 1;
 
     [ObservableProperty]
-    public partial double State { get; private set; } = 104;
+    public partial double State { get; private set; } = 88;
 
     [ObservableProperty]
-    public partial double Port { get; private set; } = 88;
+    public partial double Port { get; private set; } = 64;
 
     [ObservableProperty]
-    public partial double Start { get; private set; } = 170;
+    public partial double Start { get; private set; } = 164;
 
     [ObservableProperty]
-    public partial double Memory { get; private set; } = 88;
+    public partial double Memory { get; private set; } = 76;
 
     /// <summary>Ajusta las columnas al ancho disponible para la lista.</summary>
     public void Fit(double width)
@@ -48,10 +48,10 @@ public sealed partial class ServiceColumns : ObservableObject, IScaledColumns
     private void Update()
     {
         double width = _width / Scale;
-        State = Scale * 104;
-        Port = Scale * 88;
-        Memory = Scale * (width < 760 ? 0 : 88);
-        Start = Scale * (width < 640 ? 0 : 170);
+        State = Scale * 88;
+        Port = Scale * 64;
+        Memory = Scale * (width < 760 ? 0 : 76);
+        Start = Scale * (width < 640 ? 0 : 164);
     }
 }
 

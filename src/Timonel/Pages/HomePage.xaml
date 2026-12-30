@@ -10,71 +10,74 @@
         AutomationProperties.AutomationId="PageScroll"
         AutomationProperties.Name="{controls:T Es='Inicio', En='Home'}"
         controls:Accessible.ScrollsWithKeyboard="True">
-        <StackPanel MaxWidth="1000" Padding="{x:Bind controls:PageLayout.Current.ScrollPadding, Mode=OneWay}" Spacing="16">
-            <TextBlock
-                AutomationProperties.AutomationId="PageTitle"
-                AutomationProperties.HeadingLevel="Level1"
-                Style="{x:Bind controls:PageLayout.Current.TitleStyle, Mode=OneWay}"
-                Text="{controls:T Es='Inicio', En='Home'}" />
+        <!-- El ancho máximo, en la columna: en el panel lo centraría, y el título no estaría donde en las demás páginas. -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition MaxWidth="1000" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Padding="{x:Bind controls:PageLayout.Current.ScrollPadding, Mode=OneWay}" Spacing="{x:Bind controls:PageLayout.Current.Gap, Mode=OneWay}">
+                <controls:PageTitle Margin="{x:Bind controls:PageLayout.Current.LoneTitleMargin, Mode=OneWay}" Text="{controls:T Es='Inicio', En='Home'}" />
 
-            <InfoBar
-                Title="{controls:T Es='No se pudo leer el estado del equipo', En='Couldn’t read the state of your PC'}"
-                IsClosable="False"
-                IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
-                Message="{controls:T Es='Se muestran los últimos valores conocidos. Se vuelve a intentar cada dos segundos.', En='Showing the last known values. Timonel tries again every two seconds.'}"
-                Severity="Warning" />
+                <InfoBar
+                    Title="{controls:T Es='No se pudo leer el estado del equipo', En='Couldn’t read the state of your PC'}"
+                    IsClosable="False"
+                    IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                    Message="{controls:T Es='Se muestran los últimos valores conocidos. Se vuelve a intentar cada dos segundos.', En='Showing the last known values. Timonel tries again every two seconds.'}"
+                    Severity="Warning"
+                    Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}" />
 
-            <Border Style="{StaticResource CardStyle}">
-                <StackPanel Spacing="20">
-                    <StackPanel Spacing="6">
-                        <Grid>
-                            <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource BodyStrongTextBlockStyle}" Text="CPU" />
-                            <TextBlock
-                                HorizontalAlignment="Right"
-                                AutomationProperties.AutomationId="CpuText"
-                                Text="{x:Bind ViewModel.CpuText, Mode=OneWay}" />
-                        </Grid>
-                        <ProgressBar AutomationProperties.Name="{controls:T Es='Uso de CPU', En='CPU usage'}" Value="{x:Bind ViewModel.CpuPercent, Mode=OneWay}" />
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="20">
+                        <StackPanel Spacing="6">
+                            <Grid>
+                                <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource BodyStrongTextBlockStyle}" Text="CPU" />
+                                <TextBlock
+                                    HorizontalAlignment="Right"
+                                    AutomationProperties.AutomationId="CpuText"
+                                    Text="{x:Bind ViewModel.CpuText, Mode=OneWay}" />
+                            </Grid>
+                            <ProgressBar AutomationProperties.Name="{controls:T Es='Uso de CPU', En='CPU usage'}" Value="{x:Bind ViewModel.CpuPercent, Mode=OneWay}" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <Grid>
+                                <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{controls:T Es='Memoria', En='Memory'}" />
+                                <TextBlock
+                                    HorizontalAlignment="Right"
+                                    AutomationProperties.AutomationId="MemoryText"
+                                    Text="{x:Bind ViewModel.MemoryText, Mode=OneWay}" />
+                            </Grid>
+                            <ProgressBar AutomationProperties.Name="{controls:T Es='Memoria en uso', En='Memory in use'}" Value="{x:Bind ViewModel.MemoryPercent, Mode=OneWay}" />
+                            <TextBlock Style="{StaticResource DetailStyle}" Text="{x:Bind ViewModel.MemoryDetail, Mode=OneWay}" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <Grid>
+                                <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.DriveTitle, Mode=OneWay}" />
+                                <TextBlock
+                                    HorizontalAlignment="Right"
+                                    AutomationProperties.AutomationId="DriveText"
+                                    Text="{x:Bind ViewModel.DriveText, Mode=OneWay}" />
+                            </Grid>
+                            <ProgressBar AutomationProperties.Name="{controls:T Es='Espacio ocupado en disco', En='Disk space used'}" Value="{x:Bind ViewModel.DrivePercent, Mode=OneWay}" />
+                            <TextBlock Style="{StaticResource DetailStyle}" Text="{x:Bind ViewModel.DriveDetail, Mode=OneWay}" />
+                        </StackPanel>
                     </StackPanel>
+                </Border>
 
-                    <StackPanel Spacing="6">
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
                         <Grid>
-                            <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{controls:T Es='Memoria', En='Memory'}" />
-                            <TextBlock
-                                HorizontalAlignment="Right"
-                                AutomationProperties.AutomationId="MemoryText"
-                                Text="{x:Bind ViewModel.MemoryText, Mode=OneWay}" />
+                            <TextBlock Text="{controls:T Es='Procesos en ejecución', En='Running processes'}" />
+                            <TextBlock HorizontalAlignment="Right" Text="{x:Bind ViewModel.ProcessCount, Mode=OneWay}" />
                         </Grid>
-                        <ProgressBar AutomationProperties.Name="{controls:T Es='Memoria en uso', En='Memory in use'}" Value="{x:Bind ViewModel.MemoryPercent, Mode=OneWay}" />
-                        <TextBlock Style="{StaticResource DetailStyle}" Text="{x:Bind ViewModel.MemoryDetail, Mode=OneWay}" />
-                    </StackPanel>
-
-                    <StackPanel Spacing="6">
                         <Grid>
-                            <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.DriveTitle, Mode=OneWay}" />
-                            <TextBlock
-                                HorizontalAlignment="Right"
-                                AutomationProperties.AutomationId="DriveText"
-                                Text="{x:Bind ViewModel.DriveText, Mode=OneWay}" />
+                            <TextBlock Text="{controls:T Es='Tiempo encendido', En='Uptime'}" />
+                            <TextBlock HorizontalAlignment="Right" Text="{x:Bind ViewModel.Uptime, Mode=OneWay}" />
                         </Grid>
-                        <ProgressBar AutomationProperties.Name="{controls:T Es='Espacio ocupado en disco', En='Disk space used'}" Value="{x:Bind ViewModel.DrivePercent, Mode=OneWay}" />
-                        <TextBlock Style="{StaticResource DetailStyle}" Text="{x:Bind ViewModel.DriveDetail, Mode=OneWay}" />
                     </StackPanel>
-                </StackPanel>
-            </Border>
-
-            <Border Style="{StaticResource CardStyle}">
-                <StackPanel Spacing="12">
-                    <Grid>
-                        <TextBlock Text="{controls:T Es='Procesos en ejecución', En='Running processes'}" />
-                        <TextBlock HorizontalAlignment="Right" Text="{x:Bind ViewModel.ProcessCount, Mode=OneWay}" />
-                    </Grid>
-                    <Grid>
-                        <TextBlock Text="{controls:T Es='Tiempo encendido', En='Uptime'}" />
-                        <TextBlock HorizontalAlignment="Right" Text="{x:Bind ViewModel.Uptime, Mode=OneWay}" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-        </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
     </ScrollViewer>
 </Page>

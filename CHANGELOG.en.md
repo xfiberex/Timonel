@@ -8,6 +8,17 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 
 ## [Unreleased]
 
+### Changed
+- Service names can be read in full: they have more room and, if needed, two lines.
+- Progress and results in Programs and Cleanup appear below the buttons, which no longer move just as you were about to click them.
+- With the window maximized, the title of Home, Performance, and Settings is in the same place as in the other sections.
+- The uninstaller says that deleting your settings also deletes the service changes you could undo from Timonel.
+
+### Fixed
+- In Programs, the result from one tab no longer stays when you switch to another. If a job ends while you’re in another tab, the message
+  says which tab it belongs to.
+- In several lists, the column headers didn’t line up exactly with their columns.
+
 ## [0.7.0] — 2026-12-30
 
 ### Added

@@ -68,6 +68,11 @@
                 Message="{x:Bind ViewModel.Error, Mode=OneWay}"
                 Severity="Error"
                 Visibility="{x:Bind local:UpdatesPage.HasText(ViewModel.Error), Mode=OneWay}" />
+            <local:WorkProgress Visibility="{x:Bind Worker.IsRunning, Mode=OneWay}" />
+            <InfoBar
+                x:Name="Result"
+                AutomationProperties.AutomationId="WorkResult"
+                Visibility="{x:Bind Result.IsOpen, Mode=OneWay}" />
         </StackPanel>
 
         <Border Grid.Row="1" Padding="0" Style="{StaticResource CardStyle}">
@@ -78,16 +83,11 @@
                     AutomationProperties.AutomationId="ProgramList"
                     AutomationProperties.Name="{controls:T Es='Programas instalados', En='Installed programs'}"
                     IsMultiSelectCheckBoxEnabled="True"
+                    ItemContainerStyle="{StaticResource CheckRowStyle}"
                     ItemsPanel="{StaticResource ShortCachePanel}"
                     ItemsSource="{x:Bind ViewModel.Rows}"
                     SelectionChanged="OnSelectionChanged"
                     SelectionMode="Multiple">
-                    <ListView.ItemContainerStyle>
-                        <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            <Setter Property="Padding" Value="12,0,16,0" />
-                        </Style>
-                    </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:InstalledRow">
                             <Grid MinHeight="{x:Bind controls:PageLayout.Current.RowHeight, Mode=OneWay}" Padding="{x:Bind controls:PageLayout.Current.RowPadding, Mode=OneWay}" ColumnSpacing="16">

@@ -60,6 +60,11 @@
                 Message="{x:Bind ViewModel.Error, Mode=OneWay}"
                 Severity="Error"
                 Visibility="{x:Bind local:UpdatesPage.HasText(ViewModel.Error), Mode=OneWay}" />
+            <local:WorkProgress Visibility="{x:Bind Worker.IsRunning, Mode=OneWay}" />
+            <InfoBar
+                x:Name="Result"
+                AutomationProperties.AutomationId="WorkResult"
+                Visibility="{x:Bind Result.IsOpen, Mode=OneWay}" />
         </StackPanel>
 
         <Border Grid.Row="1" Padding="0" Style="{StaticResource CardStyle}">
@@ -69,10 +74,8 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <Grid
-                    Padding="41,10,20,10"
-                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                    BorderThickness="0,0,0,1"
                     ColumnSpacing="16"
+                    Style="{StaticResource CheckHeaderStyle}"
                     Visibility="{x:Bind controls:PageLayout.Current.HeaderVisibility, Mode=OneWay}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="3*" />
@@ -98,16 +101,11 @@
                     AutomationProperties.Name="{controls:T Es='Programas con versión nueva', En='Programs with a new version'}"
                     ContextRequested="OnContextRequested"
                     IsMultiSelectCheckBoxEnabled="True"
+                    ItemContainerStyle="{StaticResource CheckRowStyle}"
                     ItemsPanel="{StaticResource ShortCachePanel}"
                     ItemsSource="{x:Bind ViewModel.Rows}"
                     SelectionChanged="OnSelectionChanged"
                     SelectionMode="Multiple">
-                    <ListView.ItemContainerStyle>
-                        <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            <Setter Property="Padding" Value="12,0,16,0" />
-                        </Style>
-                    </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:UpdateRow">
                             <Grid MinHeight="{x:Bind controls:PageLayout.Current.RowHeight, Mode=OneWay}" Padding="{x:Bind controls:PageLayout.Current.RowPadding, Mode=OneWay}" ColumnSpacing="16">

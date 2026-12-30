@@ -4,8 +4,7 @@
     NavigationCacheMode="Required"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:Timonel.Controls"
-    xmlns:local="using:Timonel.Pages.Programs">
+    xmlns:controls="using:Timonel.Controls">
 
     <Grid Padding="{x:Bind controls:PageLayout.Current.Padding, Mode=OneWay}" RowSpacing="{x:Bind controls:PageLayout.Current.Gap, Mode=OneWay}">
         <Grid.RowDefinitions>
@@ -13,49 +12,14 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Spacing="{x:Bind controls:PageLayout.Current.Gap, Mode=OneWay}">
-            <controls:FlowPanel LineSpacing="4" Spacing="12">
-                <TextBlock
-                    Margin="{x:Bind controls:PageLayout.Current.TitleMargin, Mode=OneWay}"
-                    VerticalAlignment="Center"
-                    controls:FlowPanel.IsAlone="{x:Bind controls:PageLayout.Current.IsTall, Mode=OneWay}"
-                    AutomationProperties.AutomationId="PageTitle"
-                    AutomationProperties.HeadingLevel="Level1"
-                    Style="{x:Bind controls:PageLayout.Current.TitleStyle, Mode=OneWay}"
-                    Text="{controls:T Es='Programas', En='Programs'}" />
-                <SelectorBar x:Name="Tabs" Margin="-12,0,0,0" SelectionChanged="OnTabChanged">
-                    <SelectorBarItem x:Name="UpdatesTab" AutomationProperties.AutomationId="TabUpdates" Text="{controls:T Es='Actualizaciones', En='Updates'}" />
-                    <SelectorBarItem x:Name="CatalogueTab" AutomationProperties.AutomationId="TabCatalogue" Text="{controls:T Es='Instalar', En='Install'}" />
-                    <SelectorBarItem x:Name="InstalledTab" AutomationProperties.AutomationId="TabInstalled" Text="{controls:T Es='Instalados', En='Installed'}" />
-                </SelectorBar>
-            </controls:FlowPanel>
-            <Grid ColumnSpacing="12" Visibility="{x:Bind Worker.IsRunning, Mode=OneWay}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <ProgressRing Width="20" Height="20" />
-                <TextBlock
-                    Grid.Column="1"
-                    VerticalAlignment="Center"
-                    AutomationProperties.AutomationId="WorkSummary"
-                    controls:Accessible.Announces="True"
-                    Text="{x:Bind Worker.Summary, Mode=OneWay}"
-                    TextTrimming="CharacterEllipsis" />
-                <Button
-                    Grid.Column="2"
-                    AutomationProperties.AutomationId="CancelWork"
-                    Click="OnCancelClick"
-                    Content="{controls:T Es='Cancelar', En='Cancel'}"
-                    IsEnabled="{x:Bind local:ProgramsPage.Not(Worker.IsCancelling), Mode=OneWay}" />
-            </Grid>
-            <InfoBar
-                x:Name="Result"
-                Title="{x:Bind local:ProgramsPage.NoticeTitle(controls:PageLayout.Current.IsLow), Mode=OneWay}"
-                AutomationProperties.AutomationId="WorkResult"
-                Visibility="{x:Bind Result.IsOpen, Mode=OneWay}" />
-        </StackPanel>
+        <controls:FlowPanel LineSpacing="4" Spacing="12">
+            <controls:PageTitle Margin="{x:Bind controls:PageLayout.Current.TitleMargin, Mode=OneWay}" Text="{controls:T Es='Programas', En='Programs'}" />
+            <SelectorBar x:Name="TabBar" Margin="-12,0,0,0" SelectionChanged="OnTabChanged">
+                <SelectorBarItem x:Name="UpdatesTab" AutomationProperties.AutomationId="TabUpdates" Text="{controls:T Es='Actualizaciones', En='Updates'}" />
+                <SelectorBarItem x:Name="CatalogueTab" AutomationProperties.AutomationId="TabCatalogue" Text="{controls:T Es='Instalar', En='Install'}" />
+                <SelectorBarItem x:Name="InstalledTab" AutomationProperties.AutomationId="TabInstalled" Text="{controls:T Es='Instalados', En='Installed'}" />
+            </SelectorBar>
+        </controls:FlowPanel>
 
         <Frame x:Name="TabFrame" Grid.Row="1" />
     </Grid>

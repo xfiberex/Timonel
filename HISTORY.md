@@ -94,6 +94,10 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
 - 2026-12-30 · AUD-053 · **Cerrada.** La consulta conserva las filas que siguen iguales, con su selección y su motivo, y la diaria espera si hay una pregunta abierta. Lo dado por actualizado que winget sigue ofreciendo vuelve como nuevo. Con pruebas unitarias y un UI test de la selección.
 - 2026-12-30 · AUD-056 · **Cerrada.** `KeyboardAcceleratorPlacementMode="Hidden"` en las dos páginas, y el atajo en el globo del buscador. Sin ver con el puntero: en el escritorio oculto de las pruebas no lo hay.
 - 2026-12-30 · AUD-057 · **Cerrada.** Con menos de 620 de alto las páginas se aprietan (`PageLayout`): título junto a las pestañas, menos márgenes, filas más juntas y sin las cabeceras que no ordenan. A 500×408 caben de 4 a 6 filas donde había de 1 a 3, y un UI test exige tres, en Archivos grandes con un aviso abierto. El buscador dice «Buscar» si su ayuda no cabe.
+- 2026-12-30 · AUD-058 · **Cerrada.** El título es un control propio (`PageTitle`), las filas y cabeceras de las listas salen de estilos de `App.xaml`, y las páginas con ancho máximo quedan a la izquierda como las demás. Inicio ya no deja el hueco del aviso cerrado. Un UI test compara el sitio de títulos y pestañas en todas las secciones, a tamaño normal, con poca altura y maximizada: contra la versión anterior, fallaba maximizada.
+- 2026-12-30 · AUD-059 · **Cerrada.** En Programas y Limpieza, el avance y el resultado salen debajo de los botones de cada pestaña. Al cambiar de pestaña el aviso se cierra, y si algo acaba mientras se mira otra, lleva de título la suya (`TabHost`). Dos UI tests nuevos, que contra la versión anterior fallan.
+- 2026-12-30 · AUD-065 · **Cerrada.** Estado, Tipo de inicio, Puerto y Memoria se estrechan, el nombre puede ocupar dos líneas, y el nombre interno tiene también su globo. A 1120 px el nombre pasa de 259 a 317 px. Visto en capturas en los dos idiomas y en la ventana mínima.
+- 2026-12-30 · AUD-097 · **Cerrada.** El mensaje nombra los cambios de servicios en los dos idiomas, y el README también. El cuadro no se ha visto en pantalla: `installer\test.ps1` desinstala en silencio.
 
 ## Tier 2 · Medio
 
@@ -815,6 +819,38 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
   - **Ubicación:** `src/Timonel/MainWindow.xaml.cs:24-25`
   - **Qué hacer:** con poca altura, compactar (título menor, menos márgenes) o subir el mínimo (desde la tanda 6 es de 500×480); marcador corto en ventana estrecha.
   - **Criterio de aceptación:** a 500×400 se ven al menos tres filas completas también con un aviso abierto, y el marcador entero.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-058 · Cada página repite su cabecera y sus medidas, y ya no coinciden**
+  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Medio
+  - **Ubicación:** `ServicesPage.xaml:17`
+  - **Qué hacer:** estilos compartidos en `App.xaml` para la cabecera, la separación y las filas, y un único criterio de ancho máximo y alineación.
+  - **Criterio de aceptación:** título y pestañas en la misma posición en todas las secciones, también maximizada.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-059 · Los avisos de progreso y resultado empujan los botones, y el de Programas sale en pestañas donde su fila no está**
+  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Pages/Programs/ProgramsPage.xaml:26-52`
+  - **Qué hacer:** mismo sitio en todas (bajo los botones) y cerrar el resultado, o decir «en Actualizaciones», al cambiar de pestaña.
+  - **Criterio de aceptación:** los botones no cambian de sitio entre páginas equivalentes y ningún aviso remite a una fila que no se ve.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-065 · Los nombres de servicios se cortan y solo se leen enteros con el ratón**
+  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Pages/ServicesPage.xaml:111-117,149-159`
+  - **Qué hacer:** estrechar Puerto y Arranque, o partir el nombre en dos líneas; `ToolTip` también en el detalle.
+  - **Criterio de aceptación:** a 1120 px no se corta un nombre habitual mientras haya columnas con hueco.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-097 · La confirmación de borrar datos al desinstalar no nombra los cambios de servicios que se pueden deshacer**
+  - **Área:** Redacción · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `installer/installer.iss:78-79`
+  - **Qué hacer:** ES: «¿Borrar también tus ajustes, tus historiales y los cambios de servicios que podías deshacer desde Timonel?». EN: «Delete your settings, your history, and the service changes you could undo from Timonel?». Mantener `%n%nEstán en:%n%1`.
+  - **Criterio de aceptación:** el texto menciona los cambios de servicios en los dos idiomas; `installer/test.ps1` sigue pasando (el mensaje no se muestra en modo silencioso).
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
   - **Cierre:** 2026-12-30

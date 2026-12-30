@@ -12,9 +12,8 @@ using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Pages.Programs;
 
-public sealed partial class UpdatesPage : Page
+public sealed partial class UpdatesPage : Page, ITab
 {
-    private readonly ProgramWorker _worker = App.Services.ProgramWorker;
     private ProgramsPage? _host;
 
     public UpdatesPage()
@@ -25,9 +24,13 @@ public sealed partial class UpdatesPage : Page
 
     public UpdatesViewModel ViewModel { get; } = App.Services.Updates;
 
+    public ProgramWorker Worker { get; } = App.Services.ProgramWorker;
+
+    InfoBar ITab.Notice => Result;
+
     private List<UpdateRow> Selected => [.. List.SelectedItems.OfType<UpdateRow>().Where(r => r.IsAvailable)];
 
-    private bool IsFree => !ViewModel.IsChecking && !_worker.IsRunning;
+    private bool IsFree => !ViewModel.IsChecking && !Worker.IsRunning;
 
     public static bool IsText(string text) => text.Length > 0;
 
@@ -38,7 +41,7 @@ public sealed partial class UpdatesPage : Page
     private async void OnEnter()
     {
         ViewModel.PropertyChanged += OnChanged;
-        _worker.PropertyChanged += OnChanged;
+        Worker.PropertyChanged += OnChanged;
         UpdateButtons();
 
         // La primera vez se consulta sola: es a lo que se viene.
@@ -48,7 +51,7 @@ public sealed partial class UpdatesPage : Page
     private void OnLeave()
     {
         ViewModel.PropertyChanged -= OnChanged;
-        _worker.PropertyChanged -= OnChanged;
+        Worker.PropertyChanged -= OnChanged;
     }
 
     private void OnChanged(object? sender, PropertyChangedEventArgs e) => UpdateButtons();
@@ -99,9 +102,9 @@ public sealed partial class UpdatesPage : Page
     private async Task UpdateAsync(IReadOnlyList<UpdateRow> rows)
     {
         List.SelectedItems.Clear();
-        _host?.ShowResult("", isFine: true);
+        _host?.Tabs.Show(this, "", isFine: true);
         string summary = await ViewModel.UpdateAsync(rows);
-        _host?.ShowResult(summary, rows.All(r => r.Status == ProgramStatus.Done));
+        _host?.Tabs.Show(this, summary, rows.All(r => r.Status == ProgramStatus.Done));
         UpdateButtons();
     }
 

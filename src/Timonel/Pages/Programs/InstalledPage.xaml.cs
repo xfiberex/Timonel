@@ -10,9 +10,8 @@ using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Pages.Programs;
 
-public sealed partial class InstalledPage : Page
+public sealed partial class InstalledPage : Page, ITab
 {
-    private readonly ProgramWorker _worker = App.Services.ProgramWorker;
     private ProgramsPage? _host;
 
     public InstalledPage()
@@ -23,6 +22,10 @@ public sealed partial class InstalledPage : Page
 
     public InstalledViewModel ViewModel { get; } = App.Services.Installed;
 
+    public ProgramWorker Worker { get; } = App.Services.ProgramWorker;
+
+    InfoBar ITab.Notice => Result;
+
     private List<InstalledRow> Selected => [.. List.SelectedItems.OfType<InstalledRow>().Where(r => r.IsAvailable)];
 
     protected override void OnNavigatedTo(NavigationEventArgs e) => _host = (ProgramsPage)e.Parameter;
@@ -30,18 +33,18 @@ public sealed partial class InstalledPage : Page
     private async void OnEnter()
     {
         ViewModel.PropertyChanged += OnChanged;
-        _worker.PropertyChanged += OnChanged;
+        Worker.PropertyChanged += OnChanged;
         UpdateButtons();
         await ViewModel.EnsureLoadedAsync();
 
         // Si la desinstalación acabó mientras se miraba otra cosa.
-        if (!_worker.IsRunning) await OfferLeftoversAsync();
+        if (!Worker.IsRunning) await OfferLeftoversAsync();
     }
 
     private void OnLeave()
     {
         ViewModel.PropertyChanged -= OnChanged;
-        _worker.PropertyChanged -= OnChanged;
+        Worker.PropertyChanged -= OnChanged;
     }
 
     private void OnChanged(object? sender, PropertyChangedEventArgs e) => UpdateButtons();
@@ -51,9 +54,9 @@ public sealed partial class InstalledPage : Page
     private void UpdateButtons()
     {
         int count = Selected.Count;
-        ReloadButton.IsEnabled = !_worker.IsRunning && !ViewModel.IsLoading;
-        ExportButton.IsEnabled = !_worker.IsRunning && !ViewModel.IsLoading && ViewModel.ToExport().Programs.Count > 0;
-        ActionButton.IsEnabled = !_worker.IsRunning && !ViewModel.IsLoading && count > 0;
+        ReloadButton.IsEnabled = !Worker.IsRunning && !ViewModel.IsLoading;
+        ExportButton.IsEnabled = !Worker.IsRunning && !ViewModel.IsLoading && ViewModel.ToExport().Programs.Count > 0;
+        ActionButton.IsEnabled = !Worker.IsRunning && !ViewModel.IsLoading && count > 0;
         ActionButton.Content = T("Desinstalar", "Uninstall") + (count > 1 ? $" {count}" : "");
     }
 
@@ -76,7 +79,8 @@ public sealed partial class InstalledPage : Page
                 $" {left} are left out because they aren’t in any catalog: you’ll have to install those yourself."),
         };
         string count = programs.Count == 1 ? T("1 programa", "1 program") : T($"{programs.Count} programas", $"{programs.Count} programs");
-        _host?.ShowResult(
+        _host?.Tabs.Show(
+            this,
             saved ? T($"Lista guardada en {path} con {count}.", $"List saved to {path} with {count}.") + others
                 : T($"No se pudo guardar en {path}.", $"Couldn’t save to {path}."),
             saved);
@@ -98,9 +102,9 @@ public sealed partial class InstalledPage : Page
         if (!accepted) return;
 
         List.SelectedItems.Clear();
-        _host?.ShowResult("", isFine: true);
+        _host?.Tabs.Show(this, "", isFine: true);
         string summary = await ViewModel.UninstallAsync(rows);
-        _host?.ShowResult(summary, rows.All(r => r.Status == ProgramStatus.Done));
+        _host?.Tabs.Show(this, summary, rows.All(r => r.Status == ProgramStatus.Done));
         UpdateButtons();
         await OfferLeftoversAsync();
     }

@@ -40,7 +40,10 @@ public sealed partial class PageLayout : ObservableObject
     /// <summary>Lo que falta entre el título y lo de debajo, dentro de un <see cref="FlowPanel"/> con las líneas a 4.</summary>
     public Thickness TitleMargin => IsLow ? default : new(0, 0, 0, 8);
 
-    /// <summary>Lo mismo para lo que va debajo de las pestañas.</summary>
+    /// <summary>El de un título sin pestañas: con poca altura baja hasta donde queda el que comparte línea con ellas.</summary>
+    public Thickness LoneTitleMargin => IsLow ? new(0, 10, 0, 0) : default;
+
+    /// <summary>Lo que falta por encima de lo que va debajo de las pestañas, también con las líneas a 4.</summary>
     public Thickness BelowMargin => IsLow ? default : new(0, 8, 0, 0);
 
     /// <summary>Cuántas líneas ocupa la explicación de una página; cero son las que hagan falta. Entera está en su globo.</summary>

@@ -107,6 +107,41 @@ public sealed class ProgramsTests : IDisposable
         AppSession.Until(() => _session.HasText("de 1.0.0 a 1.1.0. Falló:"), "El historial no cuenta el fallo.");
     }
 
+    /// <summary>Lo que se cuenta sale debajo de los botones, sin moverlos, y en otra pestaña no se queda hablando de una fila que no está.</summary>
+    [Fact]
+    public void Notices_DoNotMoveTheButtons_NorFollowToAnotherTab()
+    {
+        int place = _session.PlaceOf("CheckUpdates").Y;
+        Rows[1].Patterns.SelectionItem.Pattern.AddToSelection();
+        AppSession.Until(() => _session.Find("UpdateSelected").IsEnabled, "No deja actualizar.");
+        _session.Find("UpdateSelected").AsButton().Invoke();
+        AppSession.Until(() => Top("CancelWork") > 0, "No enseña el avance.");
+        Assert.Equal(place, Top("CheckUpdates"));
+
+        AppSession.Until(() => _session.HasText("el motivo está en su fila"), "No cuenta el resultado.");
+        Assert.Equal(place, Top("CheckUpdates"));
+        Assert.True(Top("WorkResult") > place, "El aviso no sale debajo de los botones.");
+
+        OpenTab("TabInstalled");
+        AppSession.Until(() => Rows.Length == 1, "La lista no se llena.");
+        Assert.False(_session.HasText("el motivo está en su fila"), "El aviso sigue en una pestaña donde esa fila no está.");
+    }
+
+    /// <summary>Si acaba mientras se mira otra pestaña, se cuenta allí, diciendo de cuál es.</summary>
+    [Fact]
+    public void Update_ThatEndsWhileInAnotherTab_SaysWhereItWas()
+    {
+        Rows[1].Patterns.SelectionItem.Pattern.AddToSelection();
+        AppSession.Until(() => _session.Find("UpdateSelected").IsEnabled, "No deja actualizar.");
+        _session.Find("UpdateSelected").AsButton().Invoke();
+        AppSession.Until(() => Rows[1].Name.Contains("Descargando, "), "No empieza.");
+        OpenTab("TabInstalled");
+        AppSession.Until(() => _session.HasText("el motivo está en su fila"), "No cuenta el resultado.");
+        Assert.Contains(_session.Find("WorkResult").FindAllDescendants(cf => cf.ByControlType(ControlType.Text)), t => t.Name == "Actualizaciones");
+    }
+
+    private int Top(string id) => _session.Find(id).BoundingRectangle.Top;
+
     [Fact]
     public void UpdateAll_AsksFirst_LeavesOutUnknownVersions_AndCanBeCancelled()
     {

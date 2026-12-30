@@ -288,3 +288,17 @@ De AUD-058 queda hecha una parte: las pestañas de Servicios están ya a la altu
 **Sin comprobar:** que el globo «Ctrl+F» ya no sale, porque en el escritorio oculto no hay puntero y una prueba pasaba también sin el arreglo. Tampoco la ventana baja con las letras de Windows agrandadas. Tres filas con un aviso abierto está probado en Archivos grandes; en las demás es un cálculo.
 
 **Siguiente acción:** las 25 de gravedad Bajo que quedan; 18 son de Refactorización.
+
+## Fase 2 · Tanda 16
+
+Lo que queda a la vista: AUD-058, AUD-059, AUD-065 y AUD-097. En el equipo de sobremesa y en la conversación principal, sin subagentes. `verify.ps1 -Full` en verde, con 643 unitarias y 90 UI tests, e `installer\test.ps1` también.
+
+Las pruebas nuevas se pasaron antes contra la 0.7.0, y fallan. Visto en capturas: Servicios en los dos idiomas y en la ventana mínima; Inicio, Rendimiento y Arranque maximizadas; Ajustes con poca altura, y los avisos de Programas.
+
+Salieron dos cosas de este equipo. Las cabeceras de Actualizaciones y Archivos grandes acababan 4 px antes que sus filas, y sus pruebas fallaban aquí también con la 0.7.0, aunque en la laptop habían pasado: ahora llevan el mismo margen que las filas. Y 35 archivos seguían con LF en la carpeta, de antes de `.gitattributes`, así que `verify.ps1` fallaba en «Formato»: se pasaron a CRLF, sin cambios para git.
+
+**Sin comprobar:** las cabeceras en la laptop. No se sabe por qué allí pasaban con el margen de antes, así que hay que ejecutar `verify.ps1 -Full`. Tampoco se ha visto en pantalla la pregunta del desinstalador.
+
+Una vez falló `Settings_RejectCriticalPrograms_AndSaveTheOthers`, al borrar su carpeta: Windows tenía aún cogido el ejecutable que acababa de cerrar. No se repitió.
+
+**Siguiente acción:** las 21 de gravedad Bajo que quedan; 17 son de Refactorización.

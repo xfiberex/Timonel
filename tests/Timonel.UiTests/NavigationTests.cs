@@ -1,3 +1,4 @@
+using System.Drawing;
 using FlaUI.Core.Definitions;
 using Timonel.Core.Navigation;
 
@@ -17,6 +18,42 @@ public sealed class NavigationTests : IDisposable
             _session.Open(section.Id);
             AppSession.Until(() => _session.Find("PageTitle").Name == section.Title, $"La sección {section.Title} no se abrió.");
         }
+    }
+
+    /// <summary>Al cambiar de sección, el título y las pestañas no saltan de sitio. En una ventana ancha es donde más se notaba.</summary>
+    [Theory]
+    [InlineData(WindowVisualState.Normal, 740)]
+    [InlineData(WindowVisualState.Normal, 500)]
+    [InlineData(WindowVisualState.Maximized, 740)]
+    public void Titles_AndTabs_StayInTheSamePlace(WindowVisualState state, double height)
+    {
+        _session.Window.Patterns.Transform.Pattern.Resize(1300, height);
+        _session.Window.Patterns.Window.Pattern.SetWindowVisualState(state);
+        if (state == WindowVisualState.Maximized) AppSession.Until(() => _session.Window.BoundingRectangle.Width > 1300, "No se maximiza.");
+
+        var titles = new Dictionary<string, Point>();
+        foreach (Section section in Sections.All.Append(Sections.Settings))
+        {
+            _session.Open(section.Id);
+            AppSession.Until(() => _session.Find("PageTitle").Name == section.Title, $"La sección {section.Title} no se abrió.");
+            titles[section.Id] = _session.PlaceOf("PageTitle");
+        }
+
+        Assert.True(titles.Values.Distinct().Count() == 1, $"Los títulos no coinciden: {Describe(titles)}.");
+
+        var tabs = new Dictionary<string, Point>();
+        foreach ((string section, string tab) in new[] { ("processes", "ViewAll"), ("connections", "ViewConnections"), ("programs", "TabUpdates"), ("cleanup", "TabTemporary"), ("services", "ServicesDevelopment") })
+        {
+            _session.Open(section);
+            tabs[section] = _session.PlaceOf(tab);
+
+            // Con poca altura van detrás del título, y empiezan donde él acaba.
+            if (height < 620) tabs[section] = tabs[section] with { X = 0 };
+        }
+
+        Assert.True(tabs.Values.Distinct().Count() == 1, $"Las pestañas no coinciden: {Describe(tabs)}.");
+
+        static string Describe(Dictionary<string, Point> places) => string.Join(", ", places.Select(p => $"{p.Key} {p.Value.X},{p.Value.Y}"));
     }
 
     [Fact]

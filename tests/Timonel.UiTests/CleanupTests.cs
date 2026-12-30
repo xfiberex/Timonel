@@ -107,11 +107,13 @@ public sealed class CleanupTests : IDisposable
         Rows("LargeList")[0].Patterns.SelectionItem.Pattern.AddToSelection();
         AppSession.Until(() => _session.Find("Recycle").IsEnabled && _session.Find("OpenFolder").IsEnabled, "No deja hacer nada con él.");
 
+        int place = _session.PlaceOf("Recycle").Y;
         _session.Find("Recycle").Focus();
         _session.Find("Recycle").AsButton().Invoke();
         AppSession.Until(() => _session.HasText("¿Enviar boda.mp4 a la papelera?"), "No pregunta.");
         _session.Press("Enviar a la papelera");
         AppSession.Until(() => _session.HasText("está en la papelera"), "No cuenta el resultado.");
+        Assert.Equal(place, _session.PlaceOf("Recycle").Y);
         Assert.False(File.Exists(file));
         Assert.True(File.Exists(Path.Combine(_session.DataFolder, "papelera", "boda.mp4")));
 

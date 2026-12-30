@@ -36,7 +36,7 @@ public sealed class AccessibilityTests
         var services = new ServiceColumns();
         services.Fit(1000);
         services.Scale = 1.5;
-        Assert.Equal((156, 255, 132, 0), (services.State, services.Start, services.Port, services.Memory));
+        Assert.Equal((132, 246, 96, 0), (services.State, services.Start, services.Port, services.Memory));
 
         var startup = new StartupColumns { Scale = 2 };
         startup.Fit(1000);
