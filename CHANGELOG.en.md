@@ -8,6 +8,8 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-29
+
 ### Changed
 - The window can no longer be made as short as before, so that more rows fit in the lists. Snapping it to a side or a corner of the
   screen works the same.

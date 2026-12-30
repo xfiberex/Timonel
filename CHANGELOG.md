@@ -8,6 +8,8 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 
 ## [Sin publicar]
 
+## [0.5.0] — 2026-12-29
+
 ### Cambiado
 - La ventana no se puede dejar tan baja como antes, para que en las listas quepan más filas. Acoplarla a un lado o a una esquina de la
   pantalla funciona igual.
