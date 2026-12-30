@@ -8,6 +8,8 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 
 ## [Sin publicar]
 
+## [0.7.0] — 2026-12-30
+
 ### Añadido
 - Analizar y limpiar los temporales se puede cancelar. Al cancelar una limpieza se dice cuánto se había borrado ya.
 

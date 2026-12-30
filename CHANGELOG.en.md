@@ -8,6 +8,8 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-30
+
 ### Added
 - Analyzing and cleaning up temporary files can be canceled. When you cancel a cleanup, it says how much was already deleted.
 
