@@ -136,10 +136,10 @@ internal sealed unsafe partial class Notifier
 
         // Sin estar delante, el menú no se cerraría al pulsar fuera.
         _ = SetForegroundWindow(_window);
-        nuint chosen = TrackPopupMenu(menu, ReturnsChoice | OpensUpwards | RightButton, x, y, 0, _window, 0);
+        int chosen = TrackPopupMenu(menu, ReturnsChoice | OpensUpwards | RightButton, x, y, 0, _window, 0);
         _ = DestroyMenu(menu);
-        if (chosen == OpenItem) Opened?.Invoke();
-        else if (chosen == ExitItem) ExitRequested?.Invoke();
+        if (chosen == (int)OpenItem) Opened?.Invoke();
+        else if (chosen == (int)ExitItem) ExitRequested?.Invoke();
     }
 
     private void OnTaskbarCreated()
@@ -206,7 +206,7 @@ internal sealed unsafe partial class Notifier
     private static partial bool SetMenuDefaultItem(nint menu, uint item, uint byPosition);
 
     [LibraryImport("user32.dll")]
-    private static partial nuint TrackPopupMenu(nint menu, uint flags, int x, int y, int reserved, nint window, nint area);
+    private static partial int TrackPopupMenu(nint menu, uint flags, int x, int y, int reserved, nint window, nint area);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

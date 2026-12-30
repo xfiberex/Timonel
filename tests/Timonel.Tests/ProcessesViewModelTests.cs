@@ -131,6 +131,28 @@ public sealed class ProcessesViewModelTests : IDisposable
         Assert.Equal("25,0 %", _viewModel.Rows[1].CpuText);
     }
 
+    /// <summary>
+    /// La página y el Auto-Kill leen cada uno a su ritmo. Windows cuenta la CPU a saltos: comparada con una lectura de hace 20 ms, un
+    /// solo salto parecería un proceso ocupado.
+    /// </summary>
+    [Fact]
+    public async Task Cpu_IsNeverMeasuredOverAnInstant()
+    {
+        await _viewModel.RefreshAsync();
+        _reader.Timestamp = TimeSpan.FromSeconds(2);
+        await _viewModel.RefreshAsync();
+
+        _reader.Timestamp += TimeSpan.FromMilliseconds(20);
+        _reader.Processes[2] = _reader.Processes[2] with { CpuTime = TimeSpan.FromMilliseconds(16) };
+        await _viewModel.RefreshAsync();
+        Assert.Equal("0,2 %", _viewModel.Rows[1].CpuText);
+
+        // La siguiente se compara con esa, y no con la de hace cuatro segundos.
+        _reader.Timestamp = TimeSpan.FromSeconds(4);
+        await _viewModel.RefreshAsync();
+        Assert.Equal("0,0 %", _viewModel.Rows[1].CpuText);
+    }
+
     [Fact]
     public async Task ReusedPid_DoesNotInheritTheOldProcessUsage()
     {
@@ -231,14 +253,27 @@ public sealed class ProcessesViewModelTests : IDisposable
         Assert.Equal("chrome", Assert.Single(_history.Records).Name);
     }
 
-    [Fact]
-    public async Task ClosingTheMainProcess_CountsTheOnesThatFellWithIt()
+    /// <summary>El primero en cerrarse es el más antiguo, el 10. Da igual cuál de los dos ya no estaba.</summary>
+    [Theory]
+    [InlineData(10)]
+    [InlineData(11)]
+    public async Task ClosingAProgram_CountsTheOnesThatWereAlreadyGone(int gone)
     {
         await _viewModel.RefreshAsync();
-        _closer.Results[11] = CloseResult.AlreadyGone;
+        _closer.Results[gone] = CloseResult.AlreadyGone;
         CloseReport report = await _viewModel.CloseAsync(_viewModel.Rows[0].Closable);
 
         Assert.Equal((2, null), (report.Closed, report.Problem));
+    }
+
+    [Fact]
+    public async Task ClosingAProgram_ThatWasAlreadyGone_SaysSo()
+    {
+        await _viewModel.RefreshAsync();
+        _closer.Results[10] = _closer.Results[11] = CloseResult.AlreadyGone;
+        CloseReport report = await _viewModel.CloseAsync(_viewModel.Rows[0].Closable);
+
+        Assert.Equal((0, CloseResult.AlreadyGone), (report.Closed, report.Problem));
     }
 
     [Fact]

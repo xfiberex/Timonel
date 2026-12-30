@@ -94,6 +94,7 @@ dotnet run --project src/Timonel
 | Lo mismo, y además abrir la app y recorrerla | `.\verify.ps1 -Full` |
 | Ver las ventanas mientras corren los UI tests | `dotnet test tests\Timonel.UiTests` |
 | Medir tamaño, arranque, memoria y CPU | `.\tools\measure.ps1` |
+| Después de cambiar un paquete o el SDK | `dotnet restore --force-evaluate` |
 | Redibujar el icono | `.\tools\new-icon.ps1` |
 | Crear el instalador, en `installer\Output` | `.\installer\build.ps1` |
 | Ensayar el instalador sin tocar el equipo | `.\installer\test.ps1` |

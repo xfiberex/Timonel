@@ -71,15 +71,16 @@ public sealed unsafe partial class LaunchReader : ILaunchReader
         UnicodeString folder;
         if (!ReadProcessMemory(handle, basic.PebBaseAddress + ParametersOffset, &parameters, (nuint)sizeof(nint), out _)
             || !ReadProcessMemory(handle, parameters + FolderOffset, &folder, (nuint)sizeof(UnicodeString), out _)
-            || folder.Length == 0)
+            || folder.Length < sizeof(char))
         {
             return null;
         }
 
-        char[] text = new char[folder.Length / 2];
+        // Lo que se pide sale del búfer y no de lo que dice el otro proceso: con un número impar se escribiría un byte de más.
+        char[] text = new char[folder.Length / sizeof(char)];
         fixed (char* target = text)
         {
-            return ReadProcessMemory(handle, (nint)folder.Buffer, target, folder.Length, out _) ? new string(text) : null;
+            return ReadProcessMemory(handle, (nint)folder.Buffer, target, (nuint)(text.Length * sizeof(char)), out _) ? new string(text) : null;
         }
     }
 

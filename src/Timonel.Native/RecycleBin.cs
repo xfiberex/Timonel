@@ -22,7 +22,7 @@ public sealed unsafe partial class RecycleBin(Func<nint> ownerWindow) : IRecycle
     public bool Empty() => EmptyRecycleBin(ownerWindow(), null, EmptyWithoutAsking | EmptyWithoutProgress | EmptyWithoutSound) == 0;
 
     /// <inheritdoc />
-    public bool Send(string path)
+    public RecycleResult Send(string path)
     {
         // La lista de rutas acaba en dos ceros: el segundo lo pone .NET.
         fixed (char* from = path + '\0')
@@ -35,9 +35,8 @@ public sealed unsafe partial class RecycleBin(Func<nint> ownerWindow) : IRecycle
                 Flags = AllowUndo | NoConfirmation | Silent | NoErrorUi | WarnIfPermanent,
             };
             _ = FileOperationW(&operation);
+            return !Path.Exists(path) ? RecycleResult.Sent : operation.AnyAborted != 0 ? RecycleResult.Declined : RecycleResult.Failed;
         }
-
-        return !Path.Exists(path);
     }
 
     [LibraryImport("shell32.dll", EntryPoint = "SHFileOperationW")]

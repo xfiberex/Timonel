@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Microsoft.Win32.SafeHandles;
 
 namespace Timonel.Core.Updating;
 
@@ -32,11 +33,27 @@ public sealed class VerifiedSetup(string path, FileStream lease) : IDisposable
     public void Dispose() => lease.Dispose();
 }
 
+/// <summary>En qué quedó abrir el instalador.</summary>
+public enum SetupLaunch
+{
+    Started,
+
+    /// <summary>El usuario no dio permiso.</summary>
+    Denied,
+
+    /// <summary>Windows no lo dejó abrir: un antivirus, una directiva o el propio archivo.</summary>
+    Failed,
+}
+
 /// <summary>Busca versiones nuevas de Timonel y deja listo su instalador.</summary>
 /// <param name="source">De dónde salen.</param>
 /// <param name="current">La versión que está en marcha.</param>
 /// <param name="folder">Dónde se descargan. Es solo para esto: se vacía antes de cada descarga.</param>
-public sealed class AppUpdater(IReleaseSource source, Version current, string folder)
+/// <param name="locate">
+/// Dónde está de verdad un archivo abierto. La ruta con la que se abrió puede pasar por un enlace que alguien cambie después de
+/// comprobarlo, y entonces se ejecutaría otro. <c>null</c> si no se sabe.
+/// </param>
+public sealed class AppUpdater(IReleaseSource source, Version current, string folder, Func<SafeFileHandle, string?> locate)
 {
     public Version Current { get; } = new(current.Major, current.Minor, Math.Max(0, current.Build));
 
@@ -64,7 +81,7 @@ public sealed class AppUpdater(IReleaseSource source, Version current, string fo
             string? expected = AppRelease.ParseHash(await source.GetTextAsync(release.Hash, cancellation));
             string actual = Convert.ToHexString(await SHA256.HashDataAsync(lease, cancellation));
             if (expected != actual) throw new TamperedSetupException();
-            return new VerifiedSetup(target, lease);
+            return new VerifiedSetup(locate(lease.SafeFileHandle) ?? throw new IOException(target), lease);
         }
         catch
         {

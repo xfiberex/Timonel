@@ -20,6 +20,19 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 - In a narrow window no button is out of sight anymore: the ones that don’t fit move to another line. “Move to Recycle Bin” was missing
   in Large files, and “Undo changes” in Services.
 - In a narrow window, the summary in Processes is no longer written over the tabs, and Connections always shows the program’s name.
+- When closing a program with a process that had already ended, it no longer says that “some are still open”.
+- With Auto-Kill or Zombie Finder on, the CPU in Processes no longer jumps for a moment.
+- If you answer no when Windows warns that a file doesn’t fit in the Recycle Bin, it’s no longer reported as a failure, and the summary in
+  Large files is updated when files are removed.
+- If Windows doesn’t allow opening the installer of a new version, Timonel says so, instead of saying that you didn’t give permission.
+- A winget failure is no longer mistaken for a cancellation because “1223” appears inside a version or an address.
+
+### Security
+- When Timonel updates itself, it always runs the installer that was checked, even if another program redirects the folder meanwhile.
+- An imported list of programs can’t hide what is going to be installed: the question starts with each program’s identifier, and names
+  take a single line.
+- After uninstalling a program, a folder that contains the one of another installed program is no longer offered as a leftover, nor one
+  that is behind a link.
 
 ### Changed
 - The window can no longer be made as short as before, so that more rows fit in the lists. Snapping it to a side or a corner of the

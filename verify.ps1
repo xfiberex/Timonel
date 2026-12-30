@@ -21,7 +21,14 @@ function Step([string]$name, [scriptblock]$command) {
     if ($LASTEXITCODE -ne 0) { Write-Host "[X] $name" -ForegroundColor Red; exit 1 }
 }
 
-Step "Compilación (advertencias = error)" { dotnet build $solution --nologo -v q -warnaserror }
+Step "Paquetes (los de packages.lock.json)" {
+    dotnet restore $solution --locked-mode -v q
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "Si has cambiado un paquete o el SDK de .NET, ejecuta «dotnet restore --force-evaluate», mira qué cambia en los packages.lock.json y súbelos." -ForegroundColor Yellow
+        $global:LASTEXITCODE = 1
+    }
+}
+Step "Compilación (advertencias = error)" { dotnet build $solution --no-restore --nologo -v q -warnaserror }
 Step "Estilo" { dotnet format style $solution --verify-no-changes --no-restore }
 Step "Analizadores" { dotnet format analyzers $solution --verify-no-changes --no-restore }
 Step "Pruebas unitarias" { dotnet test (Join-Path $PSScriptRoot "tests\Timonel.Tests") --nologo --no-build --blame-hang-timeout 5m --blame-hang-dump-type none }

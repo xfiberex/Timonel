@@ -3,6 +3,7 @@ using System.Text;
 using Timonel.Core.Storage;
 using Timonel.Core.Updating;
 using Timonel.Core.ViewModels;
+using Timonel.Native;
 
 namespace Timonel.Tests;
 
@@ -70,7 +71,7 @@ public sealed class AppUpdateTests : IDisposable
     [InlineData("0.3.0.0", false)]
     [InlineData("0.10.0", false)]
     public async Task Check_OffersOnlyWhatIsNewer(string current, bool isOffered) =>
-        Assert.Equal(isOffered, await new AppUpdater(_source, Version.Parse(current), _folder).CheckAsync(CancellationToken.None) is not null);
+        Assert.Equal(isOffered, await new AppUpdater(_source, Version.Parse(current), _folder, FinalPath.Of).CheckAsync(CancellationToken.None) is not null);
 
     [Fact]
     public async Task Update_ChecksTheSetup_AndNobodyCanChangeItAfterwards()
@@ -87,6 +88,45 @@ public sealed class AppUpdateTests : IDisposable
         Assert.Throws<IOException>(() => File.Delete(path));
         GC.Collect();
         GC.WaitForPendingFinalizers();
+    }
+
+    /// <summary>
+    /// La carpeta de datos puede ser un enlace, y quien lo cambie después de la comprobación no puede hacer que se ejecute otra cosa.
+    /// </summary>
+    [Fact]
+    public async Task Update_RunsTheCheckedSetup_EvenIfTheFolderIsRedirected()
+    {
+        string link = _folder + "-enlace", real = Directory.CreateDirectory(_folder + "-real").FullName, other = Directory.CreateDirectory(_folder + "-otra").FullName;
+        try
+        {
+            MakeLink(link, real);
+            var updater = new AppUpdater(_source, new Version(0, 2, 0, 0), Path.Combine(link, "update"), FinalPath.Of);
+            AppRelease release = (await updater.CheckAsync(CancellationToken.None))!;
+            using VerifiedSetup setup = await updater.DownloadAsync(release, new Progress<double>(), CancellationToken.None);
+
+            Directory.Delete(link);
+            MakeLink(link, other);
+            Assert.StartsWith(real + "\\", setup.Path, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(_source.Setup, File.ReadAllBytes(setup.Path));
+            Assert.ThrowsAny<IOException>(() => Directory.Move(real, real + "2"));
+        }
+        finally
+        {
+            Directory.Delete(link);
+            Directory.Delete(real, recursive: true);
+            Directory.Delete(other);
+        }
+    }
+
+    /// <summary>Decir «no diste permiso» a quien sí lo dio lo manda a buscar donde no es.</summary>
+    [Fact]
+    public async Task Update_ThatWindowsDoesNotOpen_IsNotBlamedOnThePermission()
+    {
+        Assert.Equal(SetupLaunch.Failed, GitHubReleases.Launch(Path.Combine(_folder, "no-existe.exe")));
+
+        AppUpdateViewModel viewModel = Create(SetupLaunch.Failed);
+        await viewModel.CheckAsync();
+        Assert.StartsWith("Windows no dejó abrir el instalador", await viewModel.UpdateAsync(new Progress<double>(), CancellationToken.None));
     }
 
     [Theory]
@@ -107,7 +147,7 @@ public sealed class AppUpdateTests : IDisposable
     [Fact]
     public async Task Update_WithoutPermissionOrConnection_SaysSo_AndCanBeRepeated()
     {
-        AppUpdateViewModel viewModel = Create(accepts: false);
+        AppUpdateViewModel viewModel = Create(SetupLaunch.Denied);
         await viewModel.CheckAsync();
         Assert.Contains("No diste permiso", await viewModel.UpdateAsync(new Progress<double>(), CancellationToken.None));
         Assert.Contains("No diste permiso", await viewModel.UpdateAsync(new Progress<double>(), CancellationToken.None));
@@ -170,14 +210,21 @@ public sealed class AppUpdateTests : IDisposable
         Assert.Contains("descárgala de GitHub", viewModel.StatusText);
     }
 
-    private AppUpdateViewModel Create(bool accepts = true, bool isInstalled = true) => new(
-        new AppUpdater(_source, new Version(0, 2, 0, 0), _folder),
+    private AppUpdateViewModel Create(SetupLaunch result = SetupLaunch.Started, bool isInstalled = true) => new(
+        new AppUpdater(_source, new Version(0, 2, 0, 0), _folder, FinalPath.Of),
         path =>
         {
-            if (accepts) _launched.Add(path);
-            return accepts;
+            if (result == SetupLaunch.Started) _launched.Add(path);
+            return result;
         },
         isInstalled, _settings, () => { }, _time);
+
+    private static void MakeLink(string path, string target)
+    {
+        using var link = System.Diagnostics.Process.Start(
+            new System.Diagnostics.ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", path, target]) { CreateNoWindow = true, RedirectStandardOutput = true })!;
+        link.WaitForExit();
+    }
 
     private static string Json(string tag, params string[] assets) => System.Text.Json.JsonSerializer.Serialize(
         new { tag_name = tag, body = Body, assets = assets.Select(a => new { browser_download_url = a }) });

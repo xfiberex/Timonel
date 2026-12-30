@@ -225,6 +225,7 @@ public static partial class WingetOutput
     [GeneratedRegex(@"(\d+(?:[.,]\d+)?)\s*(B|KB|MB|GB)\s*/\s*(\d+(?:[.,]\d+)?)\s*(B|KB|MB|GB)", RegexOptions.IgnoreCase)]
     private static partial Regex Sizes();
 
-    [GeneratedRegex(@"\b1223\b")]
+    // Suelto: dentro de una versión, de una ruta o de una dirección es otra cosa.
+    [GeneratedRegex(@"(?<![\w./\\-])1223(?![\w/\\-]|\.\w)")]
     private static partial Regex PermissionDenied();
 }

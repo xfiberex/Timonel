@@ -11,7 +11,7 @@ function Get-Version {
 # Publica en una carpeta temporal y añade las licencias de lo que viaja dentro. Devuelve la carpeta.
 function New-Publish {
     $out = Join-Path ([IO.Path]::GetTempPath()) "Timonel-installer-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
-    & dotnet publish (Join-Path $root "src\Timonel\Timonel.csproj") -c Release --nologo -v q -p:DebugType=none -o $out | Out-Host
+    & dotnet publish (Join-Path $root "src\Timonel\Timonel.csproj") -c Release --nologo -v q -p:DebugType=none -p:RestoreLockedMode=true -o $out | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "No se pudo publicar. Hacen falta las herramientas de C++ de Visual Studio." }
 
     # Con .NET dentro o al lado, cualquier programa del usuario podría meter su código en el proceso elevado. Ver Timonel.csproj.

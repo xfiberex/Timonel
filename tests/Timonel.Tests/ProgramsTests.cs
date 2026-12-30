@@ -135,6 +135,9 @@ public sealed class ProgramsTests : IDisposable
     [InlineData(0x8A150101, "", "Está abierto")]
     [InlineData(0x8A15008E, "Desinstale el paquete", "desde el propio programa")]
     [InlineData(0x8A150006, "Error del instalador, código de salida: 1223", "Se canceló")]
+    [InlineData(0x8A150006, "Error del instalador, código de salida: 1223.", "Se canceló")]
+    [InlineData(0x8A150006, "Falló la versión 1.1223.0", "Falló la versión 1.1223.0")]
+    [InlineData(0x8A150006, "Falló https://x.test/1223/a.exe", "Falló https://x.test/1223/a.exe")]
     [InlineData(0x8A150006, "Error del instalador, código de salida: 1603", "1603")]
     [InlineData(0x8A150006, "", "0x8A150006")]
     public void Failure_IsExplainedByItsCode(uint code, string output, string expected) =>

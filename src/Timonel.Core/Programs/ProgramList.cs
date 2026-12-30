@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -12,6 +14,9 @@ public static class ProgramList
 {
     /// <summary>Más grande que esto no es una lista de programas.</summary>
     public const int MaxBytes = 4 * 1024 * 1024;
+
+    /// <summary>Ningún programa se llama así de largo, y un nombre sin fin sacaría de la vista lo que va detrás.</summary>
+    private const int MaxName = 120;
 
     private static readonly JsonSerializerOptions _options = new()
     {
@@ -56,7 +61,8 @@ public static class ProgramList
 
     /// <summary>
     /// Lee una lista, de Timonel o de winget. El archivo puede venir de cualquiera: solo valen los dos catálogos conocidos,
-    /// por su nombre y nunca por la dirección que diga el archivo, y los identificadores con la forma debida.
+    /// por su nombre y nunca por la dirección que diga el archivo, y los identificadores con la forma debida. Los nombres se limpian: se
+    /// enseñan en la pregunta antes de instalar.
     /// </summary>
     /// <returns>Los programas y cuántos se descartaron.</returns>
     /// <exception cref="FormatException">No es una lista de programas.</exception>
@@ -79,8 +85,8 @@ public static class ProgramList
                         continue;
                     }
 
-                    string? name = package.TryGetProperty("Name", out JsonElement written) && written.ValueKind == JsonValueKind.String ? written.GetString() : null;
-                    programs.Add(new CatalogueProgram(string.IsNullOrWhiteSpace(name) ? id : name.Trim(), id, "", origin));
+                    string name = Clean(package.TryGetProperty("Name", out JsonElement written) && written.ValueKind == JsonValueKind.String ? written.GetString()! : "");
+                    programs.Add(new CatalogueProgram(name.Length > 0 ? name : id, id, "", origin));
                 }
             }
         }
@@ -90,6 +96,22 @@ public static class ProgramList
         }
 
         return ([.. programs.DistinctBy(p => p.Id, StringComparer.OrdinalIgnoreCase)], skipped);
+    }
+
+    /// <summary>En una sola línea, sin lo que no se ve o da la vuelta al texto, y con un largo razonable.</summary>
+    private static string Clean(string name)
+    {
+        var clean = new StringBuilder();
+        foreach (Rune rune in name.EnumerateRunes())
+        {
+            if (clean.Length >= MaxName) break;
+
+            bool isSpace = Rune.IsWhiteSpace(rune);
+            if (isSpace && clean.Length > 0 && clean[^1] != ' ') clean.Append(' ');
+            else if (!isSpace && Rune.GetUnicodeCategory(rune) is not (UnicodeCategory.Control or UnicodeCategory.Format)) clean.Append(rune);
+        }
+
+        return clean.ToString().TrimEnd();
     }
 
     private static bool IsValid(string id, string source) => source switch

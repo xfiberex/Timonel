@@ -108,11 +108,11 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su com
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 0 | 1 | — |
 | 2 · Medio | 0 | 28 | — |
-| 3 · Bajo | 82 | 1 | 70 · 12 · 0 |
+| 3 · Bajo | 69 | 14 | 57 · 12 · 0 |
 | 4 · Propuestas | 21 | 1 | 16 · 5 · 0 |
-| **Total** | **103** | **31** | **86 · 17 · 0** |
+| **Total** | **90** | **44** | **73 · 17 · 0** |
 
-**Abiertas por área:** Refactorización 19 · UI/UX 17 · Seguridad 10 · Arquitectura 10 · Accesibilidad 9 · Documentación 9 · DevOps 8 · Rendimiento 7 · Código 6 · QA 6 · Redacción 2
+**Abiertas por área:** Refactorización 18 · UI/UX 17 · Arquitectura 10 · Accesibilidad 9 · Documentación 9 · DevOps 8 · Rendimiento 7 · QA 6 · Seguridad 3 · Redacción 2 · Código 1
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -129,90 +129,6 @@ Sin tareas abiertas.
 
 ## Tier 3 · Bajo
 
-- [ ] **AUD-030 · Al cerrar un programa, si el proceso más antiguo ya no estaba, se dice que «alguno sigue abierto»**
-  - **Área:** Código · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/Processes/ProcessKiller.cs:40-57`
-  - **Qué hacer:** contar los `AlreadyGone` al final, una vez sabido si se cerró alguno (o no guardarlos como `problem` si se cerró alguno).
-  - **Criterio de aceptación:** con `AlreadyGone` en el primero y `Closed` en el segundo, el informe es `(2, null)`.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-031 · Con Auto-Kill o Zombie Finder encendidos, algunas lecturas de CPU comparan intervalos de milisegundos**
-  - **Área:** Código · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/Processes/ProcessMonitor.cs:26`
-  - **Qué hacer:** que `RefreshAsync` no lea de nuevo si la última lectura tiene menos de, por ejemplo, 400 ms (`RefreshAfterChangeAsync` sigue forzando), o calcular los porcentajes contra una lectura con antigüedad mínima.
-  - **Criterio de aceptación:** dos `RefreshAsync` seguidas con un reloj de prueba a 20 ms de distancia no producen una comparación de 20 ms.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-032 · Tres fallos distintos se cuentan como otra cosa**
-  - **Área:** Código · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Native/RecycleBin.cs:40`
-  - **Qué hacer:** devolver desde `Send` si se abortó (`AnyAborted`); distinguir 1223 en `Launch`; exigir en la expresión que `1223` no vaya pegado a puntos, barras ni guiones.
-  - **Criterio de aceptación:** cada caso tiene su mensaje o uno neutro; una prueba con `1.1223.0` en la salida no dice que se canceló.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-033 · Tras enviar archivos grandes a la papelera, el resumen sigue contando los que ya no están**
-  - **Área:** Código · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/ViewModels/LargeFilesViewModel.cs:113`
-  - **Qué hacer:** guardar la carpeta buscada y llamar a `Count` al terminar de quitar filas (con `Summary = ""` cuando no quede ninguna).
-  - **Criterio de aceptación:** una prueba comprueba el resumen después de `RecycleAsync`.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-034 · `TrackPopupMenu` está declarada con un retorno de 64 bits y devuelve un `BOOL`**
-  - **Área:** Código · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Shell/Notifier.cs:209`
-  - **Qué hacer:** `private static partial int TrackPopupMenu(...)` y comparar con `(int)OpenItem` y `(int)ExitItem`.
-  - **Criterio de aceptación:** la declaración coincide con la firma y `TrayTests` sigue en verde.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-035 · El proceso elevado acepta un servicio intocable por sesión si el sufijo va en mayúsculas**
-  - **Área:** Seguridad · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/Services/ServiceRules.cs:27`
-  - **Qué hacer:** `[GeneratedRegex(@"_[0-9a-f]{4,8}\z", RegexOptions.IgnoreCase)]` y un caso de prueba.
-  - **Criterio de aceptación:** `ServiceCommand.Parse(["--service","Stop","webthreatdefusersvc_1A2B3"])` devuelve `NotAllowed`.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-036 · La comprobación del instalador descargado se puede esquivar cambiando una unión de la carpeta de datos**
-  - **Área:** Seguridad · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/Updating/AppUpdater.cs:56-67`
-  - **Qué hacer:** pedir a Windows la ruta final del descriptor ya abierto (`GetFinalPathNameByHandleW`) y lanzar esa, que no contiene uniones y cuyas carpetas no se pueden renombrar mientras el archivo siga cogido.
-  - **Criterio de aceptación:** prueba que crea la carpeta de datos como unión, la redirige después de `DownloadAsync` y comprueba que `VerifiedSetup.Path` sigue apuntando al archivo verificado.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-037 · El nombre de un programa de una lista importada puede falsear la pregunta de instalación**
-  - **Área:** Seguridad · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/Programs/ProgramList.cs:82-83`
-  - **Qué hacer:** en `ProgramList.Read`, quitar del nombre los caracteres de control, de formato y separadores de línea y de párrafo, y limitar su longitud (p. ej. 120). En la confirmación, poner el identificador delante.
-  - **Criterio de aceptación:** prueba en la que un nombre con `\n`, U+2028 y U+202E sale en una sola línea y sin ellos.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-038 · La búsqueda de restos puede ofrecer carpetas que usa otro programa, compartidas o tras una unión**
-  - **Área:** Seguridad · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/Programs/LeftoverFinder.cs:49-57`
-  - **Qué hacer:** descartar un candidato si alguna ruta de `taken` o de `inUse` cuelga de él; aplicar `_shared` y el filtro de `Windows` también a `app`; comprobar el atributo de punto de reanálisis en cada tramo por debajo de la carpeta base.
-  - **Criterio de aceptación:** una prueba por cada uno de los tres casos en la que no se ofrece la carpeta.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-039 · El Explorador se abre sin ruta completa desde Procesos**
-  - **Área:** Seguridad · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/ProcessesPage.xaml.cs:307`
-  - **Qué hacer:** `Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe")`, en un solo sitio para los dos.
-  - **Criterio de aceptación:** no queda ningún `Process.Start` de un ejecutable de Windows sin ruta completa.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-040 · La lectura de la carpeta de trabajo ajena puede escribir un byte más allá del búfer**
-  - **Área:** Seguridad · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Native/LaunchReader.cs:79-82`
-  - **Qué hacer:** leer `(nuint)(text.Length * sizeof(char))` bytes.
-  - **Criterio de aceptación:** el tamaño pedido a `ReadProcessMemory` se calcula a partir del búfer.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-041 · La compilación que se publica no usa archivo de bloqueo ni orígenes NuGet fijados**
-  - **Área:** Seguridad · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `installer/common.ps1:14`
-  - **Qué hacer:** `RestorePackagesWithLockFile` en `Directory.Build.props`, restaurar en modo bloqueado en `verify.ps1` o `release.ps1`, y un `nuget.config` con `<clear/>` y solo nuget.org.
-  - **Criterio de aceptación:** un cambio en el árbol de paquetes sin actualizar el archivo de bloqueo hace fallar la verificación.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-042 · Los mensajes del medidor de red se interpretan en el hilo de la interfaz**
   - **Área:** Rendimiento · **Severidad:** Bajo · **Esfuerzo:** Bajo
   - **Ubicación:** `src/Timonel.Native/TrafficMeter.cs:59`
@@ -576,13 +492,6 @@ Sin tareas abiertas.
   - **Qué hacer:** mover `ProtectionOffers(row)` (qué ofrecer, con su nombre y su acción de datos) a `Timonel.Core`, como función pura que devuelva una lista de `(texto-clave, nombres)`. La página solo la pinta. Relacionado con AUD-025, que trata las decisiones de pérdida y no esta.
   - **Criterio de aceptación:** un test unitario en `Timonel.Tests` comprueba las opciones de un proceso de desarrollo con proyecto y script, y otro de un proceso sin ellos.
   - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-094 · Utilidades de Windows repetidas: «mostrar en el Explorador» y «copiar al portapapeles»**
-  - **Área:** Refactorización · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/Cleanup/LargeFilesPage.xaml.cs:75`
-  - **Qué hacer:** `ShellActions.RevealInExplorer(path)` y `ShellActions.CopyText(text)` en `src/Timonel/Shell/`.
-  - **Criterio de aceptación:** una sola implementación de cada una; los UI tests de Limpieza y de Procesos que abren o copian siguen en verde.
-  - **Depende de:** AUD-039
   - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-095 · Los scripts repiten sus funciones de salida y leen la versión de dos formas**
   - **Área:** Refactorización · **Severidad:** Bajo · **Esfuerzo:** Bajo

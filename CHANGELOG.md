@@ -21,6 +21,19 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
   «Enviar a la papelera», y en Servicios, «Deshacer cambios».
 - En una ventana estrecha, el resumen de Procesos ya no se escribe encima de las pestañas, y en Conexiones siempre se lee el nombre del
   programa.
+- Al cerrar un programa del que algún proceso ya había terminado, ya no se dice que «alguno sigue abierto».
+- Con Auto-Kill o Zombie Finder encendidos, la CPU de Procesos ya no da saltos sueltos.
+- Si contestas que no cuando Windows avisa de que un archivo no cabe en la papelera, ya no se cuenta como un fallo, y el resumen de
+  Archivos grandes se pone al día al quitar archivos.
+- Si Windows no deja abrir el instalador de una versión nueva, se dice así, y no que no diste permiso.
+- Un fallo de winget ya no se confunde con una cancelación porque aparezca «1223» dentro de una versión o de una dirección.
+
+### Seguridad
+- Al actualizar Timonel se ejecuta siempre el instalador que se comprobó, aunque otro programa cambie la carpeta de sitio entretanto.
+- Una lista de programas importada no puede esconder qué se va a instalar: la pregunta empieza por el identificador de cada programa, y
+  los nombres salen en una sola línea.
+- Al desinstalar un programa ya no se ofrece como resto una carpeta que tenga dentro la de otro programa instalado, ni una que esté detrás
+  de un enlace.
 
 ### Cambiado
 - La ventana no se puede dejar tan baja como antes, para que en las listas quepan más filas. Acoplarla a un lado o a una esquina de la

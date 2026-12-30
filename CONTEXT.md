@@ -74,7 +74,8 @@ cambia la carpeta; la usan los UI tests.
 - **El proceso elevado usa el winget de `Program Files\WindowsApps`**, donde solo escribe el sistema. El de la carpeta del
   usuario lo podría cambiar cualquier programa sin permisos.
 - **Una lista importada no es de fiar.** Solo cuentan los identificadores y los nombres de los dos catálogos conocidos,
-  nunca las direcciones que traiga, y nada se instala sin elegirlo y confirmarlo.
+  nunca las direcciones que traiga, y nada se instala sin elegirlo y confirmarlo. Los nombres se limpian, y la pregunta empieza por el
+  identificador.
 - **La salida de winget no se lee por sus palabras**, que cambian con el idioma de Windows. Las tablas se cortan por el
   puesto de cada columna en pantalla (un carácter chino ocupa dos), los fallos salen del código y la fase, de la forma de las líneas.
   Delante de cualquier tabla puede ir «Error al intentar actualizar el origen: winget»: los anclados se reconocen porque la frase que
@@ -84,7 +85,7 @@ cambia la carpeta; la usan los UI tests.
   el siguiente.
 - **Un trabajo de winget a la vez en toda la app**, con `ProgramWorker`. Windows no admite dos instalaciones simultáneas.
 - **El nombre de un programa no es de fiar.** Lo escribe su instalador, y `LeftoverFinder` saca de él carpetas que se pueden
-  borrar: no sale de sus carpetas base, no sigue enlaces, no ofrece carpetas compartidas ni lo que use otro programa, y
+  borrar: no sale de sus carpetas base, no sigue enlaces, no ofrece carpetas compartidas ni lo que use o tenga dentro otro programa, y
   todo va a la papelera.
 - **Un solo diálogo a la vez**, con `DialogGate`. WinUI lanza si se abre un segundo. El panel propio de un diálogo no desplaza: un texto que
   pueda ser largo va dentro de un `ScrollViewer`, o se corta.
@@ -94,6 +95,8 @@ cambia la carpeta; la usan los UI tests.
   (`IScaledColumns` en las listas grandes, `{controls:Scaled}` en lo demás).
 - **Una fila de botones va en un `FlowPanel`**, no en un `StackPanel` horizontal, que corta lo que no cabe sin avisar.
   `AppSession.AssertFitWhenNarrow` comprueba que todos se ven con la ventana al mínimo.
+- **Los paquetes son los de `packages.lock.json`**, y solo de nuget.org. `verify.ps1` y el instalador restauran en modo bloqueado. El
+  compilador nativo es uno de ellos y va con el SDK: al cambiar de SDK o de paquete, `dotnet restore --force-evaluate` y se suben.
 - **La ventana solo se esconde si el icono de la bandeja está puesto** (`Notifier.IsKept`). Sin él, la X cierra: no puede
   quedar un Timonel al que no se pueda llegar.
 - **Si Timonel se abre con Windows lo dice el registro**, no `settings.json`: también se cambia en Arranque y en el
@@ -123,7 +126,8 @@ cambia la carpeta; la usan los UI tests.
   primer uso. Las enumeraciones van con `Texts.List`, y lo que cuenta cosas concuerda en número.
 - **Las fechas y los decimales siguen la región de Windows**, no el idioma de la app.
 - **Timonel solo ejecuta su propia actualización si es exactamente la publicada.** `AppRelease.Parse` no acepta otro nombre,
-  otra dirección ni un release sin `.sha256`, y el archivo se queda cogido desde antes de comprobarlo hasta que está en marcha.
+  otra dirección ni un release sin `.sha256`, y el archivo se queda cogido desde antes de comprobarlo hasta que está en marcha,
+  y se abre por su ruta real (`FinalPath`), sin los enlaces por los que se llegó a él.
   El hash sale del mismo sitio que el instalador: protege de una descarga alterada, no de que alguien entre en la cuenta de
   GitHub.
 - **Nunca ofrece una versión anterior.** Una versión mala se arregla publicando otra mayor.
@@ -217,4 +221,5 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | 2026-12-29 | Cuarta tanda: memoria, limpieza y pruebas | Cerradas AUD-004, AUD-007, AUD-008, AUD-024 y AUD-025 |
 | 2026-12-29 | Quinta tanda: accesibilidad | Cerradas AUD-009, AUD-010, AUD-011, AUD-012 y AUD-013, ya después de la 0.4.0 |
 | 2026-12-29 | Sexta tanda: ventana estrecha | Cerradas AUD-014, AUD-015 y AUD-016. No quedan abiertas de gravedad Medio ni superior |
+| 2026-12-29 | Séptima tanda: seguridad y código | Cerradas AUD-030 a AUD-041 y AUD-094, todas de gravedad Bajo |
 

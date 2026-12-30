@@ -7,13 +7,13 @@ namespace Timonel.Core.ViewModels;
 
 /// <summary>Las versiones nuevas del propio Timonel.</summary>
 /// <param name="updater">Quien las busca y las descarga.</param>
-/// <param name="launch">Abre el instalador. Devuelve <c>false</c> si el usuario no dio permiso.</param>
+/// <param name="launch">Abre el instalador.</param>
 /// <param name="isInstalled">Si esta copia es la que puso el instalador: a una compilada a mano no la puede actualizar.</param>
 /// <param name="settings">Los ajustes.</param>
 /// <param name="save">Los guarda.</param>
 /// <param name="time">El reloj.</param>
 public sealed partial class AppUpdateViewModel(
-    AppUpdater updater, Func<string, bool> launch, bool isInstalled, AppSettings settings, Action save, TimeProvider time) : ObservableObject
+    AppUpdater updater, Func<string, SetupLaunch> launch, bool isInstalled, AppSettings settings, Action save, TimeProvider time) : ObservableObject
 {
     /// <summary>Cada cuánto se mira, si Timonel sigue abierto.</summary>
     public static readonly TimeSpan Interval = TimeSpan.FromDays(1);
@@ -90,9 +90,13 @@ public sealed partial class AppUpdateViewModel(
             VerifiedSetup setup = await updater.DownloadAsync(Available!, progress, cancellation);
 
             // Cogido mientras Windows pregunta, que es cuando alguien podría cambiarlo. Una vez en marcha, Windows ya no deja.
-            if (await Task.Run(() => launch(setup.Path), CancellationToken.None)) return "";
+            SetupLaunch result = await Task.Run(() => launch(setup.Path), CancellationToken.None);
+            if (result == SetupLaunch.Started) return "";
             setup.Dispose();
-            return T("No diste permiso, así que no ha cambiado nada.", "You didn’t give permission, so nothing has changed.");
+            return result == SetupLaunch.Denied ? T("No diste permiso, así que no ha cambiado nada.", "You didn’t give permission, so nothing has changed.")
+                : T(
+                    "Windows no dejó abrir el instalador, así que no ha cambiado nada. Puede que lo haya parado el antivirus. También puedes descargarlo de GitHub.",
+                    "Windows didn’t allow opening the installer, so nothing has changed. Your antivirus may have stopped it. You can also download it from GitHub.");
         }
         catch (TamperedSetupException)
         {

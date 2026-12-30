@@ -5,7 +5,14 @@ namespace Timonel.Core.Processes;
 /// </summary>
 public sealed class ProcessMonitor(IProcessReader reader, int processors)
 {
-    private ProcessReading? _previous;
+    /// <summary>
+    /// Lo menos que puede haber entre dos lecturas para compararlas. Windows cuenta la CPU a saltos de unos 16 ms, y la página y el
+    /// Auto-Kill leen cada uno a su ritmo: con dos lecturas casi seguidas, un proceso parado parecería ocupado.
+    /// </summary>
+    private static readonly TimeSpan _leastGap = TimeSpan.FromMilliseconds(400);
+
+    /// <summary>La última lectura, y aquella con la que se compara, que es la misma salvo que quede demasiado cerca.</summary>
+    private ProcessReading? _last, _previous;
     private Task _current = Task.CompletedTask;
 
     /// <summary>Hay una lectura nueva, o la última falló. Llega en el mismo hilo que llamó a <see cref="RefreshAsync"/>.</summary>
@@ -33,16 +40,17 @@ public sealed class ProcessMonitor(IProcessReader reader, int processors)
     }
 
     /// <summary>Olvida la lectura previa, para no promediar un rato sin mirar.</summary>
-    public void Pause() => _previous = null;
+    public void Pause() => _last = _previous = null;
 
     private async Task ReadAsync()
     {
         try
         {
             ProcessReading reading = await Task.Run(reader.Read);
+            if (_last is not null && reading.Timestamp - _last.Timestamp >= _leastGap) _previous = _last;
             Processes = ProcessUsage.Between(_previous, reading, processors);
             Timestamp = reading.Timestamp;
-            _previous = reading;
+            _last = reading;
             HasError = false;
         }
         catch (System.ComponentModel.Win32Exception)

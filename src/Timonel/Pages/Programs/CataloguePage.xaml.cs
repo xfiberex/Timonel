@@ -77,7 +77,8 @@ public sealed partial class CataloguePage : Page
         bool accepted = await DialogGate.AskAsync(
             XamlRoot,
             T($"¿Instalar {what}?", $"Install {what}?"),
-            string.Join("\n", rows.Select(r => $"    {r.Name}, {T("de", "from")} {r.SourceText} ({r.Program.Id})"))
+            // El identificador, delante: es lo que se instala, y el nombre lo pudo escribir cualquiera.
+            string.Join("\n", rows.Select(r => $"    {r.Program.Id}: {r.Name}, {T("de", "from")} {r.SourceText}"))
                 + $"\n\n{T("Al instalar, se aceptan sus licencias.", "Installing accepts their licenses.")} {ViewModel.DescribePermission(rows)}.",
             rows.Count == 1 ? T("Instalar 1 programa", "Install 1 program") : T($"Instalar {what}", $"Install {what}"));
         if (!accepted) return;

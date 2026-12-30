@@ -296,9 +296,28 @@ public sealed class CleanupTests : IDisposable
         Assert.False(isFine);
         Assert.Equal(["boda.mp4", "atascado.iso"], _bin.Sent);
         Assert.Equal(["atascado.iso", "disco.vhdx"], viewModel.Rows.Select(r => r.Name));
+        Assert.Equal($"2 archivos en {viewModel.UserFolder}: 350,0 MB", viewModel.Summary);
 
         await viewModel.FindAsync(Path.Combine(_root, "no existe"));
         Assert.StartsWith("No se puede leer", viewModel.EmptyText);
+    }
+
+    [Fact]
+    public async Task LargeFiles_ThatTheUserKeeps_AreNotAFailure_AndTheLastOneLeavesNoSummary()
+    {
+        Big(@"usuario\boda.mp4", 300);
+        (_bin.Stuck, _bin.Declines) = ("boda.mp4", true);
+        var viewModel = new LargeFilesViewModel(Finder(), _bin, _culture);
+        await viewModel.FindAsync(viewModel.UserFolder);
+
+        (string message, bool isFine) = await viewModel.RecycleAsync([.. viewModel.Rows]);
+        Assert.Equal("1 se queda donde estaba: no cabía en la papelera y no quisiste borrarlo del todo.", message);
+        Assert.True(isFine);
+        Assert.Equal($"1 archivo en {viewModel.UserFolder}: 300,0 MB", viewModel.Summary);
+
+        _bin.Stuck = "otro";
+        await viewModel.RecycleAsync([.. viewModel.Rows]);
+        Assert.Equal(("", "Ya no queda ninguno de los que se encontraron."), (viewModel.Summary, viewModel.EmptyText));
     }
 
     [Fact]
@@ -369,6 +388,9 @@ public sealed class CleanupTests : IDisposable
 
         public string Stuck { get; set; } = "";
 
+        /// <summary>Si con el atascado es el usuario quien dice que no.</summary>
+        public bool Declines { get; set; }
+
         public List<string> Sent { get; } = [];
 
         public CleanupAmount Measure() => Amount;
@@ -379,10 +401,10 @@ public sealed class CleanupTests : IDisposable
             return true;
         }
 
-        public bool Send(string path)
+        public RecycleResult Send(string path)
         {
             Sent.Add(Path.GetFileName(path));
-            return !path.EndsWith(Stuck, StringComparison.Ordinal);
+            return !path.EndsWith(Stuck, StringComparison.Ordinal) ? RecycleResult.Sent : Declines ? RecycleResult.Declined : RecycleResult.Failed;
         }
     }
 }

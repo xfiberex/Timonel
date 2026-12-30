@@ -187,4 +187,14 @@ Visto en capturas a la mínima en los dos idiomas, a tamaño normal y con todas 
 
 **Sin comprobar:** Escritorio remoto con una sesión de verdad: sus anchos solo están calculados, y al medir el consumo en estrecho tampoco hay captura.
 
-**Siguiente acción:** las 82 de gravedad Bajo, por tandas y agrupadas por el archivo que toquen. Las propuestas no se han pedido.
+## Fase 2 · Tanda 7
+
+Las de gravedad Bajo de Seguridad (AUD-035 a AUD-041) y de Código (AUD-030 a AUD-034), y AUD-094, que dependía de AUD-039 y tocaba las mismas líneas. En la conversación principal, sin subagentes. `verify.ps1 -Full` en verde (612 y 73).
+
+AUD-031 no se hizo como proponía el informe (saltarse una lectura si la anterior es muy reciente): se lee igual, y se compara con una de hace al menos 400 ms. Así vale también para la lectura que se fuerza después de cerrar algo.
+
+AUD-032: lo que contesta `SHFileOperationW` se comprobó con un archivo cogido (código 0x20, sin «abortado») y con uno de 4 TB dispersos, contestando «No» a Windows en un escritorio aparte (0x4C7, «abortado»). AUD-041: en una copia, cambiar un paquete o el hash de uno hace fallar la restauración, y la publicación en Release del instalador sale bien bloqueada.
+
+**Sin comprobar:** AUD-036 con el instalador de verdad, que necesita una versión publicada; la prueba usa un enlace y uno de mentira. En la laptop, si su SDK no es el 11.0.101, `verify.ps1` pedirá poner al día los `packages.lock.json`.
+
+**Siguiente acción:** las 69 de gravedad Bajo que quedan. Tanda 8 propuesta: Arquitectura (AUD-068 a AUD-074 y AUD-134), que es lo que toca datos y procesos elevados. Las propuestas no se han pedido.

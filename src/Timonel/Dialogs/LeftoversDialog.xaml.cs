@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Timonel.Core.Cleanup;
 using Timonel.Core.Programs;
 using Timonel.Core.Text;
 using static Timonel.Core.Text.Texts;
@@ -35,16 +36,16 @@ public sealed partial class LeftoversDialog : ContentDialog
         {
             IsPrimaryButtonEnabled = false;
             LeftoverLine[] chosen = [.. List.SelectedItems.OfType<LeftoverLine>()];
-            bool[] gone = await Task.Run(() => chosen.Select(l => App.Services.RecycleBin.Send(l.Path)).ToArray());
+            RecycleResult[] results = await Task.Run(() => chosen.Select(l => App.Services.RecycleBin.Send(l.Path)).ToArray());
             for (int i = 0; i < chosen.Length; i++)
             {
-                if (gone[i]) _lines.Remove(chosen[i]);
+                if (results[i] == RecycleResult.Sent) _lines.Remove(chosen[i]);
             }
 
-            // Se queda abierto mientras haya algo que contar.
-            if (gone.All(g => g)) return;
+            // Se queda abierto mientras haya algo que contar. Lo que se dejó por contestar que no a Windows no hay que explicarlo.
+            if (results.All(r => r == RecycleResult.Sent)) return;
             args.Cancel = true;
-            Problem.Visibility = Visibility.Visible;
+            Problem.Visibility = results.Contains(RecycleResult.Failed) ? Visibility.Visible : Visibility.Collapsed;
         }
         finally
         {

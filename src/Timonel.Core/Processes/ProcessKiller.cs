@@ -34,46 +34,52 @@ public sealed class ProcessKiller(
         int closed = 0;
         CloseResult? problem = null;
         var ports = new SortedSet<int>();
-        var denied = new List<ProcessSnapshot>();
+        List<ProcessSnapshot> denied = [], gone = [];
 
         // Del más antiguo al más nuevo: suele ser el principal, y al caer se lleva a los demás.
         foreach (ProcessSnapshot process in processes.OrderBy(p => p.StartTime))
         {
             CloseResult result = CloseOne(process);
+            if (result == CloseResult.AccessDenied && elevated is not null) denied.Add(process);
+            else Count(process, result);
+        }
 
-            // En un grupo, uno que ya no está es uno que cayó con el principal.
-            if (result == CloseResult.Closed || (result == CloseResult.AlreadyGone && closed > 0))
+        if (denied.Count > 0)
+        {
+            foreach ((ProcessSnapshot process, CloseResult result) in denied.Zip(elevated!.Close(denied))) Count(process, result);
+        }
+
+        // En un grupo, uno que ya no está cayó con otro o terminó solo: tampoco sigue abierto. Se sabe al final, porque el que ya no
+        // estaba puede ser el primero.
+        if (closed > 0)
+        {
+            closed += gone.Count;
+            ports.UnionWith(gone.SelectMany(p => p.Ports));
+        }
+        else if (gone.Count > 0)
+        {
+            problem ??= CloseResult.AlreadyGone;
+        }
+
+        if (closed > 0) history.Add([new CloseRecord(time.GetLocalNow(), name, first.ImageName, closed, [.. ports])]);
+        return new CloseReport(name, closed, problem, [.. ports]);
+
+        void Count(ProcessSnapshot process, CloseResult result)
+        {
+            if (result == CloseResult.AlreadyGone)
+            {
+                gone.Add(process);
+            }
+            else if (result == CloseResult.Closed)
             {
                 closed++;
                 ports.UnionWith(process.Ports);
-            }
-            else if (result == CloseResult.AccessDenied && elevated is not null)
-            {
-                denied.Add(process);
             }
             else
             {
                 problem ??= result;
             }
         }
-
-        if (denied.Count > 0)
-        {
-            foreach ((ProcessSnapshot process, CloseResult result) in denied.Zip(elevated!.Close(denied)))
-            {
-                if (result != CloseResult.Closed)
-                {
-                    problem ??= result;
-                    continue;
-                }
-
-                closed++;
-                ports.UnionWith(process.Ports);
-            }
-        }
-
-        if (closed > 0) history.Add([new CloseRecord(time.GetLocalNow(), name, first.ImageName, closed, [.. ports])]);
-        return new CloseReport(name, closed, problem, [.. ports]);
     }
 
     /// <summary>

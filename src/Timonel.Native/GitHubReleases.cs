@@ -69,17 +69,16 @@ public sealed class GitHubReleases(HttpMessageHandler? network = null, TimeSpan?
     }
 
     /// <summary>Abre el instalador. Windows pide permiso, y el instalador vuelve a abrir Timonel al terminar.</summary>
-    /// <returns><c>false</c> si el usuario no dio permiso o Windows no lo dejó abrir.</returns>
-    public static bool Launch(string setup)
+    public static SetupLaunch Launch(string setup)
     {
         try
         {
             using Process? process = Process.Start(SetupCommand(setup));
-            return process is not null;
+            return process is not null ? SetupLaunch.Started : SetupLaunch.Failed;
         }
-        catch (Win32Exception)
+        catch (Win32Exception ex)
         {
-            return false;
+            return ex.NativeErrorCode == Elevation.CancelledByUser ? SetupLaunch.Denied : SetupLaunch.Failed;
         }
     }
 

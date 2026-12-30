@@ -5,7 +5,6 @@ using Microsoft.UI.Xaml.Media;
 using Timonel.Controls;
 using Timonel.Core.ViewModels;
 using Timonel.Shell;
-using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 using static Timonel.Core.Text.Texts;
 
@@ -192,12 +191,7 @@ public sealed partial class ConnectionsPage : Page
         void Add(string text, string copied)
         {
             var item = new MenuFlyoutItem { Text = text };
-            item.Click += (_, _) =>
-            {
-                var package = new DataPackage();
-                package.SetText(copied);
-                Clipboard.SetContent(package);
-            };
+            item.Click += (_, _) => ShellActions.Copy(copied);
             menu.Items.Add(item);
         }
     }

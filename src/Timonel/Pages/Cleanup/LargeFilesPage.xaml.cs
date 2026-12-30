@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -68,10 +67,7 @@ public sealed partial class LargeFilesPage : Page
     /// <summary>Abre el Explorador con el archivo ya elegido.</summary>
     private void OnOpenClick(object sender, RoutedEventArgs e)
     {
-        if (Selected is not [{ } row]) return;
-
-        // Un nombre de archivo no puede llevar comillas. El Explorador no entiende la forma normal de separar argumentos.
-        Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"/select,\"{row.File.Path}\""))?.Dispose();
+        if (Selected is [{ } row]) ShellActions.Reveal(row.File.Path);
     }
 
     private async void OnRecycleClick(object sender, RoutedEventArgs e)

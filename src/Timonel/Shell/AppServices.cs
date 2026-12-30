@@ -182,13 +182,13 @@ internal sealed class AppServices
         if (TestFolder is not null)
         {
             string releases = Environment.GetEnvironmentVariable("TIMONEL_RELEASES") ?? DataFolder;
-            return new AppUpdateViewModel(new AppUpdater(new TestReleases(releases), version, downloads), TestReleases.Launch, true, _settings, () => _ = SaveAsync(), TimeProvider.System);
+            return new AppUpdateViewModel(new AppUpdater(new TestReleases(releases), version, downloads, FinalPath.Of), TestReleases.Launch, true, _settings, () => _ = SaveAsync(), TimeProvider.System);
         }
 #endif
 
         // El desinstalador solo está en la copia que puso el instalador.
         bool isInstalled = File.Exists(Path.Combine(AppContext.BaseDirectory, "unins000.exe"));
-        return new AppUpdateViewModel(new AppUpdater(new GitHubReleases(), version, downloads), GitHubReleases.Launch, isInstalled, _settings, () => _ = SaveAsync(), TimeProvider.System);
+        return new AppUpdateViewModel(new AppUpdater(new GitHubReleases(), version, downloads, FinalPath.Of), GitHubReleases.Launch, isInstalled, _settings, () => _ = SaveAsync(), TimeProvider.System);
     }
 
     /// <summary>El winget que usa el proceso elevado.</summary>

@@ -23,10 +23,10 @@ internal sealed class TestReleases(string folder) : IReleaseSource
     }
 
     /// <summary>Lo ejecuta de verdad, pero sin permisos: es un programa inofensivo que pone la prueba.</summary>
-    public static bool Launch(string setup)
+    public static SetupLaunch Launch(string setup)
     {
         using Process? process = Process.Start(new ProcessStartInfo(setup) { UseShellExecute = false, CreateNoWindow = true });
-        return process is not null;
+        return process is not null ? SetupLaunch.Started : SetupLaunch.Failed;
     }
 
     private string PathOf(Uri address) => Path.Combine(folder, Path.GetFileName(address.LocalPath));

@@ -46,14 +46,15 @@ public static class LeftoverFinder
     public static IReadOnlyList<Leftover> Find(
         IEnumerable<InstalledProgram> removed, IEnumerable<InstalledProgram> remaining, IEnumerable<string> running, ProgramFolders folders)
     {
+        // También si está dentro: la carpeta «Contoso» puede tener la de «Contoso.Editor», que sigue instalado.
         var taken = remaining.SelectMany(p => Candidates(p, folders)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        string[] inUse = [.. running];
+        string[] inUse = [.. taken, .. running];
         var found = new List<Leftover>();
         foreach (InstalledProgram program in removed)
         {
             foreach (string path in Candidates(program, folders))
             {
-                if (taken.Add(path) && IsPlainFolder(path) && !inUse.Any(r => IsInside(r, path)))
+                if (taken.Add(path) && IsPlainFolder(path, folders) && !inUse.Any(r => IsInside(r, path)))
                     found.Add(new Leftover(path, SizeOf(path), program.Name));
             }
         }
@@ -76,7 +77,9 @@ public static class LeftoverFinder
 
             // %LocalAppData%\Programs no agrupa por fabricante.
             if (app.Length > 0 && folder != folders.LocalPrograms && IsName(app) && Combine(folder, id[0], shared: true) is { } publisher)
-                yield return Path.Combine(publisher, app);
+            {
+                if (Combine(publisher, app) is { } byPublisher) yield return byPublisher;
+            }
         }
     }
 
@@ -96,19 +99,26 @@ public static class LeftoverFinder
     private static bool IsInside(string path, string folder) =>
         path.StartsWith(Path.GetFullPath(folder).TrimEnd('\\') + '\\', StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Un enlace a otra parte del disco no es una carpeta del programa.</summary>
-    private static bool IsPlainFolder(string path)
+    /// <summary>Un enlace a otra parte del disco no es una carpeta del programa, ni lo que hay detrás si el enlace es la de su editor.</summary>
+    private static bool IsPlainFolder(string path, ProgramFolders folders)
     {
         try
         {
-            FileAttributes attributes = File.GetAttributes(path);
-            return attributes.HasFlag(FileAttributes.Directory) && !attributes.HasFlag(FileAttributes.ReparsePoint);
+            for (string? part = path; part is not null && !folders.All.Any(f => IsSame(f, part)); part = Path.GetDirectoryName(part))
+            {
+                FileAttributes attributes = File.GetAttributes(part);
+                if (!attributes.HasFlag(FileAttributes.Directory) || attributes.HasFlag(FileAttributes.ReparsePoint)) return false;
+            }
+
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return false;
         }
     }
+
+    private static bool IsSame(string folder, string path) => Path.GetFullPath(folder).TrimEnd('\\').Equals(path, StringComparison.OrdinalIgnoreCase);
 
     private static ulong SizeOf(string path)
     {

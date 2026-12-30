@@ -16,13 +16,13 @@ internal sealed class TestRecycleBin(string folder) : IRecycleBin
         return true;
     }
 
-    public bool Send(string path)
+    public RecycleResult Send(string path)
     {
         Directory.CreateDirectory(folder);
         string target = Path.Combine(folder, Path.GetFileName(path));
         if (Directory.Exists(path)) Directory.Move(path, target);
         else File.Move(path, target);
-        return true;
+        return RecycleResult.Sent;
     }
 }
 #endif

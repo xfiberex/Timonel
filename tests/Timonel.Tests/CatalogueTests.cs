@@ -1,4 +1,5 @@
 using System.Globalization;
+using Timonel.Core.Cleanup;
 using Timonel.Core.Programs;
 using Timonel.Core.Storage;
 using Timonel.Core.ViewModels;
@@ -308,13 +309,46 @@ public sealed class CatalogueTests : IDisposable
     public void Leftovers_ThatAreLinks_AreNotOffered()
     {
         string target = Leave("Datos", 1);
-        using System.Diagnostics.Process link = System.Diagnostics.Process.Start(
-            new System.Diagnostics.ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", Path.Combine(_folders.Roaming, "Bruma"), target]) { CreateNoWindow = true, RedirectStandardOutput = true })!;
-        link.WaitForExit();
+        MakeLink(Path.Combine(_folders.Roaming, "Bruma"), target);
         Assert.True(Directory.Exists(Path.Combine(_folders.Roaming, "Bruma")));
 
         Assert.Empty(Find(new("Bruma", "Editorial.Bruma", "1", "")));
         Directory.Delete(Path.Combine(_folders.Roaming, "Bruma"));
+    }
+
+    /// <summary>La carpeta «Contoso» guarda dentro la de «Contoso.Editor», que sigue instalado.</summary>
+    [Fact]
+    public void Leftovers_WithAnotherProgramInside_AreNotOffered()
+    {
+        Leave(@"Roaming\Contoso\Editor", 1);
+        InstalledProgram removed = new("Contoso", "Contoso.Contoso", "1", "");
+
+        Assert.Single(LeftoverFinder.Find([removed], [], [], _folders));
+        Assert.Empty(LeftoverFinder.Find([removed], [new("Contoso Editor", "Contoso.Editor", "2", "")], [], _folders));
+    }
+
+    [Theory]
+    [InlineData("Microsoft.Windows")]
+    [InlineData("Microsoft.Temp")]
+    public void Leftovers_UnderThePublisher_NeverOfferSharedFolders(string id)
+    {
+        Leave($@"Local\{id.Replace('.', '\\')}", 1);
+
+        Assert.Empty(Find(new("x", id, "1", "")));
+    }
+
+    /// <summary>La carpeta del programa es normal, pero la de su editor lleva a otra parte.</summary>
+    [Fact]
+    public void Leftovers_BehindALink_AreNotOffered()
+    {
+        Leave(@"Datos\Bruma", 1);
+        string link = Path.Combine(_folders.Roaming, "Editorial");
+        Directory.CreateDirectory(_folders.Roaming);
+        MakeLink(link, Path.Combine(_folder, "Datos"));
+        Assert.True(Directory.Exists(Path.Combine(link, "Bruma")));
+
+        Assert.Empty(Find(new("Otro nombre", "Editorial.Bruma", "1", "")));
+        Directory.Delete(link);
     }
 
     [Fact]
@@ -322,7 +356,7 @@ public sealed class CatalogueTests : IDisposable
     {
         string path = Leave("a la papelera", 7);
 
-        Assert.True(new RecycleBin(() => 0).Send(path));
+        Assert.Equal(RecycleResult.Sent, new RecycleBin(() => 0).Send(path));
         Assert.False(Directory.Exists(path));
 
         // En la papelera, cada carpeta son dos cosas: $R, que es ella, y $I, que dice de dónde vino. Se quitan después: es
@@ -339,6 +373,13 @@ public sealed class CatalogueTests : IDisposable
         (a, b) => a is not null && b is not null && a.Path.Equals(b.Path, StringComparison.OrdinalIgnoreCase) && a.Bytes == b.Bytes && a.Program == b.Program);
 
     private IReadOnlyList<Leftover> Find(InstalledProgram program) => LeftoverFinder.Find([program], [], [], _folders);
+
+    private static void MakeLink(string path, string target)
+    {
+        using System.Diagnostics.Process link = System.Diagnostics.Process.Start(
+            new System.Diagnostics.ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", path, target]) { CreateNoWindow = true, RedirectStandardOutput = true })!;
+        link.WaitForExit();
+    }
 
     private string Leave(string relative, int bytes)
     {

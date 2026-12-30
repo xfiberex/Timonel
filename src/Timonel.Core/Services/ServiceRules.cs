@@ -37,6 +37,7 @@ public static partial class ServiceRules
     public static bool HostsEssential(int processId, IEnumerable<ServiceEntry> services) =>
         services.Any(s => s.ProcessId == processId && IsEssential(s.Name));
 
-    [GeneratedRegex(@"_[0-9a-f]{4,8}\z")]
+    // Windows lo escribe en minúsculas, pero abre el mismo servicio de las dos formas.
+    [GeneratedRegex(@"_[0-9a-f]{4,8}\z", RegexOptions.IgnoreCase)]
     private static partial Regex UserSuffix();
 }

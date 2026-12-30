@@ -36,6 +36,9 @@ public sealed partial class LargeFilesViewModel(LargeFileFinder finder, IRecycle
 
     private CancellationTokenSource? _cancellation;
 
+    /// <summary>La última búsqueda: dónde fue, si se canceló, y si había más de los que se enseñan.</summary>
+    private (string Folder, bool IsCancelled, bool IsCapped) _search;
+
     /// <summary>De mayor a menor.</summary>
     public ObservableCollection<LargeFileRow> Rows { get; } = [];
 
@@ -78,12 +81,15 @@ public sealed partial class LargeFilesViewModel(LargeFileFinder finder, IRecycle
             }
 
             foreach (LargeFile file in await search) Insert(file);
-            Count(folder);
+            _search = (folder, false, Rows.Count == LargeFileFinder.Capacity);
+            if (Rows.Count == 0) EmptyText = T($"No hay archivos de más de 100 MB en {folder}.", $"There are no files over 100 MB in {folder}.");
+            Summary = Describe();
         }
         catch (OperationCanceledException)
         {
+            _search = (folder, true, false);
             if (Rows.Count == 0) EmptyText = T("Búsqueda cancelada.", "Search canceled.");
-            else Summary = T($"Búsqueda cancelada. Lo encontrado hasta entonces: {Total(Rows)}", $"Search canceled. Found until then: {Total(Rows)}");
+            Summary = Describe();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -108,9 +114,11 @@ public sealed partial class LargeFilesViewModel(LargeFileFinder finder, IRecycle
         Working = T("Enviando a la papelera…", "Moving to the Recycle Bin…");
         try
         {
-            bool[] gone = await Task.Run(() => rows.Select(r => bin.Send(r.File.Path)).ToArray());
-            LargeFileRow[] sent = [.. rows.Where((_, i) => gone[i])];
+            RecycleResult[] results = await Task.Run(() => rows.Select(r => bin.Send(r.File.Path)).ToArray());
+            LargeFileRow[] sent = [.. rows.Where((_, i) => results[i] == RecycleResult.Sent)];
             foreach (LargeFileRow row in sent) Rows.Remove(row);
+            Summary = Describe();
+            if (Rows.Count == 0) EmptyText = T("Ya no queda ninguno de los que se encontraron.", "None of the files that were found are left.");
             string done = sent.Length switch
             {
                 0 => "",
@@ -119,7 +127,17 @@ public sealed partial class LargeFilesViewModel(LargeFileFinder finder, IRecycle
                     $"{sent.Length} archivos están en la papelera. Vacíala para liberar {Total(sent)}.",
                     $"{sent.Length} files are in the Recycle Bin. Empty it to free {Total(sent)}."),
             };
-            int left = rows.Count - sent.Length;
+            string declined = results.Count(r => r == RecycleResult.Declined) switch
+            {
+                0 => "",
+                1 => T(
+                    " 1 se queda donde estaba: no cabía en la papelera y no quisiste borrarlo del todo.",
+                    " 1 stays where it was: it didn’t fit in the Recycle Bin and you chose not to delete it permanently."),
+                int kept => T(
+                    $" {kept} se quedan donde estaban: no cabían en la papelera y no quisiste borrarlos del todo.",
+                    $" {kept} stay where they were: they didn’t fit in the Recycle Bin and you chose not to delete them permanently."),
+            };
+            int left = results.Count(r => r == RecycleResult.Failed);
             string failed = left switch
             {
                 0 => "",
@@ -130,7 +148,7 @@ public sealed partial class LargeFilesViewModel(LargeFileFinder finder, IRecycle
                     $" {left} no se pudieron mover: están en uso o hace falta ser administrador.",
                     $" {left} couldn’t be moved: they’re in use, or you need to be an administrator."),
             };
-            return ((done + failed).Trim(), left == 0);
+            return ((done + declined + failed).Trim(), left == 0);
         }
         finally
         {
@@ -153,17 +171,15 @@ public sealed partial class LargeFilesViewModel(LargeFileFinder finder, IRecycle
         if (Rows.Count > LargeFileFinder.Capacity) Rows.RemoveAt(LargeFileFinder.Capacity);
     }
 
-    private void Count(string folder)
+    /// <summary>Cuántos hay en la lista y lo que ocupan; vacío si no hay ninguno.</summary>
+    private string Describe()
     {
-        if (Rows.Count == 0)
-        {
-            EmptyText = T($"No hay archivos de más de 100 MB en {folder}.", $"There are no files over 100 MB in {folder}.");
-            return;
-        }
+        if (Rows.Count == 0) return "";
+        if (_search.IsCancelled) return T($"Búsqueda cancelada. Lo encontrado hasta entonces: {Total(Rows)}", $"Search canceled. Found until then: {Total(Rows)}");
 
-        string count = Rows.Count == LargeFileFinder.Capacity ? T($"Los {Rows.Count} más grandes", $"The {Rows.Count} largest")
+        string count = _search.IsCapped && Rows.Count > 1 ? T($"Los {Rows.Count} más grandes", $"The {Rows.Count} largest")
             : Rows.Count == 1 ? T("1 archivo", "1 file")
             : T($"{Rows.Count} archivos", $"{Rows.Count} files");
-        Summary = $"{count} {T("en", "in")} {folder}: {Total(Rows)}";
+        return $"{count} {T("en", "in")} {_search.Folder}: {Total(Rows)}";
     }
 }

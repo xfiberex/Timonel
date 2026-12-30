@@ -9,6 +9,9 @@
     <Version>0.4.0</Version>
     <Product>Timonel</Product>
     <Authors>xfiberex</Authors>
+    <!-- Cada proyecto guarda en packages.lock.json qué paquetes usa, también los indirectos, y el hash de cada uno. verify.ps1 y el
+         instalador no aceptan otros. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 
   <!-- Los proyectos que tocan Windows usan este TFM; Timonel.Core se queda en net11.0 para no poder depender de él. -->

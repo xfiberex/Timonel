@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -10,7 +9,6 @@ using Timonel.Core.Text;
 using Timonel.Core.ViewModels;
 using Timonel.Dialogs;
 using Timonel.Shell;
-using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 using static Timonel.Core.Text.Texts;
 
@@ -288,10 +286,10 @@ public sealed partial class ProcessesPage : Page
 
         menu.Items.Add(new MenuFlyoutSeparator());
         if (row.IdText.Length > 0) Add(T("Ver detalles", "View details"), () => _ = DialogGate.ShowAsync(new DetailsDialog(row.PlainName, ViewModel.Describe(row.First)), XamlRoot));
-        if (row.IdText.Length > 0) Add(T("Copiar PID", "Copy PID"), () => Copy(row.IdText));
-        if (row.AllPorts.Length > 0) Add(row.AllPorts.Contains(',') ? T("Copiar puertos", "Copy ports") : T("Copiar puerto", "Copy port"), () => Copy(row.AllPorts));
-        Add(T("Copiar ruta", "Copy path"), () => Copy(row.Path!), row.Path is not null);
-        Add(T("Abrir la carpeta del programa", "Open the program’s folder"), () => OpenFolder(row.Path!), row.Path is not null);
+        if (row.IdText.Length > 0) Add(T("Copiar PID", "Copy PID"), () => ShellActions.Copy(row.IdText));
+        if (row.AllPorts.Length > 0) Add(row.AllPorts.Contains(',') ? T("Copiar puertos", "Copy ports") : T("Copiar puerto", "Copy port"), () => ShellActions.Copy(row.AllPorts));
+        Add(T("Copiar ruta", "Copy path"), () => ShellActions.Copy(row.Path!), row.Path is not null);
+        Add(T("Abrir la carpeta del programa", "Open the program’s folder"), () => ShellActions.Reveal(row.Path!), row.Path is not null);
         return menu;
 
         void Add(string text, Action action, bool isEnabled = true, VirtualKey key = VirtualKey.None)
@@ -308,16 +306,6 @@ public sealed partial class ProcessesPage : Page
         while (element is not null and not ListViewItem) element = VisualTreeHelper.GetParent(element);
         return element as ListViewItem;
     }
-
-    private static void Copy(string text)
-    {
-        var package = new DataPackage();
-        package.SetText(text);
-        Clipboard.SetContent(package);
-    }
-
-    private static void OpenFolder(string path) =>
-        Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = false })?.Dispose();
 
     // ── Cerrar y proteger ──────────────────────────────────────────────────
     private async void OnCloseClick(object sender, RoutedEventArgs e) => await CloseSelectionAsync();

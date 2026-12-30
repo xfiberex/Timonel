@@ -245,6 +245,25 @@ public sealed class BatchTests : IDisposable
         Assert.Equal(3, skipped);
     }
 
+    /// <summary>El nombre sale en la pregunta de instalar: no puede esconder ni imitar lo que va detrás.</summary>
+    [Theory]
+    [InlineData(@"7-Zip\n\n\r\nOtra", "7-Zip Otra")]
+    [InlineData(@" 7-Zip\u2028\u2029, de winget\t ", "7-Zip , de winget")]
+    [InlineData(@"7\u202E-Zip\u200B\u0007", "7-Zip")]
+    [InlineData(@"\n\u202E", "A.B")]
+    public void ImportedName_IsASingleCleanLine(string written, string expected)
+    {
+        CatalogueProgram program = Assert.Single(ProgramList.Read(ListOf(written)).Programs);
+
+        Assert.Equal(("A.B", expected), (program.Id, program.Name));
+    }
+
+    [Fact]
+    public void ImportedName_HasALimit() => Assert.Equal(120, Assert.Single(ProgramList.Read(ListOf(new string('a', 5000))).Programs).Name.Length);
+
+    private static string ListOf(string name) =>
+        $$"""{ "Sources": [{ "SourceDetails": { "Name": "winget" }, "Packages": [{ "PackageIdentifier": "A.B", "Name": "{{name}}" }] }] }""";
+
     [Theory]
     [InlineData("")]
     [InlineData("[]")]
