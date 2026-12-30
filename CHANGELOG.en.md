@@ -8,6 +8,8 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-29
+
 ### Changed
 - Timonel no longer needs .NET: it installs without downloading anything else, opens faster, and uses slightly less memory.
 

@@ -8,6 +8,8 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 
 ## [Sin publicar]
 
+## [0.4.0] — 2026-12-29
+
 ### Cambiado
 - Timonel ya no necesita .NET: se instala sin descargar nada más, se abre antes y ocupa algo menos de memoria.
 
