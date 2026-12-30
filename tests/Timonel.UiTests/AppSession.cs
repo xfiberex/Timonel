@@ -237,6 +237,18 @@ public sealed partial class AppSession : IDisposable
         $"No se puede abrir {section}.");
 
     /// <summary>
+    /// Comprueba que la cabecera de una lista empieza y acaba donde sus filas: las casillas de elegir desplazan los nombres.
+    /// </summary>
+    public void AssertHeaderIsAligned(AutomationElement row, string name, string lastHeader)
+    {
+        AutomationElement[] texts = Window.FindAllDescendants(cf => cf.ByControlType(ControlType.Text));
+        AutomationElement[] cells = row.FindAllDescendants(cf => cf.ByControlType(ControlType.Text));
+        (int Left, int Right) header = (texts.First(t => t.Name == "Nombre").BoundingRectangle.Left, texts.First(t => t.Name == lastHeader).BoundingRectangle.Right);
+        (int Left, int Right) cell = (cells.First(t => t.Name == name).BoundingRectangle.Left, cells.Max(t => t.BoundingRectangle.Right));
+        Assert.True(Math.Abs(header.Left - cell.Left) <= 2 && Math.Abs(header.Right - cell.Right) <= 2, $"La cabecera va de {header.Left} a {header.Right}, y las filas de {cell.Left} a {cell.Right}.");
+    }
+
+    /// <summary>
     /// Estrecha la ventana al mínimo y comprueba que cada uno se ve entero, igual de ancho que con sitio de sobra, y que ninguno pisa a
     /// otro.
     /// </summary>

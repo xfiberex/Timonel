@@ -52,7 +52,9 @@ public sealed partial class SettingsViewModel(
         {
             if (value == startup.IsOn) return;
 
-            StartupError = startup.Set(value) ? "" : T("Windows no dejó cambiarlo.", "Windows didn’t allow the change.");
+            StartupError = startup.Set(value) ? "" : T(
+                "Windows no dejó cambiarlo. Puede que lo impida el antivirus o una directiva de tu organización: compruébalo y vuelve a intentarlo.",
+                "Windows didn’t allow the change. Your antivirus or a policy from your organization may be preventing it: check them and try again.");
             OnPropertyChanged();
         }
     }

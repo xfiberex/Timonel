@@ -79,11 +79,11 @@ public sealed partial class DevelopmentTests : IDisposable
         Assert.All(VictimRows, r => Assert.StartsWith("proyecto-", r.Name));
 
         foreach (AutomationElement row in VictimRows) row.Patterns.SelectionItem.Pattern.AddToSelection();
-        AppSession.Until(() => _session.Find("CloseProcess").Name == "Finalizar 2", "El botón no cuenta los elegidos.");
+        AppSession.Until(() => _session.Find("CloseProcess").Name == "Cerrar 2", "El botón no cuenta los elegidos.");
 
         // La selección múltiple tiene que aguantar los refrescos.
         Thread.Sleep(TimeSpan.FromSeconds(5));
-        Assert.Equal("Finalizar 2", _session.Find("CloseProcess").Name);
+        Assert.Equal("Cerrar 2", _session.Find("CloseProcess").Name);
 
         _session.Find("CloseProcess").AsButton().Invoke();
         AssertEnterCancels();

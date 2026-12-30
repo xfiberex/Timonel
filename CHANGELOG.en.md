@@ -8,6 +8,17 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 
 ## [Unreleased]
 
+### Changed
+- Processes are now always “closed”, not sometimes closed and sometimes ended: the button, the question, and the result say the same.
+- In Services, what was called “Startup” is now “Startup type”, as in Windows, so it isn’t confused with the Startup section.
+- Updates and Large files have headers that say what each value is, and pointing at “Major”, “Minor”, or “Patch” explains what it means.
+- “Last checked” also shows the day.
+
+### Fixed
+- If the state of your PC can’t be read, Performance tells you, instead of leaving the last values as if they were current.
+- Services shows that it’s reading the list, instead of staying blank.
+- When Windows doesn’t allow a change, or something can’t be cleaned up, the message says what to try.
+
 ## [0.6.0] — 2026-12-30
 
 ### Changed

@@ -68,8 +68,27 @@
 
         <Border Grid.Row="1" Padding="0" Style="{StaticResource CardStyle}">
             <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid
+                    Padding="41,10,20,10"
+                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                    BorderThickness="0,0,0,1"
+                    ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="{controls:Scaled Width=88}" />
+                        <ColumnDefinition Width="{controls:Scaled Width=88}" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{controls:T Es='Nombre', En='Name'}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{controls:T Es='Modificado', En='Modified'}" TextAlignment="Right" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="2" Text="{controls:T Es='Tamaño', En='Size'}" TextAlignment="Right" TextTrimming="CharacterEllipsis" />
+                </Grid>
                 <ListView
                     x:Name="List"
+                    Grid.Row="1"
                     Padding="0,4,0,8"
                     AutomationProperties.AutomationId="LargeList"
                     AutomationProperties.Name="{controls:T Es='Archivos grandes', En='Large files'}"
@@ -120,6 +139,7 @@
                     </ListView.ItemTemplate>
                 </ListView>
                 <ProgressBar
+                    Grid.Row="1"
                     VerticalAlignment="Top"
                     AutomationProperties.Name="{controls:T Es='Trabajando', En='Working'}"
                     IsIndeterminate="True"

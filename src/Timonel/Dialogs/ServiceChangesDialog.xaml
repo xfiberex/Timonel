@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Timonel.Controls"
     xmlns:local="using:Timonel.Dialogs"
-    Title="{controls:T Es='Deshacer cambios de arranque', En='Undo startup changes'}"
+    Title="{controls:T Es='Deshacer cambios de tipo de inicio', En='Undo startup type changes'}"
     CloseButtonText="{controls:T Es='Cerrar', En='Close'}"
     DefaultButton="Close">
 

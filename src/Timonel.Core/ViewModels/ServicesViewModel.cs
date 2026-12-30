@@ -118,7 +118,7 @@ public sealed partial class ServiceRow(string name, ServiceColumns columns) : Ob
             : $", {T("puerto", "port")} {PortText}";
         string memory = MemoryText.Length > 0 ? $", {T("memoria", "memory")} {MemoryText}" : "";
         string essential = IsEssential ? T(", Windows depende de él", ", Windows depends on it") : "";
-        return $"{DisplayName}, {StateText}, {T("arranque", "startup")} {StartText}{port}{memory}{essential}";
+        return $"{DisplayName}, {StateText}, {T("tipo de inicio", "startup type")} {StartText}{port}{memory}{essential}";
     }
 }
 
@@ -142,6 +142,10 @@ public sealed partial class ServicesViewModel(
 
     [ObservableProperty]
     public partial bool HasError { get; private set; }
+
+    /// <summary>Si la lista está vacía porque todavía se está leyendo.</summary>
+    [ObservableProperty]
+    public partial bool IsLoading { get; private set; } = true;
 
     /// <summary>Si se enseñan todos los de Windows, y no solo los de desarrollo.</summary>
     [ObservableProperty]
@@ -170,6 +174,7 @@ public sealed partial class ServicesViewModel(
         _services = [];
         Rows.Clear();
         EmptyText = "";
+        IsLoading = true;
         return RefreshAsync();
     }
 
@@ -204,6 +209,7 @@ public sealed partial class ServicesViewModel(
             {
                 _services = services;
                 Show();
+                IsLoading = false;
             }
 
             HasError = false;
@@ -211,6 +217,7 @@ public sealed partial class ServicesViewModel(
         catch (Win32Exception)
         {
             HasError = true;
+            if (all == IsAll) IsLoading = false;
         }
         finally
         {
@@ -253,7 +260,7 @@ public sealed partial class ServicesViewModel(
 
     /// <summary>Cambia cuándo arranca un servicio.</summary>
     public Task<ServiceReport> SetStartModeAsync(string name, string displayName, StartMode mode) =>
-        RunAsync(T($"Cambiando el arranque de {displayName}…", $"Changing how {displayName} starts…"), () => manager.SetStartMode(name, displayName, mode));
+        RunAsync(T($"Cambiando el tipo de inicio de {displayName}…", $"Changing the startup type of {displayName}…"), () => manager.SetStartMode(name, displayName, mode));
 
     private async Task<ServiceReport> RunAsync(string working, Func<ServiceReport> action)
     {

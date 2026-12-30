@@ -25,7 +25,7 @@ public sealed class LargeFileRow(LargeFile file, CultureInfo culture)
     public string Note => File.IsFromProgram ? T("De Windows, de un programa o de un proyecto: no se borra desde aquí", "Belongs to Windows, a program, or a project: it can’t be deleted from here") : "";
 
     /// <summary>La fila leída de corrido: es lo que dice el lector de pantalla.</summary>
-    public override string ToString() => $"{Name}, {SizeText}, {T("del", "from")} {ChangedText}, {T("en", "in")} {Folder}{(Note.Length > 0 ? $", {Note}" : "")}";
+    public override string ToString() => $"{Name}, {SizeText}, {T("modificado el", "modified on")} {ChangedText}, {T("en", "in")} {Folder}{(Note.Length > 0 ? $", {Note}" : "")}";
 }
 
 /// <summary>Estado de la pestaña Archivos grandes.</summary>

@@ -158,6 +158,8 @@ public sealed partial class CleanupViewModel(
             1 => T(" 1 archivo está en uso y sigue ahí.", " 1 file is in use and is still there."),
             _ => T($" {total.Left.ToString("N0", culture)} archivos están en uso y siguen ahí.", $" {total.Left.ToString("N0", culture)} files are in use and are still there."),
         };
-        return freed + left + (failed.Count > 0 ? T($" No se pudo limpiar: {string.Join(", ", failed)}.", $" Couldn’t clean up: {string.Join(", ", failed)}.") : "");
+        return freed + left + (failed.Count > 0 ? T(
+            $" No se pudo limpiar: {string.Join(", ", failed)}. Cierra lo que lo esté usando y vuelve a intentarlo.",
+            $" Couldn’t clean up: {string.Join(", ", failed)}. Close whatever is using it and try again.") : "");
     }
 }

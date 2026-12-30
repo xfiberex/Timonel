@@ -89,6 +89,7 @@ public sealed class ProgramsTests : IDisposable
     [Fact]
     public void Selected_AreUpdatedOneByOne_AndAFailureIsExplainedInItsRow()
     {
+        _session.AssertHeaderIsAligned(Rows[0], Rows[0].Name.Split(',')[0], "Cambio");
         Rows[0].Patterns.SelectionItem.Pattern.AddToSelection();
         Rows[1].Patterns.SelectionItem.Pattern.AddToSelection();
         AppSession.Until(() => _session.Find("UpdateSelected").Name == "Actualizar 2", "El botón no cuenta los elegidos.");

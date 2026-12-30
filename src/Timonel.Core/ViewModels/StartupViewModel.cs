@@ -171,18 +171,23 @@ public sealed partial class StartupViewModel(IStartupList list, ProcessMonitor m
                         "It won’t open with Windows anymore. It’s still installed, and you can open it whenever you like."), true),
                 StartupExit.Cancelled => (T("No diste permiso, así que no ha cambiado nada.", "You didn’t give permission, so nothing has changed."), true),
                 StartupExit.NotFound => (T("Ya no está en la lista: puede que lo hayas desinstalado.", "It’s no longer in the list: you may have uninstalled it."), false),
-                _ => (T("Windows no dejó cambiarlo.", "Windows didn’t allow the change."), false),
+                _ => (Refused(row), false),
             };
         }
         catch (Win32Exception)
         {
-            return (T("Windows no dejó cambiarlo.", "Windows didn’t allow the change."), false);
+            return (Refused(row), false);
         }
         finally
         {
             IsWorking = false;
         }
     }
+
+    /// <summary>Dónde probar a mano: las tareas no salen en el Administrador de tareas.</summary>
+    private static string Refused(StartupRow row) => row.Entry.Source == StartupSource.Task
+        ? T("Windows no dejó cambiarlo. Prueba en el Programador de tareas de Windows.", "Windows didn’t allow the change. Try the Windows Task Scheduler.")
+        : T("Windows no dejó cambiarlo. Prueba en el Administrador de tareas, que tiene la misma lista.", "Windows didn’t allow the change. Try Task Manager, which has the same list.");
 
     private void Count()
     {

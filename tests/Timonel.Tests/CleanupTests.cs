@@ -172,7 +172,7 @@ public sealed class CleanupTests : IDisposable
 
         _processes.Names = [imageName];
         (string message, bool isFine) = await viewModel.CleanAsync([viewModel.Rows[0]]);
-        Assert.Equal(($"No se liberó nada. No se pudo limpiar: Caché de {name}.", false), (message, isFine));
+        Assert.Equal(($"No se liberó nada. No se pudo limpiar: Caché de {name}. Cierra lo que lo esté usando y vuelve a intentarlo.", false), (message, isFine));
         Assert.True(File.Exists(cache));
         Assert.True(viewModel.Rows[0].IsBlocked);
         Assert.StartsWith("Está abierto", viewModel.Rows[0].Detail);

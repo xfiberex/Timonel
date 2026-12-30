@@ -197,15 +197,25 @@ public sealed class ServicesTests : IDisposable
     public async Task ViewModel_KeepsTheRowsInPlaceWhenTheirStateChanges()
     {
         var viewModel = new ServicesViewModel(_windows, _manager, new ProcessMonitor(new NoProcesses(), 4), CultureInfo.GetCultureInfo("es-ES"));
+        Assert.True(viewModel.IsLoading);
         await viewModel.RefreshAsync();
+        Assert.False(viewModel.IsLoading);
         ServiceRow row = viewModel.Rows[0];
         Assert.Equal(["SQL Server", "Redis"], viewModel.Rows.Select(r => r.DisplayName));
-        Assert.Equal("SQL Server, En marcha, arranque Con Windows", row.ToString());
+        Assert.Equal("SQL Server, En marcha, tipo de inicio Con Windows", row.ToString());
 
         await viewModel.ControlAsync(row, ServiceVerb.Stop);
         Assert.Same(row, viewModel.Rows[0]);
         Assert.Equal("Detenido", row.StateText);
         Assert.Equal("", viewModel.Working);
+    }
+
+    [Fact]
+    public void Refusal_SaysWhereElseToTry()
+    {
+        var refused = new ServiceReport(ServiceOutcome.Refused, []);
+
+        Assert.All([ServiceMessages.Describe(ServiceVerb.Stop, refused), ServiceMessages.DescribeStart(StartMode.Manual, refused)], m => Assert.Contains("services.msc", m));
     }
 
     /// <summary>El archivo lo puede escribir cualquiera: lo que se enseña sale de Windows.</summary>
@@ -315,7 +325,10 @@ public sealed class ServicesTests : IDisposable
         viewModel.Search = "cola";
         Assert.Contains("Prueba en Todos", viewModel.EmptyText);
 
-        await viewModel.ShowAsync(all: true);
+        Task showing = viewModel.ShowAsync(all: true);
+        Assert.True(viewModel.IsLoading && viewModel.Rows.Count == 0);
+        await showing;
+        Assert.False(viewModel.IsLoading);
         Assert.Equal("Cola", Assert.Single(viewModel.Rows).DisplayName);
         viewModel.Search = "";
         Assert.Equal(["Cola", "Redis", "SQL Server"], viewModel.Rows.Select(r => r.DisplayName));

@@ -39,6 +39,22 @@ public class PerformanceTests
         Assert.Equal("1 KB/s", _viewModel.SentText);
     }
 
+    /// <summary>Sin decirlo, las cifras de antes parecen las de ahora.</summary>
+    [Fact]
+    public async Task FailedReading_IsTold_AndKeepsTheLastValues()
+    {
+        await _monitor.RefreshAsync();
+        string memory = _viewModel.MemoryText;
+
+        _reader.Error = new IOException();
+        await _monitor.RefreshAsync();
+        Assert.Equal((true, memory), (_viewModel.HasError, _viewModel.MemoryText));
+
+        _reader.Error = null;
+        await _monitor.RefreshAsync();
+        Assert.False(_viewModel.HasError);
+    }
+
     [Fact]
     public async Task Gpu_IsAsBusyAsItsBusiestEngine()
     {

@@ -8,6 +8,18 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 
 ## [Sin publicar]
 
+### Cambiado
+- Los procesos se cierran, y no unas veces se cierran y otras se finalizan: el botón, la pregunta y el resultado dicen lo mismo.
+- En Servicios, lo que se llamaba «Arranque» es ahora «Tipo de inicio», como en Windows, para no confundirlo con la sección Arranque.
+- Actualizaciones y Archivos grandes tienen cabeceras que dicen qué es cada dato, y al dejar el puntero sobre «Mayor», «Menor» o «Parche» se
+  explica qué quiere decir.
+- «Última consulta» dice también el día.
+
+### Corregido
+- Si no se puede leer el estado del equipo, Rendimiento lo avisa, en lugar de dejar las últimas cifras como si fueran las de ahora.
+- Servicios enseña que está leyendo la lista, en lugar de quedarse en blanco.
+- Cuando Windows no deja cambiar algo, o no se puede limpiar, el mensaje dice qué probar.
+
 ## [0.6.0] — 2026-12-30
 
 ### Cambiado

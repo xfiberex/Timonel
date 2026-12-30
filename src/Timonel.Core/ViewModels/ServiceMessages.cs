@@ -10,6 +10,10 @@ public static class ServiceMessages
     public static IReadOnlyList<StartMode> Choices { get; } =
         [StartMode.Automatic, StartMode.AutomaticDelayed, StartMode.Manual, StartMode.Disabled];
 
+    private static string Refused => T(
+        "Windows no lo permitió. Prueba en la app Servicios de Windows (services.msc). Si allí tampoco deja, lo impide el propio servicio o una directiva de tu organización.",
+        "Windows didn’t allow it. Try the Windows Services app (services.msc). If that doesn’t work either, the service itself or a policy from your organization prevents it.");
+
     public static string NameOf(StartMode mode) => mode switch
     {
         StartMode.Automatic => T("Con Windows", "With Windows"),
@@ -36,10 +40,10 @@ public static class ServiceMessages
             "It was asked to stop, but it hasn’t started again. When it shows as stopped, press Start."),
         ServiceOutcome.Blocked => Blocked(report.Dependents),
         ServiceOutcome.Disabled => T(
-            "Está deshabilitado, y así no puede arrancar. Cambia antes su arranque a Manual.",
-            "It’s disabled, so it can’t start. Change its startup to Manual first."),
+            "Está deshabilitado, y así no puede arrancar. Cambia antes su tipo de inicio a Manual.",
+            "It’s disabled, so it can’t start. Change its startup type to Manual first."),
         ServiceOutcome.Cancelled => T("No se hizo nada: Windows no recibió tu permiso.", "Nothing was done: Windows didn’t get your permission."),
-        _ => T("Windows no lo permitió.", "Windows didn’t allow it."),
+        _ => Refused,
     };
 
     /// <summary>Qué pasó al cambiar el arranque.</summary>
@@ -53,10 +57,10 @@ public static class ServiceMessages
             _ => T("No podrá arrancar hasta que lo cambies. Ahora sigue como estaba.", "It won’t be able to start until you change this. For now, it stays as it was."),
         },
         ServiceOutcome.Partial => T(
-            $"Windows no lo cambió del todo: el arranque ha quedado en «{NameOf(report.Left)}». Puedes volver atrás con «Deshacer cambios».",
-            $"Windows didn’t change it completely: its startup is now “{NameOf(report.Left)}”. You can go back with “Undo changes”."),
+            $"Windows no lo cambió del todo: el tipo de inicio ha quedado en «{NameOf(report.Left)}». Puedes volver atrás con «Deshacer cambios».",
+            $"Windows didn’t change it completely: its startup type is now “{NameOf(report.Left)}”. You can go back with “Undo changes”."),
         ServiceOutcome.Cancelled => T("No se hizo nada: Windows no recibió tu permiso.", "Nothing was done: Windows didn’t get your permission."),
-        _ => T("Windows no lo permitió.", "Windows didn’t allow it."),
+        _ => Refused,
     };
 
     public static string Blocked(IReadOnlyList<string> dependents) =>

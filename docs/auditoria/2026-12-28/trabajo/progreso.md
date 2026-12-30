@@ -256,3 +256,11 @@ Publicación y diagnóstico: AUD-107, AUD-108, AUD-109 y AUD-111. En la laptop y
 **Siguiente acción:** las 38 de gravedad Bajo que quedan. «Sin publicar» tiene ya cambios de tres tandas.
 
 **Encontrado por GitHub al subirla:** `Worker_ReportsProgressAndResults_AndEndsWhenItIsReleased` falló allí, y era un error de la app, que la auditoría no vio. El proceso elevado contestaba antes de darse por libre, y si Timonel pedía el siguiente en ese instante, lo tomaba por indebido y se cerraba. Una prueba con 60 programas seguidos fallaba 5 de 6 veces; con el arreglo, ninguna.
+
+## Fase 2 · Tanda 13
+
+Avisos y textos: AUD-060, AUD-061, AUD-062, AUD-063, AUD-066 y AUD-096. En la laptop y en la conversación principal, sin subagentes. 637 unitarias y 81 UI tests en verde con la app nativa.
+
+**Sin comprobar:** nada se ha visto en pantalla. El aviso de Rendimiento y la barra de Servicios solo tienen pruebas unitarias.
+
+**Siguiente acción:** las 32 de gravedad Bajo que quedan; 18 son de Refactorización.

@@ -79,6 +79,8 @@ public sealed class CleanupTests : IDisposable
         _session.Find("TabLarge").Patterns.SelectionItem.Pattern.Select();
         _session.Find("FindLarge").AsButton().Invoke();
         AppSession.Until(() => Rows("LargeList").Length == 1 && Rows("LargeList")[0].Name.StartsWith("boda.mp4, 120", StringComparison.Ordinal), "No encuentra el archivo.");
+        _session.AssertHeaderIsAligned(Rows("LargeList")[0], "boda.mp4", "Tamaño");
+        Assert.True(_session.HasText("Modificado"));
         Rows("LargeList")[0].Patterns.SelectionItem.Pattern.AddToSelection();
         AppSession.Until(() => _session.Find("Recycle").IsEnabled && _session.Find("OpenFolder").IsEnabled, "No deja hacer nada con él.");
 

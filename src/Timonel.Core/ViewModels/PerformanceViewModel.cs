@@ -104,9 +104,14 @@ public sealed partial class PerformanceViewModel : ObservableObject
         return nice * power * unit;
     }
 
+    /// <summary>Si la última lectura falló. Se conservan los valores anteriores.</summary>
+    [ObservableProperty]
+    public partial bool HasError { get; private set; }
+
     private void Update()
     {
-        if (_monitor.HasError || _monitor.Latest is not { } reading) return;
+        HasError = _monitor.HasError;
+        if (HasError || _monitor.Latest is not { } reading) return;
 
         IReadOnlyList<SystemSample> history = _monitor.History;
         SystemSample last = history[^1];

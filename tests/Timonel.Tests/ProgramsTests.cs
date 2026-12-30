@@ -151,6 +151,10 @@ public sealed class ProgramsTests : IDisposable
         Assert.Equal(["Beta", "Gama", "Zeta"], Names);
         Assert.Equal($"Beta, {_viewModel.Rows[0].Update.Id}, versión 1.0, disponible 1.1, cambio menor", _viewModel.Rows[0].ToString());
         Assert.Equal(["Beta", "Zeta"], _viewModel.ForAll().Select(r => r.Name));
+
+        // El día también: el texto se queda escrito aunque pasen varios.
+        Assert.Matches(@"^Última consulta: \d{1,2}/\d{1,2}/\d{4} ", _viewModel.Summary);
+        Assert.Equal("Suele traer mejoras, sin cambiar lo que ya usas", _viewModel.Rows[0].JumpTip);
     }
 
     [Fact]

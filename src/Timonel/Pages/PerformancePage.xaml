@@ -37,6 +37,14 @@
                     Style="{ThemeResource TitleTextBlockStyle}"
                     Text="{controls:T Es='Rendimiento', En='Performance'}" />
                 <TextBlock Style="{StaticResource DetailStyle}" Text="{x:Bind ViewModel.ProcessorName}" />
+                <InfoBar
+                    Title="{controls:T Es='No se pudo leer el estado del equipo', En='Couldn’t read the state of your PC'}"
+                    Margin="0,8,0,0"
+                    IsClosable="False"
+                    IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                    Message="{controls:T Es='Se muestran los últimos valores conocidos. Se vuelve a intentar cada dos segundos.', En='Showing the last known values. Timonel tries again every two seconds.'}"
+                    Severity="Warning"
+                    Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}" />
             </StackPanel>
 
             <Border x:Name="Card1" Style="{StaticResource CardStyle}">

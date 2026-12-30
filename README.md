@@ -22,8 +22,8 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
   el **Auto-Kill** cierra lo que pasa de un límite de memoria y un **atajo global** cierra todo lo de desarrollo con dos
   pulsaciones. Se encienden en Ajustes y funcionan mientras Timonel esté abierto, también minimizado o en la bandeja.
 - **Servicios de desarrollo.** SQL Server, PostgreSQL, MySQL, MongoDB, Redis, Docker e IIS, con su estado, puerto y
-  memoria. Se arrancan, se detienen, se reinician y se les cambia el arranque; Windows pide permiso solo en ese momento, y
-  los cambios de arranque se pueden deshacer. En «Todos» están también los demás de Windows; los que Windows necesita para
+  memoria. Se arrancan, se detienen, se reinician y se les cambia el tipo de inicio; Windows pide permiso solo en ese momento, y
+  los cambios de tipo de inicio se pueden deshacer. En «Todos» están también los demás de Windows; los que Windows necesita para
   funcionar o para protegerse no se pueden tocar.
 - **Actualizar programas** con winget: uno, varios o todos, con el avance de cada uno y cuánto cambia la versión. Lo que
   falla dice por qué en su fila. Se puede omitir una versión u ocultar un programa, y hay un historial.
@@ -46,7 +46,7 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
   También puede abrirse con Windows, directamente allí.
 - **En español y en inglés.** Sigue el idioma de Windows, y se puede cambiar en Ajustes; se aplica al volver a abrir Timonel.
 
-En la lista: <kbd>Supr</kbd> finaliza, <kbd>←</kbd> y <kbd>→</kbd> pliegan y despliegan, <kbd>Ctrl</kbd>+<kbd>F</kbd> busca.
+En la lista: <kbd>Supr</kbd> cierra, <kbd>←</kbd> y <kbd>→</kbd> pliegan y despliegan, <kbd>Ctrl</kbd>+<kbd>F</kbd> busca.
 
 ### Lo que Timonel lee de tus procesos
 

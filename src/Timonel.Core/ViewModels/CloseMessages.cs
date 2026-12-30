@@ -8,6 +8,9 @@ public static class CloseMessages
 {
     private static string Unsaved => T("Lo que no hayas guardado se perderá.", "Anything you haven’t saved will be lost.");
 
+    /// <summary>El botón que cierra. Dice cuántos: «Cerrar» a secas parecería cerrar la pregunta.</summary>
+    public static string Action(int count) => count == 1 ? T("Cerrar 1 proceso", "Close 1 process") : T($"Cerrar {count} procesos", $"Close {count} processes");
+
     /// <summary>Qué se va a cerrar, para la pregunta previa.</summary>
     public static string Confirm(IReadOnlyList<ProcessSnapshot> processes, bool mayAskPermission = false)
     {
@@ -132,11 +135,11 @@ public static class CloseMessages
         (CloseResult.AlreadyGone, false) => T("Ya se había cerrado.", "It had already closed."),
         (CloseResult.AlreadyGone, true) => T("Ya se habían cerrado.", "They had already closed."),
         (CloseResult.AccessDenied, false) => T(
-            "Hace falta permiso de administrador. Finalízalo por separado en Procesos y Windows te lo pedirá.",
-            "It needs administrator permission. End it on its own in Processes and Windows will ask you for it."),
+            "Hace falta permiso de administrador. Ciérralo por separado en Procesos y Windows te lo pedirá.",
+            "It needs administrator permission. Close it on its own in Processes and Windows will ask you for it."),
         (CloseResult.AccessDenied, true) => T(
-            "Hace falta permiso de administrador. Finalízalos de uno en uno en Procesos y Windows te lo pedirá.",
-            "They need administrator permission. End them one by one in Processes and Windows will ask you for it."),
+            "Hace falta permiso de administrador. Ciérralos de uno en uno en Procesos y Windows te lo pedirá.",
+            "They need administrator permission. Close them one by one in Processes and Windows will ask you for it."),
         (CloseResult.Refused, false) => T("Windows no deja cerrarlo ni con permiso de administrador.", "Windows won’t let you close it, even with administrator permission."),
         (CloseResult.Refused, true) => T("Windows no deja cerrarlos ni con permiso de administrador.", "Windows won’t let you close them, even with administrator permission."),
         (CloseResult.Cancelled, _) => T("No diste permiso de administrador.", "You didn’t give administrator permission."),

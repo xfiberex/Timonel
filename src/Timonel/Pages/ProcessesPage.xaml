@@ -58,7 +58,7 @@
                     HorizontalAlignment="Right"
                     AutomationProperties.AutomationId="CloseProcess"
                     Click="OnCloseClick"
-                    Content="{controls:T Es='Finalizar tarea', En='End task'}"
+                    Content="{controls:T Es='Cerrar proceso', En='Close process'}"
                     IsEnabled="False" />
                 <Button
                     x:Name="CloseAllButton"

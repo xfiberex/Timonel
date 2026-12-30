@@ -108,11 +108,11 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su com
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 0 | 1 | — |
 | 2 · Medio | 0 | 28 | — |
-| 3 · Bajo | 38 | 45 | 27 · 11 · 0 |
+| 3 · Bajo | 32 | 51 | 21 · 11 · 0 |
 | 4 · Propuestas | 20 | 2 | 15 · 5 · 0 |
-| **Total** | **58** | **76** | **42 · 16 · 0** |
+| **Total** | **52** | **82** | **36 · 16 · 0** |
 
-**Abiertas por área:** Refactorización 18 · UI/UX 13 · Rendimiento 7 · QA 6 · Seguridad 3 · Accesibilidad 3 · DevOps 3 · Redacción 2 · Arquitectura 2 · Código 1
+**Abiertas por área:** Refactorización 18 · UI/UX 8 · Rendimiento 7 · QA 6 · Seguridad 3 · Accesibilidad 3 · DevOps 3 · Arquitectura 2 · Redacción 1 · Código 1
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -199,46 +199,11 @@ Sin tareas abiertas.
   - **Criterio de aceptación:** los botones no cambian de sitio entre páginas equivalentes y ningún aviso remite a una fila que no se ve.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-060 · La misma acción se llama «Finalizar» y «Cerrar»**
-  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/ProcessesPage.xaml.cs:192`
-  - **Qué hacer:** un solo verbo en botón, pregunta, confirmación y resultado.
-  - **Criterio de aceptación:** el recorrido de un cierre usa el mismo verbo de principio a fin.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-061 · Actualizaciones y Archivos grandes enseñan columnas sin decir qué son**
-  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `Pages/Programs/UpdatesPage.xaml:107-117`
-  - **Qué hacer:** cabeceras, o «Cambio mayor», «Cambio menor» y un `ToolTip`; «Modificado el» para la fecha.
-  - **Criterio de aceptación:** cada dato de la fila se entiende sin conocer versionado semántico.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-062 · Rendimiento no avisa cuando falla la lectura y Servicios no dice que está leyendo**
-  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/ViewModels/PerformanceViewModel.cs:109`
-  - **Qué hacer:** el mismo `InfoBar` de Inicio en Rendimiento y la barra de Arranque en Servicios.
-  - **Criterio de aceptación:** las dos páginas muestran su estado de error o carga.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-063 · Algunos fallos se cuentan sin decir qué hacer**
-  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/ViewModels/ServiceMessages.cs:39,53`
-  - **Qué hacer:** añadir la salida: dónde hacerlo a mano (Servicios de Windows, Administrador de tareas) o la causa habitual (directiva, antivirus, archivo en uso).
-  - **Criterio de aceptación:** cada mensaje de fallo termina con algo que se pueda hacer.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-065 · Los nombres de servicios se cortan y solo se leen enteros con el ratón**
   - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
   - **Ubicación:** `src/Timonel/Pages/ServicesPage.xaml:111-117,149-159`
   - **Qué hacer:** estrechar Puerto y Arranque, o partir el nombre en dos líneas; `ToolTip` también en el detalle.
   - **Criterio de aceptación:** a 1120 px no se corta un nombre habitual mientras haya columnas con hueco.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-066 · «Última consulta» da la hora pero no el día**
-  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/ViewModels/UpdatesViewModel.cs:102`
-  - **Qué hacer:** añadir la fecha cuando no sea la de hoy.
-  - **Criterio de aceptación:** una consulta de otro día muestra su fecha.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-075 · Se puede dar verde sin haber probado lo que dice el nombre**
@@ -379,13 +344,6 @@ Sin tareas abiertas.
   - **Ubicación:** `release.ps1:68-71`
   - **Qué hacer:** un `tools/common-output.ps1` con `Info/Ok/Warn/Die`, dot-sourced desde los cuatro; `Get-Version` de `common.ps1` como único lector de la versión, con el mismo patrón que `release.ps1`.
   - **Criterio de aceptación:** un único lector de la versión y un único juego de mensajes; `verify.ps1` y `release.ps1 -DryRun` dan la misma salida de formato.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-096 · «Arranque» significa dos cosas en la app, y el botón de Servicios usa el mismo nombre que la sección**
-  - **Área:** Redacción · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/ServicesPage.xaml:64`
-  - **Qué hacer:** en Servicios, llamar «Tipo de inicio» (EN «Startup type», el nombre que muestra `services.msc`) al botón y a la cabecera (`ServicesPage.xaml:64` y `:120`); en `ServiceMessages.cs:36` poner «cambia antes su tipo de inicio a Manual».
-  - **Criterio de aceptación:** en Servicios no aparece «Arranque» como modo; la sección se sigue llamando Arranque; ES y EN dicen lo mismo en los cuatro sitios.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-097 · La confirmación de borrar datos al desinstalar no nombra los cambios de servicios que se pueden deshacer**

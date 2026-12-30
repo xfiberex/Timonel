@@ -194,7 +194,7 @@ public sealed partial class ProcessesPage : Page
     {
         int count = SelectedProcesses.Count;
         CloseButton.IsEnabled = count > 0;
-        CloseButton.Content = _selected.Count > 1 && count > 1 ? T($"Finalizar {count}", $"End {count}") : T("Finalizar tarea", "End task");
+        CloseButton.Content = _selected.Count > 1 && count > 1 ? T($"Cerrar {count}", $"Close {count}") : T("Cerrar proceso", "Close process");
         CloseAllButton.IsEnabled = ViewModel.IsDevelopment && ViewModel.ClosableDevelopment().Count > 0;
     }
 
@@ -326,11 +326,11 @@ public sealed partial class ProcessesPage : Page
 
         if (_selected.Count > 1)
         {
-            await CloseManyAsync(processes, T("¿Finalizar los procesos elegidos?", "End the selected processes?"));
+            await CloseManyAsync(processes, T("¿Cerrar los procesos elegidos?", "Close the selected processes?"));
             return;
         }
 
-        if (!await DialogGate.AskAsync(XamlRoot, T($"¿Finalizar {_selected[0].PlainName}?", $"End {_selected[0].PlainName}?"), CloseMessages.Confirm(processes, mayAskPermission: true), T("Finalizar", "End"))) return;
+        if (!await DialogGate.AskAsync(XamlRoot, T($"¿Cerrar {_selected[0].PlainName}?", $"Close {_selected[0].PlainName}?"), CloseMessages.Confirm(processes, mayAskPermission: true), CloseMessages.Action(processes.Count))) return;
 
         CloseReport report = await ViewModel.CloseAsync(processes);
         ShowResult(report.Name, CloseMessages.Describe(report), SeverityOf(report.Problem));
@@ -341,12 +341,9 @@ public sealed partial class ProcessesPage : Page
         if (processes.Count == 0) return;
 
         string detail = processes.Count == 1 ? CloseMessages.Confirm(processes) : CloseMessages.ConfirmMany(processes);
-        string action = processes.Count == 1
-            ? T("Cerrar 1 proceso", "Close 1 process")
-            : T($"Cerrar {processes.Count} procesos", $"Close {processes.Count} processes");
 
         // Con Intro por defecto, dos pulsaciones seguidas cerraban varios programas sin haber leído cuáles.
-        if (!await DialogGate.AskAsync(XamlRoot, question, detail, action, isActionDefault: false)) return;
+        if (!await DialogGate.AskAsync(XamlRoot, question, detail, CloseMessages.Action(processes.Count), isActionDefault: false)) return;
 
         BatchReport report = await ViewModel.CloseManyAsync(processes);
         ShowResult(T("Desarrollo", "Development"), CloseMessages.Describe(report), SeverityOf(report.Problem));

@@ -30,6 +30,15 @@ public sealed class UpdateRow(ProgramUpdate update) : ProgramRow
         _ => "",
     };
 
+    /// <summary>Qué quiere decir el cambio, para quien no sabe cómo se numeran las versiones; <c>null</c> si no se sabe cuál es.</summary>
+    public string? JumpTip { get; } = ProgramVersion.Jump(update.Installed, update.Available) switch
+    {
+        VersionJump.Major => T("Una versión nueva de las grandes: algo puede funcionar de otra manera", "A big new version: some things may work differently"),
+        VersionJump.Minor => T("Suele traer mejoras, sin cambiar lo que ya usas", "It usually brings improvements, without changing what you already use"),
+        VersionJump.Patch => T("Suele traer solo arreglos", "It usually brings only fixes"),
+        _ => null,
+    };
+
     /// <summary>La fila leída de corrido: es lo que dice el lector de pantalla.</summary>
     public override string ToString()
     {
@@ -99,7 +108,9 @@ public sealed partial class UpdatesViewModel(
             ForgetOldSkips();
             Rows.Clear();
             Show();
-            Summary = T("Última consulta:", "Last checked:") + $" {time.GetLocalNow().ToString("t", culture)}";
+
+            // Con el día siempre: en la bandeja pueden pasar varios sin volver a consultar, y este texto no se reescribe.
+            Summary = T("Última consulta:", "Last checked:") + $" {time.GetLocalNow().ToString("g", culture)}";
 
             IReadOnlyList<ProgramUpdate> news = [.. Rows.Select(r => r.Update).Where(u => settings.KnownUpdates.GetValueOrDefault(u.Id) != u.Available)];
             settings.KnownUpdates = Rows.ToDictionary(r => r.Update.Id, r => r.Update.Available);

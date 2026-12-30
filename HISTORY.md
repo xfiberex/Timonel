@@ -81,6 +81,12 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
 - 2026-12-30 · AUD-108 · **Cerrada.** Con Timonel abierto, `-DryRun` se para en un segundo, y también sin Inno Setup, esto último sin probar. `release.ps1` va en modo estricto y con un `catch` general: con `Continue`, un error dentro de una comprobación se la habría saltado. Una variable mal escrita a propósito lo para.
 - 2026-12-30 · AUD-109 · **Cerrada.** Cada entrada dice la versión de Timonel, la de Windows y la arquitectura, y se anotan los fallos de otros hilos. Comprobado con una copia nativa que falla en un hilo, con ventana y sin ella. Sin símbolos: en nativo, `DebugType` no añade números de línea.
 - 2026-12-30 · AUD-111 · **Cerrada.** `.gitattributes` fija CRLF en la carpeta en cualquier equipo, y `verify.ps1` pasa también `dotnet format whitespace`. Un archivo con LF y otro con un tabulador lo hacen fallar. Solo hubo que retocar cuatro líneas.
+- 2026-12-30 · AUD-060 · **Cerrada.** Todo se llama «Cerrar»: el botón, la pregunta, la confirmación y el resultado, que ya lo decían. En la pregunta el botón dice cuántos procesos, para que no parezca que cierra el cuadro.
+- 2026-12-30 · AUD-061 · **Cerrada.** Cabeceras en las dos listas («Versión» y «Cambio»; «Modificado» y «Tamaño»), y un globo que explica qué es un cambio mayor, menor o de parche. Dos UI tests miran que cada cabecera empiece y acabe donde sus filas.
+- 2026-12-30 · AUD-062 · **Cerrada.** Rendimiento enseña el mismo aviso que Inicio, y Servicios la misma barra que Arranque hasta la primera lectura y al cambiar de vista. Con pruebas unitarias; sin verlos en pantalla.
+- 2026-12-30 · AUD-063 · **Cerrada.** Servicios, Arranque, Abrir con Windows, Limpieza y los códigos de winget sin explicación dicen dónde probar a mano o qué mirar. Lo que contesta el propio winget se deja como viene.
+- 2026-12-30 · AUD-066 · **Cerrada.** Dice siempre el día y la hora, y no solo cuando es de otro día: el texto se escribe al consultar y puede quedarse varios días en pantalla.
+- 2026-12-30 · AUD-096 · **Cerrada.** En Servicios es «Tipo de inicio», como en la app de Windows, en el botón, la cabecera, el lector de pantalla y los mensajes. «Arranque» queda solo para la sección.
 
 ## Tier 2 · Medio
 
@@ -698,6 +704,54 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
   - **Ubicación:** `.editorconfig:1,7`
   - **Qué hacer:** `* text=auto eol=crlf` en `.gitattributes`, renormalizar y añadir `dotnet format whitespace --verify-no-changes` a `verify.ps1`.
   - **Criterio de aceptación:** un `.cs` con LF o sangrado con tabuladores hace fallar `verify.ps1`.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-060 · La misma acción se llama «Finalizar» y «Cerrar»**
+  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Pages/ProcessesPage.xaml.cs:192`
+  - **Qué hacer:** un solo verbo en botón, pregunta, confirmación y resultado.
+  - **Criterio de aceptación:** el recorrido de un cierre usa el mismo verbo de principio a fin.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-061 · Actualizaciones y Archivos grandes enseñan columnas sin decir qué son**
+  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `Pages/Programs/UpdatesPage.xaml:107-117`
+  - **Qué hacer:** cabeceras, o «Cambio mayor», «Cambio menor» y un `ToolTip`; «Modificado el» para la fecha.
+  - **Criterio de aceptación:** cada dato de la fila se entiende sin conocer versionado semántico.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-062 · Rendimiento no avisa cuando falla la lectura y Servicios no dice que está leyendo**
+  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Core/ViewModels/PerformanceViewModel.cs:109`
+  - **Qué hacer:** el mismo `InfoBar` de Inicio en Rendimiento y la barra de Arranque en Servicios.
+  - **Criterio de aceptación:** las dos páginas muestran su estado de error o carga.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-063 · Algunos fallos se cuentan sin decir qué hacer**
+  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Core/ViewModels/ServiceMessages.cs:39,53`
+  - **Qué hacer:** añadir la salida: dónde hacerlo a mano (Servicios de Windows, Administrador de tareas) o la causa habitual (directiva, antivirus, archivo en uso).
+  - **Criterio de aceptación:** cada mensaje de fallo termina con algo que se pueda hacer.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-066 · «Última consulta» da la hora pero no el día**
+  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Core/ViewModels/UpdatesViewModel.cs:102`
+  - **Qué hacer:** añadir la fecha cuando no sea la de hoy.
+  - **Criterio de aceptación:** una consulta de otro día muestra su fecha.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-096 · «Arranque» significa dos cosas en la app, y el botón de Servicios usa el mismo nombre que la sección**
+  - **Área:** Redacción · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Pages/ServicesPage.xaml:64`
+  - **Qué hacer:** en Servicios, llamar «Tipo de inicio» (EN «Startup type», el nombre que muestra `services.msc`) al botón y a la cabecera (`ServicesPage.xaml:64` y `:120`); en `ServiceMessages.cs:36` poner «cambia antes su tipo de inicio a Manual».
+  - **Criterio de aceptación:** en Servicios no aparece «Arranque» como modo; la sección se sigue llamando Arranque; ES y EN dicen lo mismo en los cuatro sitios.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
   - **Cierre:** 2026-12-30

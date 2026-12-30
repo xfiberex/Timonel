@@ -43,7 +43,7 @@ public sealed partial class ProcessesTests : IDisposable
         Assert.False(_victim.HasExited, "Se cerró aunque se canceló.");
 
         CloseButton.AsButton().Invoke();
-        _session.Press("Finalizar");
+        _session.Press("Cerrar 1 proceso");
         AppSession.Until(() => _victim.HasExited, "No se cerró.");
         AppSession.Until(() => File.Exists(_session.HistoryPath), "No quedó en el historial.");
         AppSession.Until(() => _session.Find("EmptyText").Name.Contains($"{_victim.Id}"), "La lista no dice que ya no está.");
@@ -74,7 +74,7 @@ public sealed partial class ProcessesTests : IDisposable
         Rows[0].Patterns.SelectionItem.Pattern.Select();
         AppSession.Until(() => CloseButton.IsEnabled, "El botón sigue apagado con una fila elegida.");
         CloseButton.AsButton().Invoke();
-        _session.Press("Finalizar");
+        _session.Press("Cerrar 1 proceso");
 
         AppSession.Until(() => _session.HasText("ni con permiso de administrador"), "No dice que tampoco con permiso.");
         Assert.False(_victim.HasExited);

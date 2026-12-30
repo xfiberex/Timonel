@@ -98,7 +98,10 @@ GitHub).
 - **Un solo diálogo a la vez**, con `DialogGate`. WinUI lanza si se abre un segundo. El panel propio de un diálogo no desplaza: un texto que
   pueda ser largo va dentro de un `ScrollViewer`, o se corta.
 - **Intro no hace perder nada sin leerlo.** Una pregunta que borra, desinstala o cierra varios procesos deja «Cancelar» por defecto
-  (`isActionDefault: false`). Finalizar un solo programa no, como en el Administrador de tareas.
+  (`isActionDefault: false`). Cerrar un solo programa no, como en el Administrador de tareas.
+- **Una palabra para cada cosa.** Los procesos se cierran, no se finalizan. «Arranque» es la sección; en un servicio es su «tipo de inicio», como
+  en la app Servicios de Windows.
+- **Un fallo termina con algo que se pueda hacer**: dónde probar a mano, o qué lo suele impedir.
 - **Lo que aparece en la página se anuncia** con `controls:Accessible.Announces`: el `LiveSetting` de WinUI solo lo marca, no avisa. No se
   pone en lo que cambia en cada lectura. Lo que se desplaza sin tener dentro nada que coja el foco lleva `ScrollsWithKeyboard`.
 - **Un botón que se desactiva al pulsarlo conserva el foco** (`Accessible.KeepsFocus`). `FlowPanel` ya lo hace con los suyos; en otra
@@ -256,4 +259,5 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | 2026-12-30 | Undécima tanda: teclado y lector de pantalla | Cerradas AUD-047 a AUD-052, todas de gravedad Bajo |
 | 2026-12-30 | GitHub Actions | Cerrada AUD-132, la segunda propuesta que se hace |
 | 2026-12-30 | Duodécima tanda: publicación y diagnóstico | Cerradas AUD-107, AUD-108, AUD-109 y AUD-111, todas de gravedad Bajo |
+| 2026-12-30 | Decimotercera tanda: avisos y textos | Cerradas AUD-060, AUD-061, AUD-062, AUD-063, AUD-066 y AUD-096, ya después de la 0.6.0 |
 

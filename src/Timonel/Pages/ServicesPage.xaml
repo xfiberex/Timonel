@@ -62,7 +62,7 @@
                 <DropDownButton
                     x:Name="StartModeButton"
                     AutomationProperties.AutomationId="StartMode"
-                    Content="{controls:T Es='Arranque', En='Startup'}"
+                    Content="{controls:T Es='Tipo de inicio', En='Startup type'}"
                     IsEnabled="False">
                     <DropDownButton.Flyout>
                         <MenuFlyout x:Name="StartModeMenu" Opening="OnStartModeOpening" />
@@ -118,7 +118,7 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="{controls:T Es='Nombre', En='Name'}" />
                     <TextBlock Grid.Column="1" Width="{x:Bind ViewModel.Columns.State, Mode=OneWay}" Text="{controls:T Es='Estado', En='Status'}" />
-                    <TextBlock Grid.Column="2" Width="{x:Bind ViewModel.Columns.Start, Mode=OneWay}" Text="{controls:T Es='Arranque', En='Startup'}" />
+                    <TextBlock Grid.Column="2" Width="{x:Bind ViewModel.Columns.Start, Mode=OneWay}" Text="{controls:T Es='Tipo de inicio', En='Startup type'}" />
                     <TextBlock Grid.Column="3" Width="{x:Bind ViewModel.Columns.Port, Mode=OneWay}" Text="{controls:T Es='Puerto', En='Port'}" TextAlignment="Right" />
                     <TextBlock
                         Grid.Column="4"
@@ -196,6 +196,13 @@
                     </ListView.ItemTemplate>
                 </ListView>
 
+                <ProgressBar
+                    Grid.Row="1"
+                    VerticalAlignment="Top"
+                    AutomationProperties.AutomationId="LoadingServices"
+                    AutomationProperties.Name="{controls:T Es='Leyendo los servicios', En='Reading services'}"
+                    IsIndeterminate="True"
+                    Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
                 <TextBlock
                     Grid.Row="1"
                     Margin="24"

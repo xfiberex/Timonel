@@ -188,7 +188,9 @@ public static partial class WingetOutput
         if (PermissionDenied().IsMatch(result.Output)) return T("Se canceló en el instalador o en la pregunta de permisos.", "It was canceled in the installer or at the permission prompt.");
 
         string? last = result.Output.Split('\n', '\r').Select(l => l.Trim()).LastOrDefault(l => l.Length > 5 && !l.StartsWith("--", StringComparison.Ordinal));
-        return last ?? T($"winget terminó con el código 0x{result.ExitCode:X8}.", $"winget ended with code 0x{result.ExitCode:X8}.");
+        return last ?? T(
+            $"winget terminó con el código 0x{result.ExitCode:X8}. Vuelve a intentarlo; si se repite, hazlo con winget en una terminal, que da más detalles.",
+            $"winget ended with code 0x{result.ExitCode:X8}. Try again; if it keeps happening, use winget in a terminal, which gives more details.");
     }
 
     private static string SourceOf(string[] cells) => cells switch

@@ -68,7 +68,22 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
+                <Grid
+                    Padding="41,10,20,10"
+                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                    BorderThickness="0,0,0,1"
+                    ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="{controls:Scaled Width=56}" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{controls:T Es='Nombre', En='Name'}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{controls:T Es='Versión', En='Version'}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="2" Text="{controls:T Es='Cambio', En='Change'}" TextAlignment="Right" TextTrimming="CharacterEllipsis" />
+                </Grid>
                 <ProgressBar
+                    Grid.Row="1"
                     VerticalAlignment="Top"
                     AutomationProperties.Name="{controls:T Es='Consultando a winget', En='Asking winget'}"
                     IsIndeterminate="True"
@@ -115,7 +130,8 @@
                                     Grid.Column="2"
                                     VerticalAlignment="Center"
                                     Text="{x:Bind JumpText}"
-                                    TextAlignment="Right" />
+                                    TextAlignment="Right"
+                                    ToolTipService.ToolTip="{x:Bind JumpTip}" />
                             </Grid>
                         </DataTemplate>
                     </ListView.ItemTemplate>
