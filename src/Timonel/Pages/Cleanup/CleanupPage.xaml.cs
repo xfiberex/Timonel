@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
 using Timonel.Shell;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Pages.Cleanup;
 
@@ -15,6 +16,9 @@ public sealed partial class CleanupPage : Page
         // La página se reutiliza: lo que ya se contó no se repite al volver. Lo que acabe mientras no se ve, sí.
         PageVisits.Track(this, enter: () => { }, leave: () => Result.IsOpen = false);
     }
+
+    /// <summary>El título del aviso. Con poca altura no se pone: gasta una línea en repetir el de la página.</summary>
+    public static string NoticeTitle(bool isLow) => isLow ? "" : T("Limpieza", "Cleanup");
 
     /// <summary>Cuenta cómo acabó algo; con un texto vacío, quita lo que hubiera.</summary>
     internal void ShowResult(string message, bool isFine)

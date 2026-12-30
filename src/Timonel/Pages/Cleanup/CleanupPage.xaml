@@ -4,27 +4,33 @@
     NavigationCacheMode="Required"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:Timonel.Controls">
+    xmlns:controls="using:Timonel.Controls"
+    xmlns:local="using:Timonel.Pages.Cleanup">
 
-    <Grid Padding="36,24,36,16" RowSpacing="12">
+    <Grid Padding="{x:Bind controls:PageLayout.Current.Padding, Mode=OneWay}" RowSpacing="{x:Bind controls:PageLayout.Current.Gap, Mode=OneWay}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Spacing="12">
-            <TextBlock
-                AutomationProperties.AutomationId="PageTitle"
-                AutomationProperties.HeadingLevel="Level1"
-                Style="{ThemeResource TitleTextBlockStyle}"
-                Text="{controls:T Es='Limpieza', En='Cleanup'}" />
-            <SelectorBar x:Name="Tabs" Margin="-12,0,0,0" SelectionChanged="OnTabChanged">
-                <SelectorBarItem AutomationProperties.AutomationId="TabTemporary" Text="{controls:T Es='Temporales', En='Temporary files'}" />
-                <SelectorBarItem x:Name="LargeTab" AutomationProperties.AutomationId="TabLarge" Text="{controls:T Es='Archivos grandes', En='Large files'}" />
-            </SelectorBar>
+        <StackPanel Spacing="{x:Bind controls:PageLayout.Current.Gap, Mode=OneWay}">
+            <controls:FlowPanel LineSpacing="4" Spacing="12">
+                <TextBlock
+                    Margin="{x:Bind controls:PageLayout.Current.TitleMargin, Mode=OneWay}"
+                    VerticalAlignment="Center"
+                    controls:FlowPanel.IsAlone="{x:Bind controls:PageLayout.Current.IsTall, Mode=OneWay}"
+                    AutomationProperties.AutomationId="PageTitle"
+                    AutomationProperties.HeadingLevel="Level1"
+                    Style="{x:Bind controls:PageLayout.Current.TitleStyle, Mode=OneWay}"
+                    Text="{controls:T Es='Limpieza', En='Cleanup'}" />
+                <SelectorBar x:Name="Tabs" Margin="-12,0,0,0" SelectionChanged="OnTabChanged">
+                    <SelectorBarItem AutomationProperties.AutomationId="TabTemporary" Text="{controls:T Es='Temporales', En='Temporary files'}" />
+                    <SelectorBarItem x:Name="LargeTab" AutomationProperties.AutomationId="TabLarge" Text="{controls:T Es='Archivos grandes', En='Large files'}" />
+                </SelectorBar>
+            </controls:FlowPanel>
             <InfoBar
                 x:Name="Result"
-                Title="{controls:T Es='Limpieza', En='Cleanup'}"
+                Title="{x:Bind local:CleanupPage.NoticeTitle(controls:PageLayout.Current.IsLow), Mode=OneWay}"
                 AutomationProperties.AutomationId="CleanupResult"
                 Visibility="{x:Bind Result.IsOpen, Mode=OneWay}" />
         </StackPanel>

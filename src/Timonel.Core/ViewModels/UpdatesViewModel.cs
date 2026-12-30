@@ -106,7 +106,9 @@ public sealed partial class UpdatesViewModel(
             _all = await winget.GetUpdatesAsync(CancellationToken.None);
             HasChecked = true;
             ForgetOldSkips();
-            Rows.Clear();
+
+            // Lo que se dio por actualizado y winget sigue ofreciendo no se actualizó: vuelve como nuevo, para poder pedirlo otra vez.
+            foreach (UpdateRow done in Rows.Where(r => r.Status == ProgramStatus.Done).ToList()) Rows.Remove(done);
             Show();
 
             // Con el día siempre: en la bandeja pueden pasar varios sin volver a consultar, y este texto no se reescribe.
@@ -212,27 +214,22 @@ public sealed partial class UpdatesViewModel(
         if (stale.Count > 0) save();
     }
 
-    /// <summary>Añade las filas que falten, sin tocar las que ya están: pueden estar elegidas o a medias.</summary>
+    /// <summary>Quita las filas que sobren y añade las que falten, sin tocar las demás: pueden estar elegidas, a medias o decir por qué fallaron.</summary>
     private void Show()
     {
         IEnumerable<ProgramUpdate> visible = _all
             .Where(u => !settings.ExcludedUpdates.Contains(u.Id, StringComparer.OrdinalIgnoreCase)
                 && !(settings.SkippedUpdates.TryGetValue(u.Id, out string? skipped) && skipped == u.Available))
             .OrderBy(u => u.Name, StringComparer.Create(culture, ignoreCase: true));
-        int index = 0;
-        foreach (ProgramUpdate update in visible)
-        {
-            if (index >= Rows.Count || Rows[index].Update != update)
-            {
-                var row = new UpdateRow(update);
-                if (HasOtherInstaller(update.Id)) row.Set(ProgramStatus.Failed, WingetOutput.OtherInstaller);
-                Rows.Insert(index, row);
-            }
-
-            index++;
-        }
-
+        Rows.Show([.. visible.Select(u => Rows.FirstOrDefault(r => r.Update == u) ?? CreateRow(u))]);
         ShowEmptyText();
+    }
+
+    private UpdateRow CreateRow(ProgramUpdate update)
+    {
+        var row = new UpdateRow(update);
+        if (HasOtherInstaller(update.Id)) row.Set(ProgramStatus.Failed, WingetOutput.OtherInstaller);
+        return row;
     }
 
     private void ShowEmptyText()

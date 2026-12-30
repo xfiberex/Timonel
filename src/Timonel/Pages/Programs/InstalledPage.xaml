@@ -8,13 +8,13 @@
     xmlns:local="using:Timonel.Pages.Programs"
     xmlns:vm="using:Timonel.Core.ViewModels">
 
-    <Grid RowSpacing="12">
+    <Grid RowSpacing="{x:Bind controls:PageLayout.Current.Gap, Mode=OneWay}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Spacing="12">
+        <StackPanel Spacing="{x:Bind controls:PageLayout.Current.Gap, Mode=OneWay}">
             <Grid controls:Accessible.KeepsFocus="True" ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="100*" MaxWidth="360" />
@@ -25,9 +25,9 @@
                 </Grid.ColumnDefinitions>
                 <AutoSuggestBox
                     x:Name="SearchBox"
+                    controls:SearchHint.Says="{controls:T Es='Filtrar por nombre', En='Filter by name'}"
                     AutomationProperties.AutomationId="Search"
                     AutomationProperties.Name="{controls:T Es='Filtrar los programas instalados', En='Filter installed programs'}"
-                    PlaceholderText="{controls:T Es='Filtrar por nombre', En='Filter by name'}"
                     QueryIcon="Find"
                     Text="{x:Bind ViewModel.Filter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <Button
@@ -90,7 +90,7 @@
                     </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:InstalledRow">
-                            <Grid MinHeight="56" Padding="0,8" ColumnSpacing="16">
+                            <Grid MinHeight="{x:Bind controls:PageLayout.Current.RowHeight, Mode=OneWay}" Padding="{x:Bind controls:PageLayout.Current.RowPadding, Mode=OneWay}" ColumnSpacing="16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="3*" />
                                     <ColumnDefinition Width="2*" />

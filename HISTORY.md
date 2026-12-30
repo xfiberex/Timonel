@@ -91,6 +91,9 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
 - 2026-12-30 · AUD-043 · **Cerrada.** Cada cambio pide un dibujo y se hace uno para todos. Contado con un registro temporal: las cinco gráficas se dibujan una vez por lectura.
 - 2026-12-30 · AUD-044 · **Cerrada.** Se quitan e insertan solo las filas que cambian (`RowList.Show`), y Servicios guarda la fila de cada servicio. Escribir y borrar «windows» en «Todos» baja de 1.080–1.280 ms de procesador a 300–530 en la laptop. De paso, lo elegido sigue elegido si la búsqueda no lo esconde.
 - 2026-12-30 · AUD-045 · **Cerrada.** Los archivos se leen de uno en uno y sin guardar la lista: una vez al analizar, y hasta el primero reciente. Al limpiar lo temporal se siguen leyendo dos veces, porque hay que verlos todos antes de borrar el primero. Hay botón Cancelar en el análisis y en la limpieza, con un UI test.
+- 2026-12-30 · AUD-053 · **Cerrada.** La consulta conserva las filas que siguen iguales, con su selección y su motivo, y la diaria espera si hay una pregunta abierta. Lo dado por actualizado que winget sigue ofreciendo vuelve como nuevo. Con pruebas unitarias y un UI test de la selección.
+- 2026-12-30 · AUD-056 · **Cerrada.** `KeyboardAcceleratorPlacementMode="Hidden"` en las dos páginas, y el atajo en el globo del buscador. Sin ver con el puntero: en el escritorio oculto de las pruebas no lo hay.
+- 2026-12-30 · AUD-057 · **Cerrada.** Con menos de 620 de alto las páginas se aprietan (`PageLayout`): título junto a las pestañas, menos márgenes, filas más juntas y sin las cabeceras que no ordenan. A 500×408 caben de 4 a 6 filas donde había de 1 a 3, y un UI test exige tres, en Archivos grandes con un aviso abierto. El buscador dice «Buscar» si su ayuda no cabe.
 
 ## Tier 2 · Medio
 
@@ -788,6 +791,30 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
   - **Ubicación:** `src/Timonel.Core/Cleanup/Cleaner.cs:36`
   - **Qué hacer:** enumerar de forma perezosa (`EnumerateFiles` sin lista) y que `IsAbandoned` devuelva de una vez el tamaño y el recuento; añadir cancelación como en Archivos grandes.
   - **Criterio de aceptación:** una carpeta antigua se enumera una vez al analizar; una carpeta con un archivo reciente al principio se descarta sin recorrerla entera; hay botón Cancelar.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-053 · Cada consulta de actualizaciones rehace las filas y se lleva la selección y el motivo de los fallos**
+  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Core/ViewModels/UpdatesViewModel.cs:100-101`
+  - **Qué hacer:** no vaciar `Rows`: quitar las que ya no vienen y dejar que `Show()` añada las nuevas; no consultar solo con un diálogo abierto.
+  - **Criterio de aceptación:** una consulta con la misma respuesta deja selección y estados como estaban.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-056 · En Procesos sale un globo «Ctrl+F» suelto**
+  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Pages/ProcessesPage.xaml:10-12`
+  - **Qué hacer:** añadir el atributo en las dos páginas y, si se quiere anunciar el atajo, ponerlo en el `ToolTip` del cuadro de búsqueda.
+  - **Criterio de aceptación:** ningún `ToolTip` «Ctrl+F» al dejar el puntero sobre la página.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-057 · En la ventana mínima las listas quedan en dos o tres filas y la ayuda de búsqueda se corta**
+  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Medio
+  - **Ubicación:** `src/Timonel/MainWindow.xaml.cs:24-25`
+  - **Qué hacer:** con poca altura, compactar (título menor, menos márgenes) o subir el mínimo (desde la tanda 6 es de 500×480); marcador corto en ventana estrecha.
+  - **Criterio de aceptación:** a 500×400 se ven al menos tres filas completas también con un aviso abierto, y el marcador entero.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
   - **Cierre:** 2026-12-30

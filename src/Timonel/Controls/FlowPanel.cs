@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Timonel.Shell;
 using Windows.Foundation;
 
@@ -21,24 +22,49 @@ public sealed partial class FlowPanel : Panel
     public static readonly DependencyProperty FillFromProperty = DependencyProperty.RegisterAttached(
         "FillFrom", typeof(double), typeof(FlowPanel), new PropertyMetadata(0d));
 
+    /// <summary>Que un elemento no comparta línea con ninguno, aunque quepan.</summary>
+    public static readonly DependencyProperty IsAloneProperty = DependencyProperty.RegisterAttached(
+        "IsAlone", typeof(bool), typeof(FlowPanel), new PropertyMetadata(false, (sender, _) => (VisualTreeHelper.GetParent(sender) as FlowPanel)?.InvalidateMeasure()));
+
     private readonly HashSet<UIElement> _lowered = [];
     private List<Line> _lines = [];
 
     public FlowPanel() => Accessible.SetKeepsFocus(this, true);
 
     /// <summary>La separación entre los de una misma línea.</summary>
-    public double Spacing { get; set; } = 8;
+    public double Spacing
+    {
+        get;
+        set
+        {
+            field = value;
+            InvalidateMeasure();
+        }
+    } = 8;
 
-    public double LineSpacing { get; set; } = 8;
+    public double LineSpacing
+    {
+        get;
+        set
+        {
+            field = value;
+            InvalidateMeasure();
+        }
+    } = 8;
 
     public static double GetFillFrom(DependencyObject element) => (double)element.GetValue(FillFromProperty);
 
     public static void SetFillFrom(DependencyObject element, double value) => element.SetValue(FillFromProperty, value);
 
+    public static bool GetIsAlone(DependencyObject element) => (bool)element.GetValue(IsAloneProperty);
+
+    public static void SetIsAlone(DependencyObject element, bool value) => element.SetValue(IsAloneProperty, value);
+
     protected override Size MeasureOverride(Size availableSize)
     {
         double available = availableSize.Width;
         var lines = new List<Line>();
+        bool isAlone = false;
         foreach (UIElement child in Children)
         {
             double fillFrom = GetFillFrom(child) * TextScale.Factor;
@@ -49,10 +75,16 @@ public sealed partial class FlowPanel : Panel
 
             double width = fillFrom > 0 ? Math.Min(fillFrom, available) : child.DesiredSize.Width;
             double margin = _lowered.Contains(child) ? ReturnMargin : 0;
-            if (lines.Count == 0 || lines[^1].Width + Spacing + width + margin > available)
+            bool breaks = isAlone;
+            isAlone = GetIsAlone(child);
+            if (lines.Count == 0 || breaks || isAlone)
             {
-                if (lines.Count == 0) _lowered.Remove(child);
-                else _lowered.Add(child);
+                _lowered.Remove(child);
+                lines.Add(new Line());
+            }
+            else if (lines[^1].Width + Spacing + width + margin > available)
+            {
+                _lowered.Add(child);
                 lines.Add(new Line());
             }
             else

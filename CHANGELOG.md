@@ -14,6 +14,9 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 ### Cambiado
 - Buscar en Servicios y en Instalados responde antes, y lo que tenías elegido sigue elegido si la búsqueda no lo esconde.
 - Analizar los archivos temporales lee cada carpeta una sola vez, y deja de mirar una en cuanto ve que se está usando.
+- En una ventana baja, las listas enseñan de cuatro a seis filas donde antes a veces cabía una: el título va junto a las pestañas, los
+  márgenes encogen y se quitan las cabeceras que no sirven para ordenar.
+- Si no cabe entero lo que se puede buscar, el cuadro dice «Buscar» en lugar de media frase. Entero sale al dejar el puntero encima.
 - Los procesos se cierran, y no unas veces se cierran y otras se finalizan: el botón, la pregunta y el resultado dicen lo mismo.
 - En Servicios, lo que se llamaba «Arranque» es ahora «Tipo de inicio», como en Windows, para no confundirlo con la sección Arranque.
 - Actualizaciones y Archivos grandes tienen cabeceras que dicen qué es cada dato, y al dejar el puntero sobre «Mayor», «Menor» o «Parche» se
@@ -24,6 +27,9 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 - Si no se puede leer el estado del equipo, Rendimiento lo avisa, en lugar de dejar las últimas cifras como si fueran las de ahora.
 - Servicios enseña que está leyendo la lista, en lugar de quedarse en blanco.
 - Cuando Windows no deja cambiar algo, o no se puede limpiar, el mensaje dice qué probar.
+- Volver a buscar actualizaciones ya no quita lo que tenías elegido ni el motivo de las que fallaron, y la consulta diaria no cambia la lista
+  mientras hay una pregunta abierta.
+- En Procesos y en Conexiones ya no sale un «Ctrl+F» suelto en cualquier punto: el atajo lo dice el buscador.
 
 ## [0.6.0] — 2026-12-30
 

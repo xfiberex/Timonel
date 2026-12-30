@@ -274,3 +274,17 @@ Medido en la laptop con la app nativa, en Servicios, «Todos», escribiendo y bo
 **Sin comprobar:** lo que tarda Limpieza antes y después en una carpeta grande, y el medidor de red con tráfico de verdad, que pide permiso de administrador.
 
 **Siguiente acción:** las 28 de gravedad Bajo que quedan; 18 son de Refactorización.
+
+## Fase 2 · Tanda 15
+
+Uso diario: AUD-053, AUD-056 y AUD-057. En la laptop y en la conversación principal, sin subagentes. 643 unitarias y 85 UI tests en verde con la app nativa.
+
+Medido con una sonda temporal a 500×408, el mínimo real de la laptop, sin avisos: Servicios, Conexiones y Actualizaciones pasan de 1 fila a 5 o 6; Arranque, de 2 a 6; Archivos grandes, de 1 a 5; Temporales, de 2 a 4. Visto en capturas a la mínima en los dos idiomas y a tamaño normal en español.
+
+Salieron dos errores más. El proceso de los UI tests no conocía la escala de la pantalla, así que al 125 % las pruebas de ventana estrecha miraban una mayor que la mínima. Y en Archivos grandes, desde la tanda 13, el texto de «no hay nada» estaba en la fila de la cabecera y dejaba un hueco.
+
+De AUD-058 queda hecha una parte: las pestañas de Servicios están ya a la altura de las demás, y márgenes y títulos salen de `PageLayout`. Sigue abierta.
+
+**Sin comprobar:** que el globo «Ctrl+F» ya no sale, porque en el escritorio oculto no hay puntero y una prueba pasaba también sin el arreglo. Tampoco la ventana baja con las letras de Windows agrandadas. Tres filas con un aviso abierto está probado en Archivos grandes; en las demás es un cálculo.
+
+**Siguiente acción:** las 25 de gravedad Bajo que quedan; 18 son de Refactorización.

@@ -8,7 +8,11 @@ namespace Timonel.Core.Programs;
 /// Avisa de las actualizaciones nuevas sin tener que abrir la página: mira una vez al día y solo cuenta lo que el usuario no
 /// ha visto todavía.
 /// </summary>
-public sealed class UpdateWatch(UpdatesViewModel updates, AppSettings settings, TimeProvider time)
+/// <param name="updates">La lista, que es quien pregunta.</param>
+/// <param name="settings">Los ajustes.</param>
+/// <param name="time">El reloj.</param>
+/// <param name="isAsking">Si hay una pregunta abierta: puede ser sobre esa lista, y no puede cambiar debajo de ella.</param>
+public sealed class UpdateWatch(UpdatesViewModel updates, AppSettings settings, TimeProvider time, Func<bool> isAsking)
 {
     /// <summary>Cada cuánto se consulta.</summary>
     public static readonly TimeSpan Interval = TimeSpan.FromDays(1);
@@ -27,10 +31,10 @@ public sealed class UpdateWatch(UpdatesViewModel updates, AppSettings settings, 
         }
     }
 
-    /// <summary>Consulta si toca. Si winget falla, por ejemplo sin conexión, se vuelve a probar en la próxima llamada.</summary>
+    /// <summary>Consulta si toca. Si no es el momento, o winget falla, por ejemplo sin conexión, se vuelve a probar en la próxima llamada.</summary>
     public async Task CheckAsync()
     {
-        if (!settings.NotifyUpdates || !IsDue) return;
+        if (!settings.NotifyUpdates || !IsDue || isAsking()) return;
 
         IReadOnlyList<ProgramUpdate> news = await updates.CheckAsync();
         if (news.Count > 0) Found?.Invoke(

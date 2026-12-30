@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
 using Timonel.Core.ViewModels;
 using Timonel.Shell;
+using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Pages.Programs;
 
@@ -17,6 +18,9 @@ public sealed partial class ProgramsPage : Page
         // La página se reutiliza: lo que ya se contó no se repite al volver. Lo que acabe mientras no se ve, sí.
         PageVisits.Track(this, enter: () => { }, leave: () => Result.IsOpen = false);
     }
+
+    /// <summary>El título del aviso. Con poca altura no se pone: gasta una línea en repetir el de la página.</summary>
+    public static string NoticeTitle(bool isLow) => isLow ? "" : T("Programas", "Programs");
 
     public ProgramWorker Worker { get; } = App.Services.ProgramWorker;
 

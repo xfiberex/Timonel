@@ -22,11 +22,11 @@
     </Page.Resources>
 
     <ScrollViewer>
-        <StackPanel MaxWidth="1000" Padding="36,24,36,36" Spacing="12">
+        <StackPanel MaxWidth="1000" Padding="{x:Bind controls:PageLayout.Current.ScrollPadding, Mode=OneWay}" Spacing="12">
             <TextBlock
                 AutomationProperties.AutomationId="PageTitle"
                 AutomationProperties.HeadingLevel="Level1"
-                Style="{ThemeResource TitleTextBlockStyle}"
+                Style="{x:Bind controls:PageLayout.Current.TitleStyle, Mode=OneWay}"
                 Text="{controls:T Es='Ajustes', En='Settings'}" />
 
             <Border Style="{StaticResource CardStyle}">

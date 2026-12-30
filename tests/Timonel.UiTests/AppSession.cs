@@ -22,6 +22,12 @@ public sealed partial class AppSession : IDisposable
 
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(20);
 
+    /// <summary>
+    /// Sin esto, Windows le cuenta al proceso de pruebas otras medidas con la pantalla a más del 100 %, y una ventana que se cree al mínimo no
+    /// lo está. Hay que decirlo antes de usar ninguna ventana.
+    /// </summary>
+    static AppSession() => _ = SetProcessDpiAwarenessContext(-4);
+
     private readonly UIA3Automation _automation = new();
     private readonly ProcessStartInfo _start = new(AppPath) { UseShellExecute = false };
     private FlaUI.Core.Application _app;
@@ -304,6 +310,10 @@ public sealed partial class AppSession : IDisposable
         Directory.Delete(_data, recursive: true);
         Registry.CurrentUser.DeleteSubKeyTree(_registry, throwOnMissingSubKey: false);
     }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetProcessDpiAwarenessContext(nint context);
 
     [LibraryImport("user32.dll", EntryPoint = "PostMessageW")]
     [return: MarshalAs(UnmanagedType.Bool)]

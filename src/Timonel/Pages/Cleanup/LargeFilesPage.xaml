@@ -8,14 +8,14 @@
     xmlns:local="using:Timonel.Pages.Cleanup"
     xmlns:vm="using:Timonel.Core.ViewModels">
 
-    <Grid RowSpacing="12">
+    <Grid RowSpacing="{x:Bind controls:PageLayout.Current.Gap, Mode=OneWay}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Spacing="12">
-            <controls:FlowPanel>
+        <StackPanel Spacing="{x:Bind controls:PageLayout.Current.Gap, Mode=OneWay}">
+            <controls:FlowPanel LineSpacing="{x:Bind controls:PageLayout.Current.ButtonGap, Mode=OneWay}" Spacing="{x:Bind controls:PageLayout.Current.ButtonGap, Mode=OneWay}">
                 <Button
                     x:Name="FindButton"
                     AutomationProperties.AutomationId="FindLarge"
@@ -38,6 +38,17 @@
                     Click="OnRecycleClick"
                     Content="{controls:T Es='Enviar a la papelera', En='Move to Recycle Bin'}"
                     IsEnabled="False" />
+                <!-- Detrás de los botones, para no gastar otra línea cuando la altura es poca. -->
+                <TextBlock
+                    VerticalAlignment="Center"
+                    controls:FlowPanel.FillFrom="160"
+                    controls:FlowPanel.IsAlone="{x:Bind controls:PageLayout.Current.IsTall, Mode=OneWay}"
+                    AutomationProperties.AutomationId="Summary"
+                    controls:Accessible.Announces="True"
+                    Style="{StaticResource DetailStyle}"
+                    Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
+                    Visibility="{x:Bind local:TemporaryPage.HasText(ViewModel.Summary), Mode=OneWay}" />
             </controls:FlowPanel>
             <Grid ColumnSpacing="12" Visibility="{x:Bind local:TemporaryPage.HasText(ViewModel.Working), Mode=OneWay}">
                 <Grid.ColumnDefinitions>
@@ -57,13 +68,6 @@
                     Content="{controls:T Es='Cancelar', En='Cancel'}"
                     Visibility="{x:Bind ViewModel.IsSearching, Mode=OneWay}" />
             </Grid>
-            <TextBlock
-                AutomationProperties.AutomationId="Summary"
-                controls:Accessible.Announces="True"
-                Style="{StaticResource DetailStyle}"
-                Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
-                TextTrimming="CharacterEllipsis"
-                Visibility="{x:Bind local:TemporaryPage.HasText(ViewModel.Summary), Mode=OneWay}" />
         </StackPanel>
 
         <Border Grid.Row="1" Padding="0" Style="{StaticResource CardStyle}">
@@ -76,7 +80,8 @@
                     Padding="41,10,20,10"
                     BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                     BorderThickness="0,0,0,1"
-                    ColumnSpacing="16">
+                    ColumnSpacing="16"
+                    Visibility="{x:Bind controls:PageLayout.Current.HeaderVisibility, Mode=OneWay}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="{controls:Scaled Width=88}" />
@@ -105,7 +110,7 @@
                     </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:LargeFileRow">
-                            <Grid MinHeight="56" Padding="0,8" ColumnSpacing="16">
+                            <Grid MinHeight="{x:Bind controls:PageLayout.Current.RowHeight, Mode=OneWay}" Padding="{x:Bind controls:PageLayout.Current.RowPadding, Mode=OneWay}" ColumnSpacing="16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="{controls:Scaled Width=88}" />
@@ -117,6 +122,7 @@
                                         Style="{StaticResource DetailStyle}"
                                         Text="{x:Bind Folder}"
                                         TextTrimming="CharacterEllipsis"
+                                        TextWrapping="NoWrap"
                                         ToolTipService.ToolTip="{x:Bind Folder}" />
                                     <TextBlock
                                         Style="{StaticResource DetailStyle}"
@@ -145,6 +151,7 @@
                     IsIndeterminate="True"
                     Visibility="{x:Bind local:TemporaryPage.HasText(ViewModel.Working), Mode=OneWay}" />
                 <TextBlock
+                    Grid.Row="1"
                     Margin="24"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"

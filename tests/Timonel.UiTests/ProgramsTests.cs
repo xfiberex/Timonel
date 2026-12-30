@@ -133,6 +133,18 @@ public sealed class ProgramsTests : IDisposable
         _session.AssertFitWhenNarrow("CheckUpdates", "UpdateSelected", "UpdateAll", "More");
     }
 
+    [Fact]
+    public void CheckingAgain_KeepsWhatIsChosen()
+    {
+        foreach (AutomationElement row in Rows.Take(2)) row.Patterns.SelectionItem.Pattern.AddToSelection();
+        AppSession.Until(() => _session.Find("UpdateSelected").Name == "Actualizar 2", "El botón no cuenta los elegidos.");
+        _session.Find("CheckUpdates").AsButton().Invoke();
+        AppSession.Until(() => !_session.Find("CheckUpdates").IsEnabled, "No consulta.");
+        AppSession.Until(() => _session.Find("CheckUpdates").IsEnabled, "No acaba de consultar.");
+        Assert.Equal([true, true, false], Rows.Select(r => r.Patterns.SelectionItem.Pattern.IsSelected.Value));
+        Assert.Equal("Actualizar 2", _session.Find("UpdateSelected").Name);
+    }
+
     /// <summary>Lo que no cabe de una pregunta hay que poder leerlo antes de contestar, también sin ratón.</summary>
     [Fact]
     public void LongQuestion_CanBeReadWithTheKeyboard()

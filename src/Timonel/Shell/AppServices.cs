@@ -99,7 +99,7 @@ internal sealed class AppServices
         Installed = new InstalledViewModel(winget, ProgramWorker, FindLeftovers, _settings, TimeProvider.System, culture);
         Catalogue = new CatalogueViewModel(winget, ProgramWorker, permission, Installed, _settings);
         AppUpdate = CreateAppUpdate();
-        UpdateReminder = new UpdateReminder(new UpdateWatch(Updates, _settings, TimeProvider.System), AppUpdate, _settings, Heartbeat, queue);
+        UpdateReminder = new UpdateReminder(new UpdateWatch(Updates, _settings, TimeProvider.System, () => DialogGate.IsOpen), AppUpdate, _settings, Heartbeat, queue);
 
         Watch = new DevelopmentWatch(this, _settings, killer, queue);
         Settings = new SettingsViewModel(_settings, programs, new OwnStartup(UserRegistry, Environment.ProcessPath!), () =>

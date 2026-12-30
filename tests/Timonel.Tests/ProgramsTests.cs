@@ -185,6 +185,31 @@ public sealed class ProgramsTests : IDisposable
         Assert.Equal(["Beta"], _viewModel.ForAll().Select(r => r.Name));
     }
 
+    /// <summary>También la consulta diaria, que llega sin que nadie la pida: la lista puede estar elegida, y sus fallos a medio leer.</summary>
+    [Fact]
+    public async Task Check_WithTheSameAnswer_LeavesTheRowsAsTheyWere()
+    {
+        await _viewModel.CheckAsync();
+        _winget.Results["a.beta"] = new(unchecked((int)0x8A150101), "");
+        await _viewModel.UpdateAsync([_viewModel.Rows[0], _viewModel.Rows[2]]);
+        UpdateRow[] before = [.. _viewModel.Rows];
+        string reason = before[0].StatusText;
+        Assert.NotEqual("", reason);
+
+        await _viewModel.CheckAsync();
+        Assert.Equal(["Beta", "Gama", "Zeta"], Names);
+        Assert.Same(before[0], _viewModel.Rows[0]);
+        Assert.Same(before[1], _viewModel.Rows[1]);
+        Assert.Equal((ProgramStatus.Failed, reason), (before[0].Status, before[0].StatusText));
+
+        // Zeta se dio por actualizado, pero winget lo sigue ofreciendo: se puede volver a pedir.
+        Assert.Equal(ProgramStatus.None, _viewModel.Rows[2].Status);
+
+        _winget.Updates = [new("Beta", "a.beta", "1.0", "1.2", "winget")];
+        await _viewModel.CheckAsync();
+        Assert.Equal(("Beta", ProgramStatus.None), (Assert.Single(_viewModel.Rows).Name, _viewModel.Rows[0].Status));
+    }
+
     [Fact]
     public async Task Cancel_StopsBeforeTheNextProgram()
     {

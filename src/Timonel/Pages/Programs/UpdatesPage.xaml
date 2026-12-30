@@ -8,14 +8,14 @@
     xmlns:local="using:Timonel.Pages.Programs"
     xmlns:vm="using:Timonel.Core.ViewModels">
 
-    <Grid RowSpacing="12">
+    <Grid RowSpacing="{x:Bind controls:PageLayout.Current.Gap, Mode=OneWay}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Spacing="12">
-            <controls:FlowPanel>
+        <StackPanel Spacing="{x:Bind controls:PageLayout.Current.Gap, Mode=OneWay}">
+            <controls:FlowPanel LineSpacing="{x:Bind controls:PageLayout.Current.ButtonGap, Mode=OneWay}" Spacing="{x:Bind controls:PageLayout.Current.ButtonGap, Mode=OneWay}">
                 <Button
                     x:Name="CheckButton"
                     AutomationProperties.AutomationId="CheckUpdates"
@@ -72,7 +72,8 @@
                     Padding="41,10,20,10"
                     BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                     BorderThickness="0,0,0,1"
-                    ColumnSpacing="16">
+                    ColumnSpacing="16"
+                    Visibility="{x:Bind controls:PageLayout.Current.HeaderVisibility, Mode=OneWay}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="3*" />
                         <ColumnDefinition Width="2*" />
@@ -109,7 +110,7 @@
                     </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:UpdateRow">
-                            <Grid MinHeight="56" Padding="0,8" ColumnSpacing="16">
+                            <Grid MinHeight="{x:Bind controls:PageLayout.Current.RowHeight, Mode=OneWay}" Padding="{x:Bind controls:PageLayout.Current.RowPadding, Mode=OneWay}" ColumnSpacing="16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="3*" />
                                     <ColumnDefinition Width="2*" />

@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
+using Timonel.Controls;
 using Timonel.Core.Navigation;
 using Timonel.Core.Windowing;
 using Timonel.Dialogs;
@@ -49,6 +50,7 @@ public sealed partial class MainWindow : Window
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon(IconPath);
         SizeAndCenter();
+        ((FrameworkElement)Content).SizeChanged += (_, e) => PageLayout.Current.Fit(e.NewSize.Height);
 
         foreach (Section section in Sections.All) Navigation.MenuItems.Add(CreateItem(section));
         Navigation.FooterMenuItems.Add(CreateItem(Sections.Settings));

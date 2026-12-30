@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Page
     x:Class="Timonel.Pages.ConnectionsPage"
+    KeyboardAcceleratorPlacementMode="Hidden"
     NavigationCacheMode="Required"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -8,25 +9,27 @@
     xmlns:local="using:Timonel.Pages"
     xmlns:vm="using:Timonel.Core.ViewModels">
 
+    <!-- Sin globo: saldría «Ctrl+F» suelto en cualquier punto de la página. Lo dice el del buscador. -->
     <Page.KeyboardAccelerators>
         <KeyboardAccelerator Key="F" Invoked="OnFindInvoked" Modifiers="Control" />
     </Page.KeyboardAccelerators>
 
-    <Grid Padding="36,24,36,16" RowSpacing="12">
+    <Grid Padding="{x:Bind controls:PageLayout.Current.Padding, Mode=OneWay}" RowSpacing="{x:Bind controls:PageLayout.Current.Gap, Mode=OneWay}">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock
-            AutomationProperties.AutomationId="PageTitle"
-            AutomationProperties.HeadingLevel="Level1"
-            Style="{ThemeResource TitleTextBlockStyle}"
-            Text="{controls:T Es='Conexiones', En='Connections'}" />
-
-        <StackPanel Grid.Row="1" Spacing="12">
+        <StackPanel Spacing="{x:Bind controls:PageLayout.Current.Gap, Mode=OneWay}">
             <controls:FlowPanel LineSpacing="4" Spacing="12">
+                <TextBlock
+                    Margin="{x:Bind controls:PageLayout.Current.TitleMargin, Mode=OneWay}"
+                    VerticalAlignment="Center"
+                    controls:FlowPanel.IsAlone="{x:Bind controls:PageLayout.Current.IsTall, Mode=OneWay}"
+                    AutomationProperties.AutomationId="PageTitle"
+                    AutomationProperties.HeadingLevel="Level1"
+                    Style="{x:Bind controls:PageLayout.Current.TitleStyle, Mode=OneWay}"
+                    Text="{controls:T Es='Conexiones', En='Connections'}" />
                 <SelectorBar x:Name="ViewBar" Margin="-12,0,0,0" SelectionChanged="OnViewChanged">
                     <SelectorBarItem AutomationProperties.AutomationId="ViewConnections" Text="{controls:T Es='Conexiones', En='Connections'}" />
                     <SelectorBarItem AutomationProperties.AutomationId="ViewPorts" Text="{controls:T Es='Puertos abiertos', En='Open ports'}" />
@@ -42,14 +45,15 @@
                     TextWrapping="NoWrap"
                     ToolTipService.ToolTip="{x:Bind ViewModel.Summary, Mode=OneWay}" />
             </controls:FlowPanel>
-            <controls:FlowPanel Visibility="{x:Bind ViewModel.HasSearch, Mode=OneWay}">
+            <controls:FlowPanel LineSpacing="{x:Bind controls:PageLayout.Current.ButtonGap, Mode=OneWay}" Spacing="{x:Bind controls:PageLayout.Current.ButtonGap, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasSearch, Mode=OneWay}">
                 <AutoSuggestBox
                     x:Name="SearchBox"
                     MaxWidth="360"
                     controls:FlowPanel.FillFrom="100"
+                    controls:SearchHint.Keys="Ctrl+F"
+                    controls:SearchHint.Says="{x:Bind local:ConnectionsPage.Hint(ViewModel.View), Mode=OneWay}"
                     AutomationProperties.AutomationId="Search"
                     AutomationProperties.Name="{x:Bind local:ConnectionsPage.SearchName(ViewModel.View), Mode=OneWay}"
-                    PlaceholderText="{x:Bind local:ConnectionsPage.SearchHint(ViewModel.View), Mode=OneWay}"
                     QueryIcon="Find"
                     Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <ComboBox
@@ -71,9 +75,12 @@
                     Visibility="{x:Bind ViewModel.IsConnections, Mode=OneWay}" />
             </controls:FlowPanel>
             <TextBlock
+                MaxLines="{x:Bind controls:PageLayout.Current.HelpLines, Mode=OneWay}"
                 Style="{StaticResource DetailStyle}"
                 Text="{x:Bind local:ConnectionsPage.Help(ViewModel.View), Mode=OneWay}"
-                TextWrapping="Wrap" />
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="Wrap"
+                ToolTipService.ToolTip="{x:Bind local:ConnectionsPage.Help(ViewModel.View), Mode=OneWay}" />
             <InfoBar
                 Title="{controls:T Es='No se pudieron leer las conexiones', En='Couldn’t read the connections'}"
                 IsClosable="False"
@@ -90,7 +97,7 @@
                 Visibility="{x:Bind local:SettingsPage.HasText(ViewModel.MeterError), Mode=OneWay}" />
         </StackPanel>
 
-        <Border Grid.Row="2" Padding="0" Style="{StaticResource CardStyle}">
+        <Border Grid.Row="1" Padding="0" Style="{StaticResource CardStyle}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -100,7 +107,8 @@
                 <Grid
                     Padding="4,10,16,10"
                     BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                    BorderThickness="0,0,0,1">
+                    BorderThickness="0,0,0,1"
+                    Visibility="{x:Bind controls:PageLayout.Current.HeaderVisibility, Mode=OneWay}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />

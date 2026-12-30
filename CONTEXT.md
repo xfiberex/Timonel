@@ -67,6 +67,11 @@ GitHub).
   deja a medias, pero lo temporal que ya se empezó se acaba.
 - **Una lista que se filtra cambia solo la diferencia** (`RowList.Show`), con las mismas filas. Vaciarla y rellenarla costaba el triple de
   procesador en Servicios, y perdía lo elegido.
+- **La consulta diaria no toca la lista de actualizaciones con una pregunta abierta**, que puede ser sobre ella. Lo que ya se dio por
+  actualizado y winget sigue ofreciendo vuelve como nuevo.
+- **Las medidas de una página salen de `PageLayout`**, y no se escriben en ella: con menos de 620 de alto se aprietan todas a la vez. En la
+  ventana más pequeña tienen que caber tres filas enteras, también con un aviso abierto (`NarrowWindowTests.Lists_KeepThreeRows`).
+- **Un buscador dice qué busca con `controls:SearchHint.Says`**, no con `PlaceholderText`, que se corta si no cabe.
 - **La carpeta temporal no se da por buena**: la dicen las variables de entorno. Entre los perfiles solo vale `LocalAppData\Temp`, y fuera,
   ni la raíz de una unidad ni carpetas del usuario o de Windows (`CleanupFolders.IsTemporary`).
 - **Los archivos grandes van a la papelera**, y nunca los de Windows, de un programa o de un proyecto (`node_modules`,
@@ -131,6 +136,8 @@ GitHub).
 - **Un solo Timonel por carpeta de datos**, con `SingleInstance`. Dos se pisarían los ajustes.
 - **Los UI tests corren en un escritorio aparte**, con `tools\run-hidden.ps1`, para no molestar a quien los lanza. Allí no
   hay barra de tareas, y `Taskbar` pone una de mentira.
+- **El proceso de los UI tests conoce la escala de la pantalla** (`AppSession`). Sin eso, al 125 % Windows le daba otras medidas, y las pruebas
+  de la ventana mínima miraban una mayor. El mínimo de verdad es el menor entre 500×480 y media pantalla: 500×408 en la laptop.
 - **Ninguna copia de la app sobrevive a los UI tests** (`Leftovers`), ni aunque falle el constructor de una clase, que es cuando xunit no llama a
   `Dispose`. En su escritorio oculto no se vería, y `release.ps1` se niega a empezar con un Timonel abierto.
 - **`verify.ps1` y `release.ps1` no dejan que el equipo se suspenda** (`tools\keep-awake.ps1`): la laptop con batería se dormía a los cuatro
@@ -264,4 +271,5 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | 2026-12-30 | Duodécima tanda: publicación y diagnóstico | Cerradas AUD-107, AUD-108, AUD-109 y AUD-111, todas de gravedad Bajo |
 | 2026-12-30 | Decimotercera tanda: avisos y textos | Cerradas AUD-060, AUD-061, AUD-062, AUD-063, AUD-066 y AUD-096, ya después de la 0.6.0 |
 | 2026-12-30 | Decimocuarta tanda: rendimiento | Cerradas AUD-042 a AUD-045, todas de gravedad Bajo |
+| 2026-12-30 | Decimoquinta tanda: ventana pequeña y actualizaciones | Cerradas AUD-053, AUD-056 y AUD-057, todas de gravedad Bajo |
 

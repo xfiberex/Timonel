@@ -20,6 +20,7 @@ public sealed class BatchTests : IDisposable
     private readonly UpdatesViewModel _updates;
     private readonly InstalledViewModel _installed;
     private readonly CatalogueViewModel _catalogue;
+    private bool _isAsking;
 
     public BatchTests()
     {
@@ -370,7 +371,7 @@ public sealed class BatchTests : IDisposable
     {
         _settings.NotifyUpdates = true;
         var notices = new List<string>();
-        var watch = new UpdateWatch(_updates, _settings, _time);
+        var watch = new UpdateWatch(_updates, _settings, _time, () => _isAsking);
         watch.Found += (title, text) => notices.Add($"{title}: {text}");
 
         await watch.CheckAsync();
@@ -393,12 +394,18 @@ public sealed class BatchTests : IDisposable
     public async Task Watch_KeepsQuiet_WhenItIsOff_AndTriesAgainAfterAFailure()
     {
         int notices = 0;
-        var watch = new UpdateWatch(_updates, _settings, _time);
+        var watch = new UpdateWatch(_updates, _settings, _time, () => _isAsking);
         watch.Found += (_, _) => notices++;
         await watch.CheckAsync();
         Assert.False(_updates.HasChecked);
 
+        // La lista no cambia debajo de una pregunta, que puede ser sobre ella.
         _settings.NotifyUpdates = true;
+        _isAsking = true;
+        await watch.CheckAsync();
+        Assert.False(_updates.HasChecked);
+
+        _isAsking = false;
         _winget.Problem = "sin conexión";
         await watch.CheckAsync();
         _winget.Problem = null;
@@ -411,7 +418,7 @@ public sealed class BatchTests : IDisposable
     {
         _settings.NotifyUpdates = true;
         _settings.ExcludedUpdates = ["b.oculto"];
-        var watch = new UpdateWatch(_updates, _settings, _time);
+        var watch = new UpdateWatch(_updates, _settings, _time, () => _isAsking);
         watch.Found += (_, _) => Assert.Fail("No había nada nuevo.");
         await _updates.CheckAsync();
 

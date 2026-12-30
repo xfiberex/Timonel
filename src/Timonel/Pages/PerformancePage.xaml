@@ -13,7 +13,7 @@
         <Grid
             x:Name="Cards"
             MaxWidth="1400"
-            Padding="36,24,36,36"
+            Padding="{x:Bind controls:PageLayout.Current.ScrollPadding, Mode=OneWay}"
             ColumnSpacing="16"
             RowSpacing="16"
             SizeChanged="OnCardsSizeChanged">
@@ -34,7 +34,7 @@
                 <TextBlock
                     AutomationProperties.AutomationId="PageTitle"
                     AutomationProperties.HeadingLevel="Level1"
-                    Style="{ThemeResource TitleTextBlockStyle}"
+                    Style="{x:Bind controls:PageLayout.Current.TitleStyle, Mode=OneWay}"
                     Text="{controls:T Es='Rendimiento', En='Performance'}" />
                 <TextBlock Style="{StaticResource DetailStyle}" Text="{x:Bind ViewModel.ProcessorName}" />
                 <InfoBar

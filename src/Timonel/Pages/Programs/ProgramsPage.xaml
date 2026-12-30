@@ -7,23 +7,28 @@
     xmlns:controls="using:Timonel.Controls"
     xmlns:local="using:Timonel.Pages.Programs">
 
-    <Grid Padding="36,24,36,16" RowSpacing="12">
+    <Grid Padding="{x:Bind controls:PageLayout.Current.Padding, Mode=OneWay}" RowSpacing="{x:Bind controls:PageLayout.Current.Gap, Mode=OneWay}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Spacing="12">
-            <TextBlock
-                AutomationProperties.AutomationId="PageTitle"
-                AutomationProperties.HeadingLevel="Level1"
-                Style="{ThemeResource TitleTextBlockStyle}"
-                Text="{controls:T Es='Programas', En='Programs'}" />
-            <SelectorBar x:Name="Tabs" Margin="-12,0,0,0" SelectionChanged="OnTabChanged">
-                <SelectorBarItem x:Name="UpdatesTab" AutomationProperties.AutomationId="TabUpdates" Text="{controls:T Es='Actualizaciones', En='Updates'}" />
-                <SelectorBarItem x:Name="CatalogueTab" AutomationProperties.AutomationId="TabCatalogue" Text="{controls:T Es='Instalar', En='Install'}" />
-                <SelectorBarItem x:Name="InstalledTab" AutomationProperties.AutomationId="TabInstalled" Text="{controls:T Es='Instalados', En='Installed'}" />
-            </SelectorBar>
+        <StackPanel Spacing="{x:Bind controls:PageLayout.Current.Gap, Mode=OneWay}">
+            <controls:FlowPanel LineSpacing="4" Spacing="12">
+                <TextBlock
+                    Margin="{x:Bind controls:PageLayout.Current.TitleMargin, Mode=OneWay}"
+                    VerticalAlignment="Center"
+                    controls:FlowPanel.IsAlone="{x:Bind controls:PageLayout.Current.IsTall, Mode=OneWay}"
+                    AutomationProperties.AutomationId="PageTitle"
+                    AutomationProperties.HeadingLevel="Level1"
+                    Style="{x:Bind controls:PageLayout.Current.TitleStyle, Mode=OneWay}"
+                    Text="{controls:T Es='Programas', En='Programs'}" />
+                <SelectorBar x:Name="Tabs" Margin="-12,0,0,0" SelectionChanged="OnTabChanged">
+                    <SelectorBarItem x:Name="UpdatesTab" AutomationProperties.AutomationId="TabUpdates" Text="{controls:T Es='Actualizaciones', En='Updates'}" />
+                    <SelectorBarItem x:Name="CatalogueTab" AutomationProperties.AutomationId="TabCatalogue" Text="{controls:T Es='Instalar', En='Install'}" />
+                    <SelectorBarItem x:Name="InstalledTab" AutomationProperties.AutomationId="TabInstalled" Text="{controls:T Es='Instalados', En='Installed'}" />
+                </SelectorBar>
+            </controls:FlowPanel>
             <Grid ColumnSpacing="12" Visibility="{x:Bind Worker.IsRunning, Mode=OneWay}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -47,7 +52,7 @@
             </Grid>
             <InfoBar
                 x:Name="Result"
-                Title="{controls:T Es='Programas', En='Programs'}"
+                Title="{x:Bind local:ProgramsPage.NoticeTitle(controls:PageLayout.Current.IsLow), Mode=OneWay}"
                 AutomationProperties.AutomationId="WorkResult"
                 Visibility="{x:Bind Result.IsOpen, Mode=OneWay}" />
         </StackPanel>

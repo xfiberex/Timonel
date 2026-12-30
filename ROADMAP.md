@@ -108,11 +108,11 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su com
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 0 | 1 | — |
 | 2 · Medio | 0 | 28 | — |
-| 3 · Bajo | 28 | 55 | 18 · 10 · 0 |
+| 3 · Bajo | 25 | 58 | 16 · 9 · 0 |
 | 4 · Propuestas | 20 | 2 | 15 · 5 · 0 |
-| **Total** | **48** | **86** | **33 · 15 · 0** |
+| **Total** | **45** | **89** | **31 · 14 · 0** |
 
-**Abiertas por área:** Refactorización 18 · UI/UX 8 · QA 6 · Rendimiento 3 · Seguridad 3 · Accesibilidad 3 · DevOps 3 · Arquitectura 2 · Redacción 1 · Código 1
+**Abiertas por área:** Refactorización 18 · QA 6 · UI/UX 5 · Rendimiento 3 · Seguridad 3 · Accesibilidad 3 · DevOps 3 · Arquitectura 2 · Redacción 1 · Código 1
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -134,27 +134,6 @@ Sin tareas abiertas.
   - **Ubicación:** `tools/measure.ps1:65-75`
   - **Qué hacer:** carpeta de datos temporal con ajustes fijados; escenario de 20 vueltas por las secciones midiendo al final; escenario en bandeja con las vigilancias encendidas; arranque en varias tandas y hasta un elemento con datos vía UI Automation; anotar también el pico.
   - **Criterio de aceptación:** el script da filas «tras 20 vueltas» y «bandeja con vigilancias», y su resultado no cambia con los ajustes del usuario.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-053 · Cada consulta de actualizaciones rehace las filas y se lleva la selección y el motivo de los fallos**
-  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/ViewModels/UpdatesViewModel.cs:100-101`
-  - **Qué hacer:** no vaciar `Rows`: quitar las que ya no vienen y dejar que `Show()` añada las nuevas; no consultar solo con un diálogo abierto.
-  - **Criterio de aceptación:** una consulta con la misma respuesta deja selección y estados como estaban.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-056 · En Procesos sale un globo «Ctrl+F» suelto**
-  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/ProcessesPage.xaml:10-12`
-  - **Qué hacer:** añadir el atributo en las dos páginas y, si se quiere anunciar el atajo, ponerlo en el `ToolTip` del cuadro de búsqueda.
-  - **Criterio de aceptación:** ningún `ToolTip` «Ctrl+F» al dejar el puntero sobre la página.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-057 · En la ventana mínima las listas quedan en dos o tres filas y la ayuda de búsqueda se corta**
-  - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Medio
-  - **Ubicación:** `src/Timonel/MainWindow.xaml.cs:24-25`
-  - **Qué hacer:** con poca altura, compactar (título menor, menos márgenes) o subir el mínimo (desde la tanda 6 es de 500×480); marcador corto en ventana estrecha.
-  - **Criterio de aceptación:** a 500×400 se ven al menos tres filas completas también con un aviso abierto, y el marcador entero.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-058 · Cada página repite su cabecera y sus medidas, y ya no coinciden**

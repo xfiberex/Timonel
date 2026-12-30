@@ -14,6 +14,9 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 ### Changed
 - Searching in Services and Installed responds faster, and what you had selected stays selected if the search doesn’t hide it.
 - Analyzing temporary files reads each folder only once, and stops looking at one as soon as it sees it’s in use.
+- In a short window, lists show four to six rows where sometimes only one used to fit: the title sits next to the tabs, the margins shrink,
+  and the headers you can’t sort by are hidden.
+- If what you can search for doesn’t fit, the box says “Search” instead of half a sentence. Point at it to see it whole.
 - Processes are now always “closed”, not sometimes closed and sometimes ended: the button, the question, and the result say the same.
 - In Services, what was called “Startup” is now “Startup type”, as in Windows, so it isn’t confused with the Startup section.
 - Updates and Large files have headers that say what each value is, and pointing at “Major”, “Minor”, or “Patch” explains what it means.
@@ -23,6 +26,9 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 - If the state of your PC can’t be read, Performance tells you, instead of leaving the last values as if they were current.
 - Services shows that it’s reading the list, instead of staying blank.
 - When Windows doesn’t allow a change, or something can’t be cleaned up, the message says what to try.
+- Checking for updates again no longer clears what you had selected or the reason the failed ones failed, and the daily check doesn’t change
+  the list while a question is open.
+- Processes and Connections no longer show a stray “Ctrl+F” anywhere on the page: the search box tells you the shortcut.
 
 ## [0.6.0] — 2026-12-30
 
