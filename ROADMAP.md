@@ -109,10 +109,10 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su com
 | 1 · Alto | 0 | 1 | — |
 | 2 · Medio | 0 | 28 | — |
 | 3 · Bajo | 42 | 41 | 31 · 11 · 0 |
-| 4 · Propuestas | 21 | 1 | 16 · 5 · 0 |
-| **Total** | **63** | **71** | **47 · 16 · 0** |
+| 4 · Propuestas | 20 | 2 | 15 · 5 · 0 |
+| **Total** | **62** | **72** | **46 · 16 · 0** |
 
-**Abiertas por área:** Refactorización 18 · UI/UX 13 · DevOps 8 · Rendimiento 7 · QA 6 · Seguridad 3 · Accesibilidad 3 · Redacción 2 · Arquitectura 2 · Código 1
+**Abiertas por área:** Refactorización 18 · UI/UX 13 · Rendimiento 7 · DevOps 7 · QA 6 · Seguridad 3 · Accesibilidad 3 · Redacción 2 · Arquitectura 2 · Código 1
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -537,12 +537,6 @@ Sin tareas abiertas.
   - **Área:** Refactorización · **Tipo:** Propuesta · **Retorno:** Bajo · **Esfuerzo:** Bajo
   - **Ubicación:** `src/Timonel/Dialogs/HistoryDialog.xaml.cs:15`
   - **Qué hacer:** `Texts.Count(int n, string singularEs, string singularEn, string pluralEs, string pluralEn)` o una sobrecarga que genere «N programas» a partir de la raíz.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-132 · Un flujo mínimo de GitHub Actions como segunda red**
-  - **Área:** DevOps · **Tipo:** Propuesta · **Retorno:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `.github/`
-  - **Qué hacer:** `push` a `main`, `runs-on: windows-latest`, `permissions: contents: read`, dos acciones (`actions/checkout` y `actions/setup-dotnet` con `global-json-file: global.json`) fijadas por SHA completo, y `.\verify.ps1` sin `-Full`. Los SHA hay que tomarlos de las etiquetas vigentes al escribirlo.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-133 · Dejar igual la cadena de herramientas en los dos equipos**

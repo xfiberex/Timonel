@@ -111,6 +111,9 @@ GitHub).
   `AppSession.AssertFitWhenNarrow` comprueba que todos se ven con la ventana al mínimo.
 - **Los paquetes son los de `packages.lock.json`**, y solo de nuget.org. `verify.ps1` y el instalador restauran en modo bloqueado. El
   compilador nativo es uno de ellos y va con el SDK: al cambiar de SDK o de paquete, `dotnet restore --force-evaluate` y se suben.
+  La versión del SDK está también en `.github\workflows\verify.yml`: si no se cambia allí, GitHub falla en ese primer paso.
+- **GitHub pasa `verify.ps1` en cada `push` a `main`**, en un equipo limpio y sin permiso para escribir nada. Es una segunda red: los UI tests no
+  corren allí, y `release.ps1` sigue exigiendo `verify.ps1 -Full`.
 - **La ventana solo se esconde si el icono de la bandeja está puesto** (`Notifier.IsKept`). Sin él, la X cierra: no puede
   quedar un Timonel al que no se pueda llegar.
 - **Si Timonel se abre con Windows lo dice el registro**, no `settings.json`: también se cambia en Arranque y en el
@@ -244,4 +247,5 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | 2026-12-30 | Novena tanda: documentación | Cerradas AUD-098 a AUD-106. Ya no quedan abiertas de Documentación |
 | 2026-12-30 | Décima tanda: acciones por error | Cerradas AUD-054, AUD-055, AUD-064 y AUD-067, todas de gravedad Bajo |
 | 2026-12-30 | Undécima tanda: teclado y lector de pantalla | Cerradas AUD-047 a AUD-052, todas de gravedad Bajo |
+| 2026-12-30 | GitHub Actions | Cerrada AUD-132, la segunda propuesta que se hace |
 

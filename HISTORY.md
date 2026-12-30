@@ -76,6 +76,7 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
 - 2026-12-30 · AUD-050 · **Cerrada.** Cada botón dice sobre qué actúa: «Quitar miapi», «Mostrar» y el identificador, «Deshacer el cambio de» y el servicio. Un UI test con los de Ajustes; los de los tres diálogos, sin prueba propia.
 - 2026-12-30 · AUD-051 · **Cerrada.** La fila de un proceso dice lo que lee y escribe, si no es cero, y las de Instalar y Actualizaciones, el identificador. Con pruebas unitarias.
 - 2026-12-30 · AUD-052 · **Cerrada.** El máximo baja a 262144 MB (256 GB), que WinUI escribe entero. Un UI test mira que no salga en notación científica.
+- 2026-12-30 · AUD-132 · **Cerrada.** `verify.ps1` sin `-Full` en cada `push` a `main` y en cada *pull request*, con permiso solo de lectura y las dos acciones fijadas por SHA. El SDK va con su versión exacta y no con `global.json`, porque los `packages.lock.json` no valen con otro. Probado en una rama temporal: 634 unitarias en verde en 3 minutos, y en rojo con un error a propósito.
 
 ## Tier 2 · Medio
 
@@ -326,6 +327,13 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
   - **Depende de:** AUD-001
   - **Origen:** auditoría 2026-12-28
   - **Cierre:** 2026-12-29
+- [x] **AUD-132 · Un flujo mínimo de GitHub Actions como segunda red**
+  - **Área:** DevOps · **Tipo:** Propuesta · **Retorno:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `.github/`
+  - **Qué hacer:** `push` a `main`, `runs-on: windows-latest`, `permissions: contents: read`, dos acciones (`actions/checkout` y `actions/setup-dotnet` con `global-json-file: global.json`) fijadas por SHA completo, y `.\verify.ps1` sin `-Full`. Los SHA hay que tomarlos de las etiquetas vigentes al escribirlo.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
 
 ## Tier 3 · Bajo
 

@@ -238,3 +238,9 @@ AUD-047 no se hizo como proponía el informe: con `AllowFocusWhenDisabled` fijo,
 **Sin comprobar:** nada se ha oído con Narrador, solo lo que recibe por UI Automation. Los nombres de los botones de Protegidos, Actualizaciones ocultas y Deshacer cambios no tienen prueba.
 
 **Siguiente acción:** las 42 de gravedad Bajo que quedan.
+
+## Fase 2 · GitHub Actions
+
+AUD-132, pedida por el usuario ahora que el repositorio es público. Probado antes en una rama temporal, ya borrada: en verde tarda 3 minutos con las 634 unitarias, y con un error de compilación a propósito sale en rojo.
+
+No usa `global.json`, como proponía el informe: con `latestFeature` instalaría el SDK más nuevo, y los `packages.lock.json` solo valen con el que los escribió. Tiene que ver con AUD-133, que sigue abierta.

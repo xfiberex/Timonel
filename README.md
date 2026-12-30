@@ -111,6 +111,9 @@ dotnet run --project src/Timonel
 | Ver qué se publicaría, sin publicar nada | `.\release.ps1 -Version X.Y.Z -DryRun` |
 | Publicar una versión | `.\release.ps1 -Version X.Y.Z` |
 
+GitHub pasa `.\verify.ps1` en cada `push` a `main` y en cada *pull request*. Al cambiar de SDK, cambia también su versión en
+`.github/workflows/verify.yml`.
+
 Los UI tests usan un winget, un registro y una papelera de mentira, que solo existen en Debug. En Release se niegan a correr.
 
 La arquitectura y el porqué de cada decisión están en [CONTEXT.md](CONTEXT.md).

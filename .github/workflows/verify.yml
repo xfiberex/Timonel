@@ -1,0 +1,41 @@
+# Una segunda red: pasa verify.ps1 en un equipo limpio, que no tiene nada guardado de los nuestros. No sustituye a
+# «verify.ps1 -Full», que es lo que exige release.ps1: los UI tests no corren aquí. No publica nada ni tiene permisos para hacerlo.
+name: Verificación
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      # Las acciones, por su SHA: una etiqueta la puede mover quien controle su repositorio.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # La versión exacta y no global.json, que admite otras más nuevas: los packages.lock.json van con la del SDK que los escribió. En una
+      # carpeta propia, para que no se elija uno de los que ya trae el equipo. Al cambiar de SDK, se cambia también aquí.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}\dotnet
+        with:
+          dotnet-version: 11.0.101
+
+      # Con Windows PowerShell 5.1, como en los nuestros.
+      - run: .\verify.ps1
+        shell: powershell
