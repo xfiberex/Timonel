@@ -8,9 +8,20 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 
 ## [Sin publicar]
 
+### Cambiado
+- La ventana no se puede dejar tan baja como antes, para que en las listas quepan más filas. Acoplarla a un lado o a una esquina de la
+  pantalla funciona igual.
+
 ### Añadido
 - Las gráficas de Rendimiento se recorren con las flechas izquierda y derecha, y un lector de pantalla dice el valor de ahora, la media y
   el máximo.
+
+### Seguridad
+- Al actualizar Timonel se ejecuta siempre el instalador que se comprobó, aunque otro programa cambie la carpeta de sitio entretanto.
+- Una lista de programas importada no puede esconder qué se va a instalar: la pregunta empieza por el identificador de cada programa, y
+  los nombres salen en una sola línea.
+- Al desinstalar un programa ya no se ofrece como resto una carpeta que tenga dentro la de otro programa instalado, ni una que esté detrás
+  de un enlace.
 
 ### Corregido
 - Un lector de pantalla dice ahora los errores y los avisos que aparecen en la página, sin tener que buscarlos, y si un grupo de
@@ -27,17 +38,15 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
   Archivos grandes se pone al día al quitar archivos.
 - Si Windows no deja abrir el instalador de una versión nueva, se dice así, y no que no diste permiso.
 - Un fallo de winget ya no se confunde con una cancelación porque aparezca «1223» dentro de una versión o de una dirección.
-
-### Seguridad
-- Al actualizar Timonel se ejecuta siempre el instalador que se comprobó, aunque otro programa cambie la carpeta de sitio entretanto.
-- Una lista de programas importada no puede esconder qué se va a instalar: la pregunta empieza por el identificador de cada programa, y
-  los nombres salen en una sola línea.
-- Al desinstalar un programa ya no se ofrece como resto una carpeta que tenga dentro la de otro programa instalado, ni una que esté detrás
-  de un enlace.
-
-### Cambiado
-- La ventana no se puede dejar tan baja como antes, para que en las listas quepan más filas. Acoplarla a un lado o a una esquina de la
-  pantalla funciona igual.
+- Si algo no se puede guardar, porque el disco está lleno o porque otro programa tiene cogido el archivo, Timonel lo avisa. Un ajuste
+  cambiado justo antes de cerrar ya no se puede perder.
+- Un archivo de ajustes o de historial con valores vacíos ya no impide abrir Timonel, y un apagón a mitad de guardar no lo deja en blanco.
+- Si los ajustes no se pueden leer, el aviso dice también que los programas protegidos no lo están.
+- Si te vas a otra sección mientras se desinstala un programa, al volver a Instalados se te ofrecen los restos que haya dejado.
+- Si un servicio se detiene y no vuelve a arrancar al reiniciarlo, o su arranque cambia solo a medias, Timonel lo dice, y ese cambio se
+  puede deshacer.
+- Si algo corta desde fuera la medición de la red, se avisa, en lugar de seguir enseñando ceros.
+- Un lote de actualizaciones con un solo permiso ya no se queda esperando, ni cierra Timonel, si su proceso falla.
 
 ## [0.4.0] — 2026-12-29
 

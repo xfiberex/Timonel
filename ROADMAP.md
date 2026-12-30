@@ -108,11 +108,11 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su com
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 0 | 1 | — |
 | 2 · Medio | 0 | 28 | — |
-| 3 · Bajo | 69 | 14 | 57 · 12 · 0 |
+| 3 · Bajo | 61 | 22 | 50 · 11 · 0 |
 | 4 · Propuestas | 21 | 1 | 16 · 5 · 0 |
-| **Total** | **90** | **44** | **73 · 17 · 0** |
+| **Total** | **82** | **52** | **66 · 16 · 0** |
 
-**Abiertas por área:** Refactorización 18 · UI/UX 17 · Arquitectura 10 · Accesibilidad 9 · Documentación 9 · DevOps 8 · Rendimiento 7 · QA 6 · Seguridad 3 · Redacción 2 · Código 1
+**Abiertas por área:** Refactorización 18 · UI/UX 17 · Accesibilidad 9 · Documentación 9 · DevOps 8 · Rendimiento 7 · QA 6 · Seguridad 3 · Redacción 2 · Arquitectura 2 · Código 1
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -309,55 +309,6 @@ Sin tareas abiertas.
   - **Ubicación:** `src/Timonel/Pages/StartupPage.xaml:25`
   - **Qué hacer:** confirmar solo en este caso con el texto que hoy va después.
   - **Criterio de aceptación:** antes de desactivar una de estas tareas se dice que dejará de ejecutarse también en los demás momentos.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-068 · Un `null` en un archivo de datos se acepta y tumba la app más tarde**
-  - **Área:** Arquitectura · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/Storage/JsonFile.cs:21`
-  - **Qué hacer:** `RespectNullableAnnotations = true` en las opciones de `JsonFile` (un `null` en una propiedad pasa a `JsonException` y entra en el camino de `.bad`) y filtrar los elementos `null` de listas y diccionarios, que esa opción no cubre. Mejor aún, que cada colección se quede vacía y no se pierda el resto del archivo.
-  - **Criterio de aceptación:** pruebas con los tres ejemplos: la app arranca y los diálogos se abren.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-069 · El lote elevado de winget no tiene respuesta para una línea cortada ni para un fallo inesperado del otro lado**
-  - **Área:** Arquitectura · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Native/ElevatedWinget.cs:92`
-  - **Qué hacer:** tratar una línea ilegible o `null` como «el proceso se cerró» (`Gone`); en `WorkAsync`, capturar el resto de excepciones y mandar un final con código de fallo.
-  - **Criterio de aceptación:** prueba con una tubería que manda media línea y se cierra: `RunAsync` devuelve un resultado fallido.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-070 · Ningún guardado importante se espera ni se comprueba**
-  - **Área:** Arquitectura · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Shell/AppServices.cs:82,94,153,159`
-  - **Qué hacer:** esperar `_saving` al salir (bloqueo breve tras ocultar la ventana) y un aviso común cuando un guardado devuelva `false`.
-  - **Criterio de aceptación:** cambiar un ajuste y salir de inmediato lo conserva; con el archivo cogido sale un aviso.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-071 · Cuando el proceso elevado dice que no pudo, Timonel da por hecho que nada cambió**
-  - **Área:** Arquitectura · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/Services/ServiceManager.cs:106-108`
-  - **Qué hacer:** salvo con `Cancelled`, releer siempre: en el arranque, anotar si cambió respecto a `before`; en el reinicio, devolver un resultado propio para «se pidió parar y aún no ha parado» con el mensaje que corresponde.
-  - **Criterio de aceptación:** prueba con un elevador de mentira que cambia el arranque y devuelve `Refused`: el cambio aparece en `Changes`.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-072 · Si la sesión de seguimiento de red se para desde fuera, Timonel sigue «midiendo» ceros**
-  - **Área:** Arquitectura · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Native/TraceSession.cs:38`
-  - **Qué hacer:** que `TraceSession` avise cuando acabe `ProcessTrace` y que `MeterWorker` salga entonces; la app ya muestra «La medición se ha cortado» (`ConnectionsViewModel.cs:216`).
-  - **Criterio de aceptación:** parar la sesión con `logman stop Timonel-Network -ets` mientras mide hace aparecer el aviso.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-073 · El resultado de un trabajo largo vive en la página que lo pidió, y se pierde al cambiar de sección**
-  - **Área:** Arquitectura · **Severidad:** Bajo · **Esfuerzo:** Medio
-  - **Ubicación:** `src/Timonel/Pages/Programs/InstalledPage.xaml.cs:98-100`
-  - **Qué hacer:** guardar el último resumen y los restos pendientes en el ViewModel y que la página los enseñe al cargarse.
-  - **Criterio de aceptación:** desinstalar, cambiar de sección y volver enseña el resumen y ofrece los restos.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-074 · El archivo nuevo sustituye al bueno sin forzar antes la escritura a disco**
-  - **Área:** Arquitectura · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/Storage/JsonFile.cs:48-49`
-  - **Qué hacer:** escribir con `FileStream` y `Flush(true)` antes de mover, o `File.Replace` conservando la versión anterior (ver AUD-121).
-  - **Criterio de aceptación:** el guardado fuerza el volcado antes del cambio de nombre.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-075 · Se puede dar verde sin haber probado lo que dice el nombre**
@@ -605,14 +556,6 @@ Sin tareas abiertas.
   - **Criterio de aceptación:** un `.cs` con LF o sangrado con tabuladores hace fallar `verify.ps1`.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-134 · Con los ajustes ilegibles, los programas protegidos dejan de estarlo durante esa sesión**
-  - **Área:** Arquitectura · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Shell/AppServices.cs:57`
-  - **Qué hacer:** si `settings.json` no se pudo leer, decir en el aviso que los protegidos no están activos, o no dejar cerrar nada en lote hasta volver a abrir.
-  - **Criterio de aceptación:** con los ajustes cogidos al abrir, el aviso menciona los protegidos.
-  - **Depende de:** ninguna
-  - **Origen:** al corregir AUD-019, 2026-12-28
-
 ## Tier 4 · Propuestas
 
 - [ ] **AUD-112 · Guardar salidas reales de winget como casos de prueba**

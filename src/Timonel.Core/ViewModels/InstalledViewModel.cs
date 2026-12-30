@@ -43,6 +43,9 @@ public sealed partial class InstalledViewModel(
     private HashSet<string> _components = [];
     private Task? _loading;
 
+    /// <summary>Lo desinstalado de lo que todavía no se han ofrecido los restos.</summary>
+    private readonly List<InstalledProgram> _removed = [];
+
     /// <summary>Cuándo empezó la última lectura buena, y cuántos trabajos habían terminado entonces.</summary>
     private (long Time, int Finished) _readAt;
 
@@ -85,15 +88,14 @@ public sealed partial class InstalledViewModel(
     }
 
     /// <summary>Desinstala unos programas.</summary>
-    /// <returns>Qué contar al terminar, y las carpetas que quizá quedaron.</returns>
-    public async Task<(string Summary, IReadOnlyList<Leftover> Leftovers)> UninstallAsync(IReadOnlyList<InstalledRow> rows)
+    /// <returns>Qué contar al terminar.</returns>
+    public async Task<string> UninstallAsync(IReadOnlyList<InstalledRow> rows)
     {
         Error = "";
-        var removed = new List<InstalledProgram>();
         try
         {
             IReadOnlyList<InstalledProgram> before = [.. (_all ?? []).Select(r => r.Program)];
-            string summary = await worker.RunAsync(
+            return await worker.RunAsync(
                 rows, WorkWords.Uninstall,
                 (row, progress, _) =>
                 {
@@ -103,18 +105,27 @@ public sealed partial class InstalledViewModel(
                 },
                 (row, problem) =>
                 {
-                    if (problem is null) removed.Add(row.Program);
+                    if (problem is null) _removed.Add(row.Program);
                 });
-            if (removed.Count == 0) return (summary, []);
-
-            IReadOnlyList<InstalledProgram> remaining = [.. before.Except(removed)];
-            return (summary, await Task.Run(() => findLeftovers(removed, remaining)));
         }
         catch (WingetException ex)
         {
             Error = ex.Message;
-            return ("", []);
+            return "";
         }
+    }
+
+    /// <summary>
+    /// Las carpetas que quizá dejó lo desinstalado desde la última vez. Se buscan al ir a ofrecerlas: entretanto se puede haber vuelto a
+    /// instalar, y entonces ya no son restos.
+    /// </summary>
+    public async Task<IReadOnlyList<Leftover>> TakeLeftoversAsync()
+    {
+        if (_removed.Count == 0) return [];
+
+        InstalledProgram[] removed = [.. _removed], remaining = [.. (_all ?? []).Where(r => r.Status != ProgramStatus.Done).Select(r => r.Program)];
+        _removed.Clear();
+        return await Task.Run(() => findLeftovers(removed, remaining));
     }
 
     private bool IsStale => _readAt.Finished != worker.Finished || time.GetElapsedTime(_readAt.Time) > _freshness;

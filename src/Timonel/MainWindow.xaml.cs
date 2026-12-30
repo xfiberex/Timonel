@@ -76,11 +76,12 @@ public sealed partial class MainWindow : Window
             App.Services.Watch.Detach();
             App.Services.UpdateReminder.Detach();
             _notifier.Remove();
+            App.Services.FinishSaving();
         };
 
         // Se queda puesto hasta que se cierre: quien abrió en la bandeja lo ve al enseñar la ventana.
-        DataBar.Message = App.Services.DataWarning;
-        DataBar.IsOpen = DataBar.Message.Length > 0;
+        ShowDataReport(opens: true);
+        App.Services.Data.Changed += isProblem => DispatcherQueue.TryEnqueue(() => ShowDataReport(isProblem));
         App.Services.Watch.Attach(App.Services.MainWindowHandle, _notifier);
         App.Services.UpdateReminder.Attach(_notifier);
         App.Services.ShowAppUpdate = () => _ = ShowAppUpdateAsync();
@@ -94,6 +95,13 @@ public sealed partial class MainWindow : Window
         {
             if (e.PropertyName == nameof(App.Services.Updates.PendingCount)) ShowPendingUpdates();
         };
+    }
+
+    /// <param name="opens">Si se abre. Al arreglarse algo solo cambia el texto: el resto puede haberlo cerrado ya el usuario.</param>
+    private void ShowDataReport(bool opens)
+    {
+        DataBar.Message = App.Services.Data.Text;
+        DataBar.IsOpen = DataBar.Message.Length > 0 && (opens || DataBar.IsOpen);
     }
 
     private static string IconPath => Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");

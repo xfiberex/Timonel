@@ -19,7 +19,7 @@ public static class NetworkTrace
 
     /// <summary>Empieza a seguir, o <c>null</c> si Windows no deja.</summary>
     /// <param name="received">Recibe cada envío y cada recepción.</param>
-    public static IDisposable? Start(Action<TrafficSample> received) => TraceSession.Start(Name, _provider, IPv4AndIPv6, (id, data) =>
+    public static TraceSession? Start(Action<TrafficSample> received) => TraceSession.Start(Name, _provider, IPv4AndIPv6, (id, data) =>
     {
         if (Parse(id, data) is { } sample) received(sample);
     }).Session;

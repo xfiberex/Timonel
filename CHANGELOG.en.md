@@ -8,9 +8,20 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 
 ## [Unreleased]
 
+### Changed
+- The window can no longer be made as short as before, so that more rows fit in the lists. Snapping it to a side or a corner of the
+  screen works the same.
+
 ### Added
 - You can move along the charts in Performance with the left and right arrow keys, and a screen reader tells the current, average, and
   maximum values.
+
+### Security
+- When Timonel updates itself, it always runs the installer that was checked, even if another program redirects the folder meanwhile.
+- An imported list of programs can’t hide what is going to be installed: the question starts with each program’s identifier, and names
+  take a single line.
+- After uninstalling a program, a folder that contains the one of another installed program is no longer offered as a leftover, nor one
+  that is behind a link.
 
 ### Fixed
 - A screen reader now tells the errors and notices that appear on the page, without having to look for them, and whether a group in
@@ -26,17 +37,15 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
   Large files is updated when files are removed.
 - If Windows doesn’t allow opening the installer of a new version, Timonel says so, instead of saying that you didn’t give permission.
 - A winget failure is no longer mistaken for a cancellation because “1223” appears inside a version or an address.
-
-### Security
-- When Timonel updates itself, it always runs the installer that was checked, even if another program redirects the folder meanwhile.
-- An imported list of programs can’t hide what is going to be installed: the question starts with each program’s identifier, and names
-  take a single line.
-- After uninstalling a program, a folder that contains the one of another installed program is no longer offered as a leftover, nor one
-  that is behind a link.
-
-### Changed
-- The window can no longer be made as short as before, so that more rows fit in the lists. Snapping it to a side or a corner of the
-  screen works the same.
+- If something can’t be saved, because the disk is full or another program is holding the file, Timonel tells you. A setting changed just
+  before closing can no longer be lost.
+- A settings or history file with empty values no longer prevents Timonel from opening, and a power cut while saving doesn’t leave it blank.
+- If the settings can’t be read, the notice also says that the protected programs aren’t protected.
+- If you go to another section while a program is being uninstalled, you’re offered any leftovers when you come back to Installed.
+- If a service stops and doesn’t start again when restarting it, or its startup only changes halfway, Timonel says so, and that change can
+  be undone.
+- If something cuts off the network measurement from outside, Timonel says so instead of showing zeros.
+- A batch of updates with a single permission no longer keeps waiting, nor closes Timonel, if its process fails.
 
 ## [0.4.0] — 2026-12-29
 

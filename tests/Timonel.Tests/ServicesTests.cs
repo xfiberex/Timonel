@@ -162,6 +162,37 @@ public sealed class ServicesTests : IDisposable
         Assert.Empty(_manager.Changes);
     }
 
+    /// <summary>El cambio son dos pasos en Windows, y puede fallar el segundo.</summary>
+    [Theory]
+    [InlineData(StartMode.Automatic, ServiceOutcome.Partial, "ha quedado en «Con Windows»")]
+    [InlineData(StartMode.AutomaticDelayed, ServiceOutcome.Done, "un par de minutos después")]
+    public void StartMode_ThatChangedDespiteTheAnswer_IsRemembered(StartMode after, ServiceOutcome expected, string message)
+    {
+        _windows.Mode = StartMode.Manual;
+        (_windows.Exit, _windows.Halfway) = (ServiceExit.Refused, () => _windows.Mode = after);
+        ServiceReport report = _manager.SetStartMode(Sql, "SQL Server", StartMode.AutomaticDelayed);
+
+        Assert.Equal(expected, report.Outcome);
+        Assert.Contains(message, ServiceMessages.DescribeStart(StartMode.AutomaticDelayed, report));
+        ServiceChange change = Assert.Single(_manager.Changes);
+        Assert.Equal((StartMode.Manual, after), (change.Original, change.Current));
+    }
+
+    [Theory]
+    [InlineData(ServiceVerb.Restart, ServiceExit.Refused, ServiceState.Changing, ServiceOutcome.StoppedOnly)]
+    [InlineData(ServiceVerb.Restart, ServiceExit.Disabled, ServiceState.Stopped, ServiceOutcome.StoppedOnly)]
+    [InlineData(ServiceVerb.Restart, ServiceExit.Refused, ServiceState.Running, ServiceOutcome.Refused)]
+    [InlineData(ServiceVerb.Stop, ServiceExit.Refused, ServiceState.Stopped, ServiceOutcome.Done)]
+    [InlineData(ServiceVerb.Stop, ServiceExit.Refused, ServiceState.Changing, ServiceOutcome.StillChanging)]
+    [InlineData(ServiceVerb.Start, ServiceExit.Refused, ServiceState.Running, ServiceOutcome.Done)]
+    [InlineData(ServiceVerb.Restart, ServiceExit.Cancelled, ServiceState.Running, ServiceOutcome.Cancelled)]
+    public void Control_LooksAtTheService_BeforeSayingThatNothingHappened(ServiceVerb verb, ServiceExit exit, ServiceState after, ServiceOutcome expected)
+    {
+        (_windows.Exit, _windows.Halfway) = (exit, () => _windows.State = after);
+
+        Assert.Equal(expected, _manager.Control(verb, Sql).Outcome);
+    }
+
     [Fact]
     public async Task ViewModel_KeepsTheRowsInPlaceWhenTheirStateChanges()
     {
@@ -323,7 +354,10 @@ public sealed class ServicesTests : IDisposable
     /// <summary>Un Windows de mentira: lee y obedece.</summary>
     private sealed class FakeServices : IServiceReader, IServiceElevator
     {
-        private ServiceState _state = ServiceState.Running;
+        public ServiceState State { get; set; } = ServiceState.Running;
+
+        /// <summary>Lo que cambia aunque se conteste que no.</summary>
+        public Action? Halfway { get; set; }
 
         public StartMode Mode { get; set; } = StartMode.Automatic;
 
@@ -338,17 +372,18 @@ public sealed class ServicesTests : IDisposable
         public ServiceExit Run(ServiceCommand command)
         {
             Asked.Add(command);
+            Halfway?.Invoke();
             if (Exit != ServiceExit.Accepted || IgnoresChanges) return Exit;
 
             if (command.Verb == ServiceVerb.SetStartMode) Mode = command.Mode;
-            else _state = command.Verb == ServiceVerb.Stop ? ServiceState.Stopped : ServiceState.Running;
+            else State = command.Verb == ServiceVerb.Stop ? ServiceState.Stopped : ServiceState.Running;
             return Exit;
         }
 
         public IReadOnlyList<ServiceEntry> ReadAll() =>
-            [new("Redis", "Redis", ServiceState.Stopped, 0), new("Spooler", "Cola", ServiceState.Running, 1), new(Sql, "SQL Server", _state, 0)];
+            [new("Redis", "Redis", ServiceState.Stopped, 0), new("Spooler", "Cola", ServiceState.Running, 1), new(Sql, "SQL Server", State, 0)];
 
-        public ServiceState? ReadState(string name) => _state;
+        public ServiceState? ReadState(string name) => State;
 
         public StartMode ReadStartMode(string name) => Mode;
 

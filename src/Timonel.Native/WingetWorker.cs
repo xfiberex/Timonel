@@ -91,8 +91,9 @@ public static class WingetWorker
         {
             Send(pipe, writing, new WorkerMessage(IsCancelled: true));
         }
-        catch (WingetException ex)
+        catch (Exception ex)
         {
+            // Sea lo que sea: sin un final, Timonel se quedaría esperándolo.
             Send(pipe, writing, new WorkerMessage(ExitCode: -1, Output: ex.Message));
         }
     }

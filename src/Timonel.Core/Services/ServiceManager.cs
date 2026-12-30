@@ -52,12 +52,19 @@ public enum ServiceOutcome
 
     /// <summary>Windows se negó por otro motivo.</summary>
     Refused,
+
+    /// <summary>Se pidió reiniciarlo, se detuvo o se está deteniendo, y no ha vuelto a arrancar.</summary>
+    StoppedOnly,
+
+    /// <summary>El arranque cambió, pero no a lo que se pidió.</summary>
+    Partial,
 }
 
 /// <summary>El resultado de una acción.</summary>
 /// <param name="Outcome">En qué quedó.</param>
 /// <param name="Dependents">Quién lo impide, si está bloqueado.</param>
-public sealed record ServiceReport(ServiceOutcome Outcome, IReadOnlyList<string> Dependents);
+/// <param name="Left">Cómo quedó el arranque, si cambió a medias.</param>
+public sealed record ServiceReport(ServiceOutcome Outcome, IReadOnlyList<string> Dependents, StartMode Left = StartMode.Unknown);
 
 /// <summary>
 /// Arranca, detiene y configura servicios, y recuerda los cambios de arranque: a diferencia de cerrar un proceso, siguen
@@ -126,6 +133,7 @@ public sealed class ServiceManager
         ServiceOutcome outcome = Translate(_elevator.Run(command));
         if (outcome == ServiceOutcome.Done && !WaitFor(name, verb == ServiceVerb.Stop ? ServiceState.Stopped : ServiceState.Running))
             outcome = ServiceOutcome.StillChanging;
+        else if (outcome is ServiceOutcome.Refused or ServiceOutcome.Disabled) outcome = LookAgain(verb, name, outcome);
         return new ServiceReport(outcome, outcome == ServiceOutcome.Blocked ? _reader.ReadRunningDependents(name) : []);
     }
 
@@ -136,10 +144,29 @@ public sealed class ServiceManager
         if (ServiceCommand.Create(ServiceVerb.SetStartMode, name, mode) is not { } command) return new ServiceReport(ServiceOutcome.Refused, []);
 
         ServiceOutcome outcome = Translate(_elevator.Run(command));
-        if (outcome == ServiceOutcome.Done && _reader.ReadStartMode(name) != mode) outcome = ServiceOutcome.Refused;
-        if (outcome == ServiceOutcome.Done) Remember(name, displayName, before, mode);
-        return new ServiceReport(outcome, []);
+        if (outcome == ServiceOutcome.Cancelled) return new ServiceReport(outcome, []);
+
+        // Manda lo que hay y no lo que se contesta: el cambio son dos pasos, y puede fallar el segundo. Lo que haya cambiado se apunta
+        // siempre, o no se podría deshacer.
+        StartMode after = _reader.ReadStartMode(name);
+        bool hasChanged = after != before && after != StartMode.Unknown;
+        if (hasChanged || after == mode) Remember(name, displayName, before, after);
+        return after == mode ? new ServiceReport(ServiceOutcome.Done, [])
+            : hasChanged ? new ServiceReport(ServiceOutcome.Partial, [], after)
+            : new ServiceReport(ServiceOutcome.Refused, []);
     }
+
+    /// <summary>
+    /// Un «no» del proceso elevado puede llegar con el trabajo a medias: un servicio que tarda mucho en detenerse, o que se detiene y no
+    /// quiere arrancar.
+    /// </summary>
+    private ServiceOutcome LookAgain(ServiceVerb verb, string name, ServiceOutcome outcome) => (verb, _reader.ReadState(name)) switch
+    {
+        (ServiceVerb.Restart, ServiceState.Stopped or ServiceState.Changing) => ServiceOutcome.StoppedOnly,
+        (ServiceVerb.Start, ServiceState.Running) or (ServiceVerb.Stop, ServiceState.Stopped) => ServiceOutcome.Done,
+        (_, ServiceState.Changing) => ServiceOutcome.StillChanging,
+        _ => outcome,
+    };
 
     private void Remember(string name, string displayName, StartMode before, StartMode mode)
     {

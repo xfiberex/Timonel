@@ -33,6 +33,9 @@ public sealed partial class InstalledPage : Page
         _worker.PropertyChanged += OnChanged;
         UpdateButtons();
         await ViewModel.EnsureLoadedAsync();
+
+        // Si la desinstalación acabó mientras se miraba otra cosa.
+        if (!_worker.IsRunning) await OfferLeftoversAsync();
     }
 
     private void OnLeave()
@@ -96,9 +99,18 @@ public sealed partial class InstalledPage : Page
 
         List.SelectedItems.Clear();
         _host?.ShowResult("", isFine: true);
-        (string summary, IReadOnlyList<Leftover> leftovers) = await ViewModel.UninstallAsync(rows);
+        string summary = await ViewModel.UninstallAsync(rows);
         _host?.ShowResult(summary, rows.All(r => r.Status == ProgramStatus.Done));
         UpdateButtons();
-        if (leftovers.Count > 0 && IsLoaded) await DialogGate.ShowAsync(new LeftoversDialog(leftovers), XamlRoot);
+        await OfferLeftoversAsync();
+    }
+
+    /// <summary>Enseña los restos de lo desinstalado. Si no se está en la página, o hay otra pregunta abierta, esperan a la próxima visita.</summary>
+    private async Task OfferLeftoversAsync()
+    {
+        if (!IsLoaded || DialogGate.IsOpen) return;
+
+        IReadOnlyList<Leftover> leftovers = await ViewModel.TakeLeftoversAsync();
+        if (leftovers.Count > 0) await DialogGate.ShowAsync(new LeftoversDialog(leftovers), XamlRoot);
     }
 }

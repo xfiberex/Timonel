@@ -53,13 +53,24 @@ public sealed class AccessibilityTests : IDisposable
     [Fact]
     public void Page_CanBeReached_OnlyWhenItDoesNotFit()
     {
-        _session.Window.Patterns.Transform.Pattern.Resize(500, 480);
         _session.Open("performance");
+        Resize(500, 480);
         AppSession.Until(() => IsScrollable && IsFocusable, "Con la ventana pequeña no se llega con el teclado.");
 
-        // Inicio cabe entero también en la ventana más pequeña.
+        // Estrecha, el menú se pliega y sus secciones no se encuentran: se cambia con sitio. Inicio cabe entero también en la más pequeña.
+        Resize(1100, 740);
         _session.Open("home");
-        AppSession.Until(() => _session.Find("PageTitle").Name == "Inicio" && !IsScrollable && !IsFocusable, "Se para en ella sin nada que desplazar.");
+        AppSession.Until(() => _session.Find("PageTitle").Name == "Inicio", "No se abre Inicio.");
+        Resize(500, 480);
+        AppSession.Until(() => !IsScrollable && !IsFocusable, "Se para en ella sin nada que desplazar.");
+    }
+
+    /// <summary>Cambia el tamaño y espera a que la página se haya colocado.</summary>
+    private void Resize(int width, int height)
+    {
+        _session.Window.Patterns.Transform.Pattern.Resize(width, height);
+        AppSession.Until(() => Math.Abs(_session.Window.BoundingRectangle.Width - width) < 20, "La ventana no cambia de tamaño.");
+        Thread.Sleep(700);
     }
 
     private bool IsScrollable => _session.Find("PageScroll").Patterns.Scroll.Pattern.VerticallyScrollable.Value;

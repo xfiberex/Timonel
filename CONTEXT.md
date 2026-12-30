@@ -28,7 +28,8 @@ cambia la carpeta; la usan los UI tests.
 - **Lo que Windows no dice no se inventa.** De UDP no se sabe con quién habla sin medir, y un estado que no llega se enseña como «—».
 - **Medir la red es lo único que mantiene abierto un proceso con permiso**, `MeterWorker`. Solo cuenta, no recibe nada, y termina
   cuando se suelta la tubería, también si Timonel se cae. Se para al salir de Conexiones y al esconder la ventana.
-- **La sesión de seguimiento es de Windows, no del proceso.** Lleva un nombre fijo, y al empezar se para la que quedara.
+- **La sesión de seguimiento es de Windows, no del proceso.** Lleva un nombre fijo, y al empezar se para la que quedara. Si la para otro,
+  `MeterWorker` termina, y no toca la que haya ahora con ese nombre.
 - **Solo pide permiso para cerrar quien elige un programa a mano**: `ProcessKiller.Close`, si Windows no deja, y una vez para
   todos sus procesos. `CloseDevelopment` nunca lo pide, porque a veces no hay nadie delante. Con un programa tuyo que corre como
   administrador muchas veces no hace falta: Windows protege su memoria, pero lo deja cerrar. Con los de un servicio, sí.
@@ -83,6 +84,8 @@ cambia la carpeta; la usan los UI tests.
 - **Una consulta a winget tiene tiempo máximo; una instalación, no.** Cortar un instalador dejaría el programa a medias.
 - **Un instalador en marcha no se corta.** Cancelar detiene una descarga; si ya instala, termina ese programa y no empieza
   el siguiente.
+- **Los restos se buscan al ir a ofrecerlos**, y no al desinstalar: si no se está en Instalados esperan a la próxima visita, y entretanto el
+  programa puede haber vuelto.
 - **Un trabajo de winget a la vez en toda la app**, con `ProgramWorker`. Windows no admite dos instalaciones simultáneas.
 - **El nombre de un programa no es de fiar.** Lo escribe su instalador, y `LeftoverFinder` saca de él carpetas que se pueden
   borrar: no sale de sus carpetas base, no sigue enlaces, no ofrece carpetas compartidas ni lo que use o tenga dentro otro programa, y
@@ -102,14 +105,17 @@ cambia la carpeta; la usan los UI tests.
 - **Si Timonel se abre con Windows lo dice el registro**, no `settings.json`: también se cambia en Arranque y en el
   Administrador de tareas. Lo abre con `--background`, que no enseña la ventana si hay icono en la bandeja.
 - **Un archivo de datos que no se pudo leer no se vuelve a escribir** hasta abrir Timonel otra vez (`JsonFile`): lo leído sería un vacío,
-  y guardarlo borraría lo bueno.
+  y guardarlo borraría lo bueno. Lo que no se consigue guardar lo cuenta `DataReport` en la ventana.
+- **Los `null` puestos a mano se quitan al leer**: un ajuste vuelve a ser el de fábrica, y de una lista se va ese elemento. Un registro al
+  que le falta un dato es un archivo dañado, y se aparta.
 - **Un solo Timonel por carpeta de datos**, con `SingleInstance`. Dos se pisarían los ajustes.
 - **Los UI tests corren en un escritorio aparte**, con `tools\run-hidden.ps1`, para no molestar a quien los lanza. Allí no
   hay barra de tareas, y `Taskbar` pone una de mentira.
 - **Los UI tests nunca hablan con el winget de verdad.** `TIMONEL_WINGET` les da uno de mentira, y solo existe en Debug.
 - **`services.json` no es de fiar**: lo puede escribir cualquier programa del usuario. De ahí solo sale qué servicio y a qué arranque
   volver; el nombre que se enseña y el arranque actual los dice Windows (`ServiceManager.Undoable`).
-- **Un cambio de servicio se comprueba leyéndolo después.** Windows contesta al aceptar la orden, no al cumplirla.
+- **Un cambio de servicio se comprueba leyéndolo después.** Windows contesta al aceptar la orden, no al cumplirla, y un «no» del
+  proceso elevado puede llegar con el trabajo a medias.
 - **Minimizada o en la bandeja no trabaja.** Ninguna página lee nada mientras la ventana no se ve. Las excepciones vienen apagadas:
   `DevelopmentWatch` (Auto-Kill y Zombie Finder) y `UpdateReminder`, que pregunta a winget una vez al día.
   Y medir la red, si se minimiza sin salir de Conexiones: el total es desde que se empezó, y se recoge cada diez segundos sin pintar nada.
@@ -222,4 +228,5 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | 2026-12-29 | Quinta tanda: accesibilidad | Cerradas AUD-009, AUD-010, AUD-011, AUD-012 y AUD-013, ya después de la 0.4.0 |
 | 2026-12-29 | Sexta tanda: ventana estrecha | Cerradas AUD-014, AUD-015 y AUD-016. No quedan abiertas de gravedad Medio ni superior |
 | 2026-12-29 | Séptima tanda: seguridad y código | Cerradas AUD-030 a AUD-041 y AUD-094, todas de gravedad Bajo |
+| 2026-12-29 | Octava tanda: datos y procesos elevados | Cerradas AUD-068 a AUD-074 y AUD-134, todas de gravedad Bajo |
 

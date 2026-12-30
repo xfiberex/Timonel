@@ -21,6 +21,10 @@ internal sealed partial class StoreJson : JsonSerializerContext
     public static StoreJson Readable { get; } = new(new JsonSerializerOptions
     {
         WriteIndented = true,
+
+        // Lo que en el código no puede faltar tampoco puede faltar en el archivo. Sin esto se leería un null, y fallaría más tarde.
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     });
 }

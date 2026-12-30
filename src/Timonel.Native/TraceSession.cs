@@ -27,6 +27,7 @@ public sealed unsafe partial class TraceSession : IDisposable
     private readonly string _name;
     private readonly ulong _trace;
     private readonly Thread _thread;
+    private readonly TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private TraceSession(string name, ulong trace)
     {
@@ -36,9 +37,16 @@ public sealed unsafe partial class TraceSession : IDisposable
         {
             ulong handle = trace;
             _ = ProcessTrace(&handle, 1, 0, 0);
+            _ended.SetResult();
         }) { IsBackground = true };
         _thread.Start();
     }
+
+    /// <summary>
+    /// Cuándo se deja de seguir. También puede pararla otro: una herramienta de Windows, o el Timonel de otra cuenta al empezar a medir,
+    /// porque la sesión es una para todo el equipo.
+    /// </summary>
+    public Task Ended => _ended.Task;
 
     /// <summary>Empieza a seguir.</summary>
     /// <param name="name">El nombre de la sesión.</param>
@@ -79,7 +87,8 @@ public sealed unsafe partial class TraceSession : IDisposable
 
     public void Dispose()
     {
-        Stop(_name);
+        // Si ya la paró otro, la que hay ahora con ese nombre puede ser la suya.
+        if (!Ended.IsCompleted) Stop(_name);
         _ = CloseTrace(_trace);
         _thread.Join(TimeSpan.FromSeconds(5));
         _received = null;

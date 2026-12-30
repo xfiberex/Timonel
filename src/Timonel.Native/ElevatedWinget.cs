@@ -89,7 +89,13 @@ public sealed partial class ElevatedWinget(Func<IReadOnlyList<string>, Task> lau
             await using CancellationTokenRegistration registration = cancellation.Register(() => Send(WingetWorker.Stop));
             while (await WingetWorker.ReadAsync(_reader) is { } line)
             {
-                WorkerMessage message = JsonSerializer.Deserialize(line, PipeJson.Default.WorkerMessage)!;
+                if (Read(line) is not { } message)
+                {
+                    // Lo que llegue después ya no se sabe de qué programa es. Al soltar la tubería, el otro lado termina.
+                    await pipe.DisposeAsync();
+                    return Gone;
+                }
+
                 if (message.IsCancelled) throw new OperationCanceledException(cancellation);
                 if (message.ExitCode is { } code) return new WingetResult(code, message.Output ?? "");
                 if (message.Phase is { } phase) progress.Report(new UpdateProgress(phase, message.Percent));
@@ -102,6 +108,19 @@ public sealed partial class ElevatedWinget(Func<IReadOnlyList<string>, Task> lau
         {
             _reader.Dispose();
             return pipe.DisposeAsync();
+        }
+
+        /// <summary>Entiende un mensaje, o <c>null</c> si llega cortado porque el otro lado se cerró mientras lo escribía.</summary>
+        private static WorkerMessage? Read(string line)
+        {
+            try
+            {
+                return JsonSerializer.Deserialize(line, PipeJson.Default.WorkerMessage);
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
         }
 
         private bool Send(string line)

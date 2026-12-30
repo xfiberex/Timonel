@@ -193,6 +193,41 @@ public sealed class BatchTests : IDisposable
         Assert.True(File.Exists(done));
     }
 
+    /// <summary>Si el proceso con permisos muere mientras escribe, su última línea llega a medias.</summary>
+    [Theory]
+    [InlineData("{\"ExitCo")]
+    [InlineData("null\n")]
+    public async Task Worker_ThatDiesWhileTalking_IsAFailure(string last)
+    {
+        var elevated = new ElevatedWinget(arguments => DieAsync(ProgramOrder.Parse(arguments)!.Pipe, last), true);
+        await using IElevatedBatch batch = await elevated.OpenAsync(ProgramVerb.Update, true, ["a.alfa", "a.beta"]);
+
+        foreach (string id in new[] { "a.alfa", "a.beta" })
+        {
+            WingetResult result = await batch.RunAsync(id, new Recorder(_ => { }), CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.False(result.Succeeded);
+            Assert.Contains("se cerró", result.Output);
+        }
+    }
+
+    private static async Task DieAsync(string name, string last)
+    {
+        await using var pipe = new System.IO.Pipes.NamedPipeClientStream(".", name, System.IO.Pipes.PipeDirection.InOut, System.IO.Pipes.PipeOptions.Asynchronous);
+        await pipe.ConnectAsync(5000);
+        _ = await pipe.ReadAsync(new byte[16]);
+        await pipe.WriteAsync(System.Text.Encoding.UTF8.GetBytes(last));
+    }
+
+    /// <summary>Un ejecutable vacío falla de una forma que nadie había previsto. Sin un final, Timonel se quedaría esperando.</summary>
+    [Fact]
+    public async Task Worker_ThatFailsUnexpectedly_StillAnswers()
+    {
+        var elevated = new ElevatedWinget(arguments => WingetWorker.RunAsync(arguments, ""), true);
+        await using IElevatedBatch batch = await elevated.OpenAsync(ProgramVerb.Update, true, ["a.alfa"]);
+
+        Assert.Equal(-1, (await batch.RunAsync("a.alfa", new Recorder(_ => { }), CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10))).ExitCode);
+    }
+
     [Fact]
     public async Task Worker_ThatNeverConnects_IsExplained()
     {

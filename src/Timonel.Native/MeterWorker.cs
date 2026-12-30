@@ -48,15 +48,22 @@ public static class MeterWorker
         }
 
         var tally = new TrafficTally();
-        using IDisposable? trace = NetworkTrace.Start(tally.Add);
+        using TraceSession? trace = NetworkTrace.Start(tally.Add);
         if (trace is null) return NotAllowed;
 
         // Nadie escribe por aquí: solo sirve para enterarse de que Timonel se ha ido.
         Task<int> gone = pipe.ReadAsync(new byte[1]).AsTask();
         while (await SendAsync(pipe, tally.Take()))
         {
-            await Task.WhenAny(gone, Task.Delay(_pace));
+            await Task.WhenAny(gone, trace.Ended, Task.Delay(_pace));
             if (gone.IsCompleted) break;
+
+            // Sin sesión solo habría ceros. Al terminar, Timonel se entera y dice que la medición se ha cortado.
+            if (trace.Ended.IsCompleted)
+            {
+                _ = await SendAsync(pipe, tally.Take());
+                break;
+            }
         }
 
         return Fine;

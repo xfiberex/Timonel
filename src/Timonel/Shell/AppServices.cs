@@ -87,11 +87,11 @@ internal sealed class AppServices
         UpdateHistory = new UpdateHistory(updatesFile);
 
         // Ya están leídos los cuatro.
-        DataWarning = DescribeData(
-            (T("los ajustes", "the settings"), settingsFile),
-            (T("el historial de cierres", "the history of closed programs"), historyFile),
-            (T("los cambios hechos en servicios", "the changes made to services"), servicesFile),
-            (T("el historial de actualizaciones", "the update history"), updatesFile));
+        Data = new DataReport(
+            new(T("los ajustes", "the settings"), settingsFile, T("Los programas que habías protegido ahora no lo están.", "The programs you had protected aren’t protected now.")),
+            new(T("el historial de cierres", "the history of closed programs"), historyFile),
+            new(T("los cambios hechos en servicios", "the changes made to services"), servicesFile),
+            new(T("el historial de actualizaciones", "the update history"), updatesFile));
         var winget = new WingetClient(WingetPath);
         var permission = new SinglePermission(
             IsWingetFake ? ElevatedWinget.WithoutPermission() : ElevatedWinget.AsAdministrator(() => MainWindowHandle), _settings);
@@ -214,8 +214,8 @@ internal sealed class AppServices
     private static ProgramFolders LeftoverFolders =>
         IsWingetFake ? new ProgramFolders(Path.Combine(DataFolder, "restos"), "", "", "", "", "") : ProgramFolders.OfThisComputer;
 
-    /// <summary>Lo que hay que contar de los archivos de datos, o vacío si se leyeron bien.</summary>
-    public string DataWarning { get; }
+    /// <summary>Lo que hay que contar de los archivos de datos.</summary>
+    public DataReport Data { get; }
 
     public Heartbeat Heartbeat { get; }
 
@@ -286,25 +286,8 @@ internal sealed class AppServices
         return SaveAsync();
     }
 
-    private static string DescribeData(params (string Name, IDataFile File)[] files)
-    {
-        var lines = new List<string>();
-        string[] unreadable = [.. files.Where(f => f.File.IsUnreadable).Select(f => f.Name)];
-        if (unreadable.Length > 0)
-        {
-            lines.Add(T(
-                $"No se ha podido leer: {Texts.List(unreadable)}. Lo guardado sigue intacto, pero lo que cambies ahí ahora no se guardará. Para arreglarlo, cierra Timonel del todo y vuelve a abrirlo.",
-                $"Couldn’t read: {Texts.List(unreadable)}. What was saved is still intact, but changes you make there now won’t be saved. To fix it, close Timonel completely and open it again."));
-        }
-
-        foreach ((string name, IDataFile file) in files)
-        {
-            if (file.DamagedCopy is { } copy)
-                lines.Add(T($"Se ha empezado de cero con {name}: el archivo estaba dañado. El anterior quedó en {copy}", $"Starting from scratch with {name}: the file was damaged. The old one is in {copy}"));
-        }
-
-        return string.Join(Environment.NewLine, lines);
-    }
+    /// <summary>Espera a lo que se esté guardando. Es para salir: el proceso termina sin mirar si queda algo a medias.</summary>
+    public void FinishSaving() => _saving.Wait(TimeSpan.FromSeconds(2));
 
     private static IReadOnlyList<Leftover> FindLeftovers(IReadOnlyList<InstalledProgram> removed, IReadOnlyList<InstalledProgram> remaining) =>
         LeftoverFinder.Find(removed, remaining, new ProcessReader().Read().Processes.Select(p => p.Path).OfType<string>(), LeftoverFolders);

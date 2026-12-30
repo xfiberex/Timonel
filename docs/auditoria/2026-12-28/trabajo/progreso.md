@@ -197,4 +197,14 @@ AUD-032: lo que contesta `SHFileOperationW` se comprobó con un archivo cogido (
 
 **Sin comprobar:** AUD-036 con el instalador de verdad, que necesita una versión publicada; la prueba usa un enlace y uno de mentira. En la laptop, si su SDK no es el 11.0.101, `verify.ps1` pedirá poner al día los `packages.lock.json`.
 
-**Siguiente acción:** las 69 de gravedad Bajo que quedan. Tanda 8 propuesta: Arquitectura (AUD-068 a AUD-074 y AUD-134), que es lo que toca datos y procesos elevados. Las propuestas no se han pedido.
+## Fase 2 · Tanda 8
+
+Datos y procesos elevados: AUD-068 a AUD-074 y AUD-134. En la conversación principal, sin subagentes. `verify.ps1 -Full` en verde (632 y 77).
+
+AUD-073: desde la tanda 4 las páginas se reutilizan, así que el resumen ya no se perdía; faltaban los restos. AUD-072: la prueba usa una sesión de verdad con un proveedor propio, y en este equipo corre entera (el usuario está en Usuarios del registro de rendimiento).
+
+**Sin comprobar:** `logman stop Timonel-Network -ets` mientras mide el Timonel elevado, un reinicio de servicio que se queda a medias y un apagón: todo eso pide permiso o no se puede provocar aquí.
+
+El usuario pidió preparar un corte después de esta tanda.
+
+**Siguiente acción:** el corte, que lanza el usuario. Después, las 61 de gravedad Bajo que quedan. Las propuestas no se han pedido.

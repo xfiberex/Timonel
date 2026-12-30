@@ -32,7 +32,10 @@ public sealed class ProgramsTests : IDisposable
             Write-Host 'Componente  MSIX\Microsoft.VCLibs.140_14.0_x64   14.0'
             exit 0
         }
-        if ($args[0] -eq 'uninstall') { exit 0 }
+        if ($args[0] -eq 'uninstall') {
+            if (Test-Path "$PSScriptRoot\lento.txt") { Start-Sleep -Seconds 3; Set-Content "$PSScriptRoot\quitado.txt" '' }
+            exit 0
+        }
         if ($args -notcontains '--id') {
             Write-Host 'Nombre     Id           Versión Disponible Origen'
             Write-Host '--------------------------------------------------'
@@ -189,6 +192,29 @@ public sealed class ProgramsTests : IDisposable
         _session.Press("Dejarlo todo");
         AppSession.Until(() => _session.HasText("Se desinstaló 1 programa."), "No cuenta el resultado.");
         Assert.True(Directory.Exists(leftover));
+    }
+
+    /// <summary>Quien se va a mirar otra cosa mientras se desinstala no puede perderse cómo acabó.</summary>
+    [Fact]
+    public void Uninstall_ThatEndsWhileLookingElsewhere_IsToldOnReturn()
+    {
+        File.WriteAllText(Path.Combine(_folder, "lento.txt"), "");
+        string leftover = Directory.CreateDirectory(Path.Combine(_session.DataFolder, "restos", "Bruma")).FullName;
+        OpenTab("TabInstalled");
+        AppSession.Until(() => Rows.Length == 1, "La lista no se llena.");
+        Rows[0].Patterns.SelectionItem.Pattern.AddToSelection();
+        AppSession.Until(() => _session.Find("UninstallSelected").IsEnabled, "No deja desinstalar.");
+        _session.Find("UninstallSelected").AsButton().Invoke();
+        _session.Press("Desinstalar 1 programa");
+        AppSession.Until(() => Asked.Length == 1, "No empieza.");
+        _session.Open("home");
+        AppSession.Until(() => File.Exists(Path.Combine(_folder, "quitado.txt")), "No termina.");
+        Thread.Sleep(1500);
+
+        _session.Open("programs");
+        AppSession.Until(() => _session.HasText("Puede que haya quedado algo") && _session.HasText(leftover), "No ofrece los restos al volver.");
+        _session.Press("Dejarlo todo");
+        AppSession.Until(() => _session.HasText("Se desinstaló 1 programa."), "No cuenta el resultado al volver.");
     }
 
     /// <summary>Las carpetas salen de una coincidencia de nombres: solo se va la que se marca.</summary>

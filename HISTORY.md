@@ -48,6 +48,14 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
 - 2026-12-29 · AUD-040 · **Cerrada.** Los bytes que se piden salen del tamaño del búfer.
 - 2026-12-29 · AUD-041 · **Cerrada.** `packages.lock.json` en los cinco proyectos, `nuget.config` solo con nuget.org, y restauración bloqueada en `verify.ps1` y al publicar. Comprobado en una copia que otro paquete u otro contenido la hacen fallar.
 - 2026-12-29 · AUD-094 · **Cerrada.** `ShellActions.Reveal` y `ShellActions.Copy` son las únicas, y las usan Procesos, Conexiones y Archivos grandes.
+- 2026-12-29 · AUD-068 · **Cerrada.** Los `null` se quitan al leer, sin perder el resto del archivo, y un registro al que le falta un dato se trata como archivo dañado. Pruebas con los tres ejemplos, y un UI test que abre la app y el historial con ellos.
+- 2026-12-29 · AUD-069 · **Cerrada.** Una línea ilegible cuenta como que el otro lado se cerró, y cualquier fallo del proceso elevado manda un final. Prueba con media línea y con un winget que falla de forma imprevista.
+- 2026-12-29 · AUD-070 · **Cerrada.** Al salir se espera a lo que se esté guardando, y lo que no se consigue guardar sale en el aviso de datos hasta que se guarda (`DataReport`). Dos UI tests: cambiar un ajuste y cerrar, y el archivo cogido.
+- 2026-12-29 · AUD-071 · **Cerrada.** Salvo si no se dio permiso, se vuelve a leer el servicio: un arranque que cambió se apunta siempre, y un reinicio que se quedó detenido o a medio detener lo dice. Pruebas con un elevador que cambia algo y contesta que no.
+- 2026-12-29 · AUD-072 · **Cerrada.** `TraceSession` avisa de su final y `MeterWorker` termina con él, así que sale «La medición se ha cortado». Tampoco para ya la sesión de otro. Prueba con una sesión de Windows de verdad; `logman` contra el proceso elevado, sin comprobar.
+- 2026-12-29 · AUD-073 · **Cerrada.** Los restos quedan pendientes y se buscan al volver a Instalados, por si entretanto se volvió a instalar. El resumen ya se conservaba desde la tanda 4. Un UI test se va a Inicio a mitad de una desinstalación y vuelve.
+- 2026-12-29 · AUD-074 · **Cerrada.** El guardado fuerza el volcado a disco antes del cambio de nombre.
+- 2026-12-29 · AUD-134 · **Cerrada.** El aviso dice que los programas protegidos no lo están, tanto si los ajustes no se leen como si estaban dañados. Con prueba, y en el UI test de los ajustes cogidos.
 
 ## Tier 2 · Medio
 
@@ -412,4 +420,68 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
   - **Criterio de aceptación:** una sola implementación de cada una; los UI tests de Limpieza y de Procesos que abren o copian siguen en verde.
   - **Depende de:** AUD-039
   - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-068 · Un `null` en un archivo de datos se acepta y tumba la app más tarde**
+  - **Área:** Arquitectura · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Core/Storage/JsonFile.cs:21`
+  - **Qué hacer:** `RespectNullableAnnotations = true` en las opciones de `JsonFile` (un `null` en una propiedad pasa a `JsonException` y entra en el camino de `.bad`) y filtrar los elementos `null` de listas y diccionarios, que esa opción no cubre. Mejor aún, que cada colección se quede vacía y no se pierda el resto del archivo.
+  - **Criterio de aceptación:** pruebas con los tres ejemplos: la app arranca y los diálogos se abren.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-069 · El lote elevado de winget no tiene respuesta para una línea cortada ni para un fallo inesperado del otro lado**
+  - **Área:** Arquitectura · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Native/ElevatedWinget.cs:92`
+  - **Qué hacer:** tratar una línea ilegible o `null` como «el proceso se cerró» (`Gone`); en `WorkAsync`, capturar el resto de excepciones y mandar un final con código de fallo.
+  - **Criterio de aceptación:** prueba con una tubería que manda media línea y se cierra: `RunAsync` devuelve un resultado fallido.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-070 · Ningún guardado importante se espera ni se comprueba**
+  - **Área:** Arquitectura · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Shell/AppServices.cs:82,94,153,159`
+  - **Qué hacer:** esperar `_saving` al salir (bloqueo breve tras ocultar la ventana) y un aviso común cuando un guardado devuelva `false`.
+  - **Criterio de aceptación:** cambiar un ajuste y salir de inmediato lo conserva; con el archivo cogido sale un aviso.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-071 · Cuando el proceso elevado dice que no pudo, Timonel da por hecho que nada cambió**
+  - **Área:** Arquitectura · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Core/Services/ServiceManager.cs:106-108`
+  - **Qué hacer:** salvo con `Cancelled`, releer siempre: en el arranque, anotar si cambió respecto a `before`; en el reinicio, devolver un resultado propio para «se pidió parar y aún no ha parado» con el mensaje que corresponde.
+  - **Criterio de aceptación:** prueba con un elevador de mentira que cambia el arranque y devuelve `Refused`: el cambio aparece en `Changes`.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-072 · Si la sesión de seguimiento de red se para desde fuera, Timonel sigue «midiendo» ceros**
+  - **Área:** Arquitectura · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Native/TraceSession.cs:38`
+  - **Qué hacer:** que `TraceSession` avise cuando acabe `ProcessTrace` y que `MeterWorker` salga entonces; la app ya muestra «La medición se ha cortado» (`ConnectionsViewModel.cs:216`).
+  - **Criterio de aceptación:** parar la sesión con `logman stop Timonel-Network -ets` mientras mide hace aparecer el aviso.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-073 · El resultado de un trabajo largo vive en la página que lo pidió, y se pierde al cambiar de sección**
+  - **Área:** Arquitectura · **Severidad:** Bajo · **Esfuerzo:** Medio
+  - **Ubicación:** `src/Timonel/Pages/Programs/InstalledPage.xaml.cs:98-100`
+  - **Qué hacer:** guardar el último resumen y los restos pendientes en el ViewModel y que la página los enseñe al cargarse.
+  - **Criterio de aceptación:** desinstalar, cambiar de sección y volver enseña el resumen y ofrece los restos.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-074 · El archivo nuevo sustituye al bueno sin forzar antes la escritura a disco**
+  - **Área:** Arquitectura · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Core/Storage/JsonFile.cs:48-49`
+  - **Qué hacer:** escribir con `FileStream` y `Flush(true)` antes de mover, o `File.Replace` conservando la versión anterior (ver AUD-121).
+  - **Criterio de aceptación:** el guardado fuerza el volcado antes del cambio de nombre.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-134 · Con los ajustes ilegibles, los programas protegidos dejan de estarlo durante esa sesión**
+  - **Área:** Arquitectura · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Shell/AppServices.cs:57`
+  - **Qué hacer:** si `settings.json` no se pudo leer, decir en el aviso que los protegidos no están activos, o no dejar cerrar nada en lote hasta volver a abrir.
+  - **Criterio de aceptación:** con los ajustes cogidos al abrir, el aviso menciona los protegidos.
+  - **Depende de:** ninguna
+  - **Origen:** al corregir AUD-019, 2026-12-28
   - **Cierre:** 2026-12-29

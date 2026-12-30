@@ -246,10 +246,23 @@ public sealed class CatalogueTests : IDisposable
         Leave(@"PF\Aplicación propia", 10);
         _winget.Results[@"ARP\Machine\X64\Mi App"] = new(1, "no quiso");
         await _installed.EnsureLoadedAsync();
-        (string summary, IReadOnlyList<Leftover> leftovers) = await _installed.UninstallAsync([.. _installed.Rows]);
+        string summary = await _installed.UninstallAsync([.. _installed.Rows]);
 
         Assert.Equal("Se desinstaló 1 programa. No se pudo con Aplicación propia: el motivo está en su fila.", summary);
-        Assert.Equal(new Leftover(vlc, 2048, "VLC media player"), Assert.Single(leftovers), LeftoverComparer);
+        Assert.Equal(new Leftover(vlc, 2048, "VLC media player"), Assert.Single(await _installed.TakeLeftoversAsync()), LeftoverComparer);
+        Assert.Empty(await _installed.TakeLeftoversAsync());
+    }
+
+    /// <summary>Los restos se ofrecen al volver a la página. Si entretanto se ha instalado otra vez, la carpeta ya no sobra.</summary>
+    [Fact]
+    public async Task Leftovers_AreNotOffered_IfTheProgramIsBack()
+    {
+        Leave(@"Roaming\vlc", 1);
+        await _installed.EnsureLoadedAsync();
+        await _installed.UninstallAsync([_installed.Rows.Single(r => r.Name == "VLC media player")]);
+        await _installed.ReloadAsync();
+
+        Assert.Empty(await _installed.TakeLeftoversAsync());
     }
 
     [Theory]

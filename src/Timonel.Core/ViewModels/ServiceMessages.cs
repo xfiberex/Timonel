@@ -31,6 +31,9 @@ public static class ServiceMessages
         ServiceOutcome.StillChanging => T(
             "Windows aceptó la orden, pero el servicio sigue cambiando. Puede tardar un poco más.",
             "Windows accepted the request, but the service is still changing. It may take a little longer."),
+        ServiceOutcome.StoppedOnly => T(
+            "Se pidió detenerlo, pero no ha vuelto a arrancar. Cuando salga como detenido, pulsa Arrancar.",
+            "It was asked to stop, but it hasn’t started again. When it shows as stopped, press Start."),
         ServiceOutcome.Blocked => Blocked(report.Dependents),
         ServiceOutcome.Disabled => T(
             "Está deshabilitado, y así no puede arrancar. Cambia antes su arranque a Manual.",
@@ -49,6 +52,9 @@ public static class ServiceMessages
             StartMode.Manual => T("Solo arrancará cuando algo lo pida. Ahora sigue como estaba.", "It will only start when something asks for it. For now, it stays as it was."),
             _ => T("No podrá arrancar hasta que lo cambies. Ahora sigue como estaba.", "It won’t be able to start until you change this. For now, it stays as it was."),
         },
+        ServiceOutcome.Partial => T(
+            $"Windows no lo cambió del todo: el arranque ha quedado en «{NameOf(report.Left)}». Puedes volver atrás con «Deshacer cambios».",
+            $"Windows didn’t change it completely: its startup is now “{NameOf(report.Left)}”. You can go back with “Undo changes”."),
         ServiceOutcome.Cancelled => T("No se hizo nada: Windows no recibió tu permiso.", "Nothing was done: Windows didn’t get your permission."),
         _ => T("Windows no lo permitió.", "Windows didn’t allow it."),
     };

@@ -74,6 +74,30 @@ public sealed class TrafficTests
         Assert.True(SpinWait.SpinUntil(() => !source.IsEnabled(), TimeSpan.FromSeconds(10)), "La sesión sigue después de parar.");
     }
 
+    /// <summary>La sesión es de todo el equipo: la puede parar una herramienta, u otra cuenta al empezar a medir.</summary>
+    [Fact]
+    public async Task Session_StoppedBySomeoneElse_SaysSo_AndLeavesTheirsAlone()
+    {
+        using var source = new FakeKernel();
+        string name = $"Timonel-Prueba-{Guid.NewGuid():N}";
+        (TraceSession? mine, uint error) = TraceSession.Start(name, source.Guid, 0, (_, _) => { });
+        if (mine is null)
+        {
+            Assert.Equal(AccessDenied, error);
+            return;
+        }
+
+        Assert.False(mine.Ended.IsCompleted);
+        (TraceSession? theirs, _) = TraceSession.Start(name, source.Guid, 0, (_, _) => { });
+        using (theirs)
+        {
+            await mine.Ended.WaitAsync(TimeSpan.FromSeconds(10));
+            mine.Dispose();
+            await Task.Delay(1000);
+            Assert.False(theirs!.Ended.IsCompleted, "Al soltar la suya, se lleva la del otro.");
+        }
+    }
+
     [Theory]
     [InlineData]
     [InlineData("otra")]

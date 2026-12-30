@@ -132,6 +132,13 @@ public sealed partial class AppSession : IDisposable
         return start;
     }
 
+    /// <summary>Pulsa la X, sin esperar a nada, y espera a que termine.</summary>
+    public void PressClose()
+    {
+        _ = PostMessage(_window, CloseMessage, 0, 0);
+        Assert.True(Process.WaitForExit(10_000), "La app no se cierra.");
+    }
+
     public string DataFolder => _data;
 
     public string HistoryPath => Path.Combine(_data, "history.json");

@@ -7,6 +7,8 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <NeutralLanguage>es</NeutralLanguage>
     <Version>0.4.0</Version>
+    <!-- La versión de Timonel como paquete, que no lo es. Fija: si no, cada corte cambiaría los packages.lock.json. -->
+    <PackageVersion>1.0.0</PackageVersion>
     <Product>Timonel</Product>
     <Authors>xfiberex</Authors>
     <!-- Cada proyecto guarda en packages.lock.json qué paquetes usa, también los indirectos, y el hash de cada uno. verify.ps1 y el
