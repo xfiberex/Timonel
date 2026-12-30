@@ -125,6 +125,10 @@ GitHub).
 - **Un solo Timonel por carpeta de datos**, con `SingleInstance`. Dos se pisarían los ajustes.
 - **Los UI tests corren en un escritorio aparte**, con `tools\run-hidden.ps1`, para no molestar a quien los lanza. Allí no
   hay barra de tareas, y `Taskbar` pone una de mentira.
+- **Ninguna copia de la app sobrevive a los UI tests** (`Leftovers`), ni aunque falle el constructor de una clase, que es cuando xunit no llama a
+  `Dispose`. En su escritorio oculto no se vería, y `release.ps1` se niega a empezar con un Timonel abierto.
+- **`verify.ps1` y `release.ps1` no dejan que el equipo se suspenda** (`tools\keep-awake.ps1`): la laptop con batería se dormía a los cuatro
+  minutos, y fallaban las pruebas que esperaban algo.
 - **Los UI tests nunca hablan con el winget de verdad.** `TIMONEL_WINGET` les da uno de mentira, y solo existe en Debug.
 - **`services.json` no es de fiar**: lo puede escribir cualquier programa del usuario. De ahí solo sale qué servicio y a qué arranque
   volver; el nombre que se enseña y el arranque actual los dice Windows (`ServiceManager.Undoable`).

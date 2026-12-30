@@ -56,7 +56,17 @@ public sealed partial class AppSession : IDisposable
         Prepare(Registry.CurrentUser.CreateSubKey($@"{_registry}\user\Software\Microsoft\Windows\CurrentVersion\Run"));
         _app = FlaUI.Core.Application.Launch(_start);
         Process = Process.GetProcessById(_app.ProcessId);
-        AttachWindow();
+        Leftovers.EndWithTheTests(Process);
+        try
+        {
+            AttachWindow();
+        }
+        catch
+        {
+            // Sin sesión no hay quien llame a Dispose.
+            Process.Kill();
+            throw;
+        }
     }
 
     private Window WaitForWindow() =>
@@ -109,6 +119,7 @@ public sealed partial class AppSession : IDisposable
         Process.Dispose();
         _app = FlaUI.Core.Application.Launch(StartWith(argument));
         Process = Process.GetProcessById(_app.ProcessId);
+        Leftovers.EndWithTheTests(Process);
     }
 
     /// <summary>Vuelve a coger la ventana, cuando se ve.</summary>

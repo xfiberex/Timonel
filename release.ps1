@@ -203,6 +203,8 @@ function Publish-Tag([string]$gh, [bool]$isPrivate, [string]$body, [string]$loca
     Show-Result $problems $isPrivate
 }
 
+. (Join-Path $root "tools\keep-awake.ps1")
+$awake = Set-KeepAwake
 Push-Location $root
 try {
     # ── 1. Comprobaciones ─────────────────────────────────────────────────
@@ -336,4 +338,5 @@ try {
     Die "El script ha fallado y se ha parado aquí: $_ ($($_.InvocationInfo.ScriptLineNumber))"
 } finally {
     Pop-Location
+    $null = Set-KeepAwake $awake
 }

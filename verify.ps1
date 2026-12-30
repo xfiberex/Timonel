@@ -21,57 +21,63 @@ function Step([string]$name, [scriptblock]$command) {
     if ($LASTEXITCODE -ne 0) { Write-Host "[X] $name" -ForegroundColor Red; exit 1 }
 }
 
-Step "Paquetes (los de packages.lock.json)" {
-    dotnet restore $solution --locked-mode -v q
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host "Si has cambiado un paquete o el SDK de .NET, ejecuta «dotnet restore --force-evaluate», mira qué cambia en los packages.lock.json y súbelos." -ForegroundColor Yellow
-        $global:LASTEXITCODE = 1
+. (Join-Path $PSScriptRoot "tools\keep-awake.ps1")
+$awake = Set-KeepAwake
+try {
+    Step "Paquetes (los de packages.lock.json)" {
+        dotnet restore $solution --locked-mode -v q
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "Si has cambiado un paquete o el SDK de .NET, ejecuta «dotnet restore --force-evaluate», mira qué cambia en los packages.lock.json y súbelos." -ForegroundColor Yellow
+            $global:LASTEXITCODE = 1
+        }
     }
-}
-Step "Compilación (advertencias = error)" { dotnet build $solution --no-restore --nologo -v q -warnaserror }
-Step "Formato" { dotnet format whitespace $solution --verify-no-changes --no-restore }
-Step "Estilo" { dotnet format style $solution --verify-no-changes --no-restore }
-Step "Analizadores" { dotnet format analyzers $solution --verify-no-changes --no-restore }
-Step "Pruebas unitarias" { dotnet test (Join-Path $PSScriptRoot "tests\Timonel.Tests") --nologo --no-build --blame-hang-timeout 5m --blame-hang-dump-type none }
+    Step "Compilación (advertencias = error)" { dotnet build $solution --no-restore --nologo -v q -warnaserror }
+    Step "Formato" { dotnet format whitespace $solution --verify-no-changes --no-restore }
+    Step "Estilo" { dotnet format style $solution --verify-no-changes --no-restore }
+    Step "Analizadores" { dotnet format analyzers $solution --verify-no-changes --no-restore }
+    Step "Pruebas unitarias" { dotnet test (Join-Path $PSScriptRoot "tests\Timonel.Tests") --nologo --no-build --blame-hang-timeout 5m --blame-hang-dump-type none }
 
-# Este comando devuelve 0 aunque encuentre algo: hay que mirar su salida.
-Step "Dependencias vulnerables" {
-    $script:report = dotnet list $solution package --vulnerable --include-transitive
-}
-if ($report -match '^\s*>\s') { $report; Write-Host "[X] Hay dependencias vulnerables." -ForegroundColor Red; exit 1 }
+    # Este comando devuelve 0 aunque encuentre algo: hay que mirar su salida.
+    Step "Dependencias vulnerables" {
+        $script:report = dotnet list $solution package --vulnerable --include-transitive
+    }
+    if ($report -match '^\s*>\s') { $report; Write-Host "[X] Hay dependencias vulnerables." -ForegroundColor Red; exit 1 }
 
-if ($Full) {
-    # Compilada en Debug, que es donde están el winget, el registro y la papelera de mentira.
-    $native = Join-Path $PSScriptRoot "src\Timonel\bin\Debug\nativa"
-    Step "App nativa" { dotnet publish (Join-Path $PSScriptRoot "src\Timonel\Timonel.csproj") -c Debug --nologo -v q -o $native }
+    if ($Full) {
+        # Compilada en Debug, que es donde están el winget, el registro y la papelera de mentira.
+        $native = Join-Path $PSScriptRoot "src\Timonel\bin\Debug\nativa"
+        Step "App nativa" { dotnet publish (Join-Path $PSScriptRoot "src\Timonel\Timonel.csproj") -c Debug --nologo -v q -o $native }
 
-    # Por grupos y a la vez, cada uno en su escritorio: así no se quitan el foco. El último es todo lo que no está en los demás.
-    Step "UI tests" {
-        $groups = @(@("DevelopmentTests", "HotkeyConflictTests", "ServicesTests"), @("ProcessesTests"), @("ProgramsTests", "StartupTests"), @("ConnectionsTests", "MeterTests"), @("TrayTests"))
-        $filters = @($groups | ForEach-Object { ($_ | ForEach-Object { "FullyQualifiedName~UiTests.$_" }) -join "|" })
-        $filters += ($groups | ForEach-Object { $_ } | ForEach-Object { "FullyQualifiedName!~UiTests.$_" }) -join "&"
-        $jobs = $filters | ForEach-Object {
-            Start-Job -ArgumentList $PSScriptRoot, $_, (Join-Path $native "Timonel.exe") -ScriptBlock {
-                param($root, $filter, $app)
-                $env:TIMONEL_APP = $app
-                & "$root\tools\run-hidden.ps1" "dotnet test `"$root\tests\Timonel.UiTests`" --nologo --no-build --blame-hang-timeout 5m --blame-hang-dump-type none --filter `"$filter`""
-                if ($LASTEXITCODE -ne 0) { throw "UI tests: $filter" }
+        # Por grupos y a la vez, cada uno en su escritorio: así no se quitan el foco. El último es todo lo que no está en los demás.
+        Step "UI tests" {
+            $groups = @(@("DevelopmentTests", "HotkeyConflictTests", "ServicesTests"), @("ProcessesTests"), @("ProgramsTests", "StartupTests"), @("ConnectionsTests", "MeterTests"), @("TrayTests"))
+            $filters = @($groups | ForEach-Object { ($_ | ForEach-Object { "FullyQualifiedName~UiTests.$_" }) -join "|" })
+            $filters += ($groups | ForEach-Object { $_ } | ForEach-Object { "FullyQualifiedName!~UiTests.$_" }) -join "&"
+            $jobs = $filters | ForEach-Object {
+                Start-Job -ArgumentList $PSScriptRoot, $_, (Join-Path $native "Timonel.exe") -ScriptBlock {
+                    param($root, $filter, $app)
+                    $env:TIMONEL_APP = $app
+                    & "$root\tools\run-hidden.ps1" "dotnet test `"$root\tests\Timonel.UiTests`" --nologo --no-build --blame-hang-timeout 5m --blame-hang-dump-type none --filter `"$filter`""
+                    if ($LASTEXITCODE -ne 0) { throw "UI tests: $filter" }
+                }
             }
-        }
-        $jobs | Wait-Job | Receive-Job -ErrorAction SilentlyContinue | Tee-Object -Variable output
-        $failed = @($jobs | Where-Object State -ne "Completed").Count
-        $jobs | Remove-Job
+            $jobs | Wait-Job | Receive-Job -ErrorAction SilentlyContinue | Tee-Object -Variable output
+            $failed = @($jobs | Where-Object State -ne "Completed").Count
+            $jobs | Remove-Job
 
-        # Al final y por su nombre: con tantos grupos, lo que falló queda muy arriba.
-        if ($failed) {
-            Write-Host "Han fallado:" -ForegroundColor Red
-            $output | Select-String '(\S+) \[FAIL\]' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique |
-                ForEach-Object { Write-Host "    $_" -ForegroundColor Red }
+            # Al final y por su nombre: con tantos grupos, lo que falló queda muy arriba.
+            if ($failed) {
+                Write-Host "Han fallado:" -ForegroundColor Red
+                $output | Select-String '(\S+) \[FAIL\]' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique |
+                    ForEach-Object { Write-Host "    $_" -ForegroundColor Red }
+            }
+            $global:LASTEXITCODE = $failed
         }
-        $global:LASTEXITCODE = $failed
+    } else {
+        Write-Host "[!] UI tests no ejecutados (usa -Full)." -ForegroundColor Yellow
     }
-} else {
-    Write-Host "[!] UI tests no ejecutados (usa -Full)." -ForegroundColor Yellow
-}
 
-Write-Host "[OK] Verificación completada." -ForegroundColor Green
+    Write-Host "[OK] Verificación completada." -ForegroundColor Green
+} finally {
+    $null = Set-KeepAwake $awake
+}
