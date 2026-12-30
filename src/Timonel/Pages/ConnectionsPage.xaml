@@ -26,18 +26,13 @@
             Text="{controls:T Es='Conexiones', En='Connections'}" />
 
         <StackPanel Grid.Row="1" Spacing="12">
-            <Grid ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+            <controls:FlowPanel LineSpacing="4" Spacing="12">
                 <SelectorBar x:Name="ViewBar" Margin="-12,0,0,0" SelectionChanged="OnViewChanged">
                     <SelectorBarItem AutomationProperties.AutomationId="ViewConnections" Text="{controls:T Es='Conexiones', En='Connections'}" />
                     <SelectorBarItem AutomationProperties.AutomationId="ViewPorts" Text="{controls:T Es='Puertos abiertos', En='Open ports'}" />
                     <SelectorBarItem AutomationProperties.AutomationId="ViewRemote" Text="{controls:T Es='Escritorio remoto', En='Remote Desktop'}" />
                 </SelectorBar>
                 <TextBlock
-                    Grid.Column="1"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Center"
                     AutomationProperties.AutomationId="Summary"
@@ -46,24 +41,19 @@
                     TextTrimming="CharacterEllipsis"
                     TextWrapping="NoWrap"
                     ToolTipService.ToolTip="{x:Bind ViewModel.Summary, Mode=OneWay}" />
-            </Grid>
-            <Grid ColumnSpacing="8" Visibility="{x:Bind ViewModel.HasSearch, Mode=OneWay}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="100*" MaxWidth="360" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+            </controls:FlowPanel>
+            <controls:FlowPanel Visibility="{x:Bind ViewModel.HasSearch, Mode=OneWay}">
                 <AutoSuggestBox
                     x:Name="SearchBox"
+                    MaxWidth="360"
+                    controls:FlowPanel.FillFrom="100"
                     AutomationProperties.AutomationId="Search"
                     AutomationProperties.Name="{x:Bind local:ConnectionsPage.SearchName(ViewModel.View), Mode=OneWay}"
                     PlaceholderText="{x:Bind local:ConnectionsPage.SearchHint(ViewModel.View), Mode=OneWay}"
                     QueryIcon="Find"
                     Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <ComboBox
-                    Grid.Column="1"
-                    MinWidth="180"
+                    MinWidth="166"
                     AutomationProperties.AutomationId="Filter"
                     AutomationProperties.Name="{controls:T Es='Qué conexiones enseñar', En='Which connections to show'}"
                     ItemsSource="{x:Bind vm:ConnectionsViewModel.FilterNames}"
@@ -71,7 +61,7 @@
                     Visibility="{x:Bind ViewModel.IsConnections, Mode=OneWay}" />
                 <!-- Se queda con el foco mientras espera: si pasara a la lista, parecería que se está usando y no se ordenaría. -->
                 <Button
-                    Grid.Column="3"
+                    HorizontalAlignment="Right"
                     AllowFocusWhenDisabled="True"
                     AutomationProperties.AutomationId="Measure"
                     Click="OnMeasureClick"
@@ -79,7 +69,7 @@
                     IsEnabled="{x:Bind local:ConnectionsPage.Not(ViewModel.IsStarting), Mode=OneWay}"
                     ToolTipService.ToolTip="{controls:T Es='Cuánto recibe y envía cada programa. Windows pide permiso, y se para al salir de esta sección.', En='How much each program receives and sends. Windows asks for permission, and it stops when you leave this section.'}"
                     Visibility="{x:Bind ViewModel.IsConnections, Mode=OneWay}" />
-            </Grid>
+            </controls:FlowPanel>
             <TextBlock
                 Style="{StaticResource DetailStyle}"
                 Text="{x:Bind local:ConnectionsPage.Help(ViewModel.View), Mode=OneWay}"
@@ -244,14 +234,15 @@
                                         TextTrimming="CharacterEllipsis"
                                         Text="{x:Bind Name, Mode=OneWay}"
                                         ToolTipService.ToolTip="{x:Bind local:ProcessesPage.NameTip(Name, Detail), Mode=OneWay}" />
-                                    <!-- Si no caben los dos se corta el nombre: la dirección es a lo que se viene. -->
+                                    <!-- Se mide antes que el nombre, así que su tope es el que le guarda sitio a él. -->
                                     <TextBlock
                                         Grid.Column="3"
-                                        MaxWidth="300"
+                                        MaxWidth="{x:Bind Columns.Detail, Mode=OneWay}"
                                         VerticalAlignment="Center"
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                         Text="{x:Bind Detail, Mode=OneWay}"
-                                        TextTrimming="CharacterEllipsis" />
+                                        TextTrimming="CharacterEllipsis"
+                                        ToolTipService.ToolTip="{x:Bind local:ProcessesPage.NameTip(Name, Detail), Mode=OneWay}" />
                                 </Grid>
                                 <TextBlock
                                     Grid.Column="1"
@@ -260,7 +251,8 @@
                                     VerticalAlignment="Center"
                                     Text="{x:Bind PortText, Mode=OneWay}"
                                     TextAlignment="Right"
-                                    TextTrimming="CharacterEllipsis" />
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTipService.ToolTip="{x:Bind local:ConnectionsPage.PortTip(PortText, ProtocolText), Mode=OneWay}" />
                                 <TextBlock
                                     Grid.Column="2"
                                     Width="{x:Bind Columns.Protocol, Mode=OneWay}"
@@ -289,7 +281,8 @@
                                     Padding="12,0,4,0"
                                     VerticalAlignment="Center"
                                     Text="{x:Bind StateText, Mode=OneWay}"
-                                    TextTrimming="CharacterEllipsis" />
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTipService.ToolTip="{x:Bind local:ProcessesPage.PortTip(StateText), Mode=OneWay}" />
                                 <TextBlock
                                     Grid.Column="6"
                                     Width="{x:Bind Columns.Rate, Mode=OneWay}"

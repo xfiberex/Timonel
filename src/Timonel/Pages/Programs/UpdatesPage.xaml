@@ -15,7 +15,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel Spacing="12">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <controls:FlowPanel>
                 <Button
                     x:Name="CheckButton"
                     AutomationProperties.AutomationId="CheckUpdates"
@@ -45,7 +45,7 @@
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
-            </StackPanel>
+            </controls:FlowPanel>
             <TextBlock
                 AutomationProperties.AutomationId="Summary"
                 controls:Accessible.Announces="True"
@@ -98,7 +98,7 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="3*" />
                                     <ColumnDefinition Width="2*" />
-                                    <ColumnDefinition Width="56" />
+                                    <ColumnDefinition Width="{controls:Scaled Width=56}" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{x:Bind Update.Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Update.Name}" />

@@ -46,7 +46,7 @@ public sealed class AccessibilityTests
 
         var connections = new ConnectionColumns { Scale = 2 };
         connections.Fit(1000);
-        Assert.Equal((144, 352, 0, 0), (connections.Port, connections.Place, connections.Direction, connections.State));
+        Assert.Equal((144, 240, 0, 0), (connections.Port, connections.Place, connections.Direction, connections.State));
     }
 
     private static string Percent(double value) => $"{value.ToString("0", CultureInfo.InvariantCulture)} %";

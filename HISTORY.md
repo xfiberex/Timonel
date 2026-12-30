@@ -32,6 +32,9 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
 - 2026-12-29 · AUD-011 · **Cerrada.** El nombre de la fila dice «plegado», «desplegado» o «dentro de…», y el cambio se anuncia. No se expone el patrón ExpandCollapse, que era la opción mejor del informe.
 - 2026-12-29 · AUD-012 · **Cerrada.** El nombre de cada gráfica lleva ahora, media y máximo, y con las flechas se recorren y se dicen los valores.
 - 2026-12-29 · AUD-013 · **Cerrada.** Alturas mínimas, y columnas, tarjetas y menú que crecen con el tamaño de texto; las que no caben se quitan como en una ventana estrecha. Visto en capturas con las letras al doble en una copia, no con el ajuste de Windows.
+- 2026-12-29 · AUD-014 · **Cerrada.** El resumen baja a su propia línea cuando no cabe junto a las pestañas, también en Conexiones, y si aun así no cabe se corta con puntos y se lee entero en su globo. Un UI test comprueba en los dos idiomas, con la ventana al mínimo, que pestañas, resumen y botones se ven enteros y no se pisan; con la versión anterior falla.
+- 2026-12-29 · AUD-015 · **Cerrada.** Un panel propio, `FlowPanel`, baja a otra línea lo que no cabe, en las cinco barras de botones, los enlaces de Ajustes y los buscadores de Procesos y Conexiones. El `WrapPanel` de WinUI sigue siendo experimental. Lo cubre el mismo UI test, y otro en Programas con «Actualizar 3».
+- 2026-12-29 · AUD-016 · **Cerrada.** En estrecho se quitan o encogen columnas en las tres vistas, y lo que va junto al nombre tiene un tope calculado, así que al nombre le quedan siempre unas diez letras. Al medir se queda el total. Una prueba lo recorre de 412 a 1600 de ancho, midiendo y sin medir, a tamaño normal y con el texto al doble.
 
 ## Tier 2 · Medio
 
@@ -232,6 +235,30 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
   - **Ubicación:** `src/Timonel/Pages/ProcessesPage.xaml:218`
   - **Qué hacer:** `MinHeight` en lugar de `Height`; anchos multiplicados por `UISettings.TextScaleFactor` en las clases de columnas (ya son un solo sitio en Procesos); tarjetas con `MinHeight`.
   - **Criterio de aceptación:** con el texto al 200 %, ninguna fila, cifra o tarjeta aparece cortada en Procesos, Conexiones, Servicios, Arranque y Rendimiento.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-014 · En una ventana estrecha, el resumen de Desarrollo se escribe encima de las pestañas**
+  - **Área:** UI/UX · **Severidad:** Medio · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Pages/ProcessesPage.xaml:28-41`
+  - **Qué hacer:** dos columnas, como ya hace Conexiones (`ConnectionsPage.xaml:28-47`), con `TextTrimming` y `ToolTip`; o bajar el resumen a su propia línea.
+  - **Criterio de aceptación:** a 500 px, en español e inglés, las cuatro pestañas se leen enteras y no hay texto superpuesto.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-015 · Las barras de botones no se ajustan: en la ventana mínima hay acciones fuera de la vista**
+  - **Área:** UI/UX · **Severidad:** Medio · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Pages/Cleanup/LargeFilesPage.xaml:17`
+  - **Qué hacer:** `CommandBar` con desbordamiento, o un panel que parta línea.
+  - **Criterio de aceptación:** a 500 px, en los dos idiomas y con un número en «Actualizar N», todos los botones se ven o están en un menú de desbordamiento.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-29
+- [x] **AUD-016 · En Conexiones, con la ventana estrecha, el nombre del programa no cabe**
+  - **Área:** UI/UX · **Severidad:** Medio · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Core/ViewModels/ConnectionRow.cs:54-58`
+  - **Qué hacer:** en `Update()`, quitar o estrechar `Protocol` y `Place` por debajo de unos 500 px de lista y dar `MinWidth` a la columna del nombre.
+  - **Criterio de aceptación:** a 500 px, las tres vistas enseñan al menos 10 caracteres del nombre.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
   - **Cierre:** 2026-12-29

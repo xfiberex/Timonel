@@ -26,7 +26,7 @@
             Text="{controls:T Es='Procesos', En='Processes'}" />
 
         <StackPanel Grid.Row="1" Spacing="12">
-            <Grid>
+            <controls:FlowPanel LineSpacing="4" Spacing="12">
                 <SelectorBar x:Name="ViewBar" Margin="-12,0,0,0" SelectionChanged="OnViewChanged">
                     <SelectorBarItem x:Name="AllItem" AutomationProperties.AutomationId="ViewAll" Text="{controls:T Es='Todos', En='All'}" />
                     <SelectorBarItem x:Name="DevelopmentItem" AutomationProperties.AutomationId="ViewDevelopment" Text="{controls:T Es='Desarrollo', En='Development'}" />
@@ -38,18 +38,16 @@
                     VerticalAlignment="Center"
                     AutomationProperties.AutomationId="Summary"
                     Style="{StaticResource DetailStyle}"
-                    Text="{x:Bind ViewModel.Summary, Mode=OneWay}" />
-            </Grid>
-            <Grid ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="100*" MaxWidth="360" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+                    Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.Summary, Mode=OneWay}" />
+            </controls:FlowPanel>
+            <controls:FlowPanel>
                 <AutoSuggestBox
                     x:Name="SearchBox"
+                    MaxWidth="360"
+                    controls:FlowPanel.FillFrom="120"
                     AutomationProperties.AutomationId="Search"
                     AutomationProperties.Name="{controls:T Es='Buscar procesos por nombre, proyecto, PID o puerto', En='Search processes by name, project, PID, or port'}"
                     PlaceholderText="{controls:T Es='Nombre, proyecto, PID o puerto', En='Name, project, PID, or port'}"
@@ -57,20 +55,18 @@
                     Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <Button
                     x:Name="CloseButton"
-                    Grid.Column="2"
+                    HorizontalAlignment="Right"
                     AutomationProperties.AutomationId="CloseProcess"
                     Click="OnCloseClick"
                     Content="{controls:T Es='Finalizar tarea', En='End task'}"
                     IsEnabled="False" />
                 <Button
                     x:Name="CloseAllButton"
-                    Grid.Column="3"
                     AutomationProperties.AutomationId="CloseAll"
                     Click="OnCloseAllClick"
                     Content="{controls:T Es='Cerrar todos', En='Close all'}"
                     Visibility="{x:Bind ViewModel.IsDevelopment, Mode=OneWay}" />
                 <Button
-                    Grid.Column="4"
                     AutomationProperties.AutomationId="More"
                     AutomationProperties.Name="{controls:T Es='Más opciones', En='More options'}"
                     ToolTipService.ToolTip="{controls:T Es='Más opciones', En='More options'}">
@@ -82,7 +78,7 @@
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
-            </Grid>
+            </controls:FlowPanel>
             <InfoBar
                 Title="{controls:T Es='No se pudo leer la lista de procesos', En='Couldn’t read the list of processes'}"
                 IsClosable="False"

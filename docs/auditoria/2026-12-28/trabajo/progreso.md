@@ -179,4 +179,12 @@ AUD-010: las teclas se comprobaron enviándolas a la ventana, en Inicio, Rendimi
 
 **Sin comprobar:** oírlo con Narrador, y el ajuste «Tamaño del texto» de Windows de verdad.
 
-**Siguiente acción:** tanda 6, ventana estrecha: AUD-014, AUD-015 y AUD-016, mirando también el texto al doble: en Conexiones la dirección tapa el nombre, y el buscador se queda sin sitio. Después, las de gravedad Bajo, junto al archivo que toquen. Las propuestas no se han pedido.
+## Fase 2 · Tanda 6
+
+Ventana estrecha: AUD-014, AUD-015 y AUD-016. En la conversación principal, sin subagentes. `verify.ps1 -Full` en verde (592 y 73). Los UI tests nuevos se pasaron también contra la app de la tanda 5, y fallan.
+
+Visto en capturas a la mínima en los dos idiomas, a tamaño normal y con todas las letras al doble en una copia. De paso: el alto mínimo pasa de 400 a 480, porque las líneas nuevas le quitaban sitio a las listas (AUD-057 sigue abierta); la palabra «Mayor» de Actualizaciones ya no se corta con el texto grande, y los títulos de Ajustes bajan de línea.
+
+**Sin comprobar:** Escritorio remoto con una sesión de verdad: sus anchos solo están calculados, y al medir el consumo en estrecho tampoco hay captura.
+
+**Siguiente acción:** las 82 de gravedad Bajo, por tandas y agrupadas por el archivo que toquen. Las propuestas no se han pedido.

@@ -395,6 +395,30 @@ public sealed class ConnectionsTests
         Assert.Equal("1 KB", _viewModel.Rows[0].TotalText);
     }
 
+    /// <summary>La lista mide 412 en la ventana más estrecha. De ahí, 92 son márgenes, icono y separaciones, y diez letras piden unos 76.</summary>
+    [Theory]
+    [InlineData(ConnectionView.Connections, false, 1)]
+    [InlineData(ConnectionView.Connections, true, 1)]
+    [InlineData(ConnectionView.Ports, false, 1)]
+    [InlineData(ConnectionView.RemoteDesktop, false, 1)]
+    [InlineData(ConnectionView.Connections, false, 2)]
+    [InlineData(ConnectionView.Connections, true, 2)]
+    [InlineData(ConnectionView.Ports, false, 2)]
+    [InlineData(ConnectionView.RemoteDesktop, false, 2)]
+    public async Task Name_KeepsItsRoom_WhateverTheWidth(ConnectionView view, bool isMeasuring, double scale)
+    {
+        if (isMeasuring) await StartAsync();
+        _viewModel.Show(view);
+        ConnectionColumns columns = _viewModel.Columns;
+        columns.Scale = scale;
+        for (double width = 412 * scale; width <= 1600 * scale; width++)
+        {
+            columns.Fit(width);
+            double name = width - 92 - columns.Detail - columns.Port - columns.Protocol - columns.Place - columns.Direction - columns.State - (2 * columns.Rate) - columns.Total;
+            Assert.True(name >= 76 * scale, $"Con {width} al nombre le quedan {name}.");
+        }
+    }
+
     private async Task StartAsync()
     {
         await _viewModel.RefreshAsync();

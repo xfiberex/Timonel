@@ -35,6 +35,9 @@ public sealed partial class ConnectionsPage : Page
         _ => T("Dónde", "Where"),
     };
 
+    /// <summary>En una ventana estrecha no hay columna del protocolo, y se dice aquí.</summary>
+    public static string? PortTip(string port, string protocol) => port.Length == 0 ? null : protocol.Length == 0 ? port : $"{port} · {protocol}";
+
     public static string SearchHint(ConnectionView view) => view == ConnectionView.Ports
         ? T("Programa o puerto", "Program or port")
         : T("Programa, dirección o puerto", "Program, address, or port");

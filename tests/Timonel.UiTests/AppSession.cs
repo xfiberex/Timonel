@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 using FlaUI.Core.AutomationElements;
@@ -216,6 +217,39 @@ public sealed partial class AppSession : IDisposable
             return true;
         },
         $"No se puede abrir {section}.");
+
+    /// <summary>
+    /// Estrecha la ventana al mínimo y comprueba que cada uno se ve entero, igual de ancho que con sitio de sobra, y que ninguno pisa a
+    /// otro.
+    /// </summary>
+    public void AssertFitWhenNarrow(params string[] ids)
+    {
+        Window.Patterns.Transform.Pattern.Resize(1600, 900);
+        Rectangle[] wide = [];
+        Until(() => (wide = Places()).All(r => r.Width > 0), "No están todos.");
+        Window.Patterns.Transform.Pattern.Resize(500, 400);
+
+        string problem = "";
+        bool fits = Retry.WhileFalse(() => (problem = Describe(Places())).Length == 0, TimeSpan.FromSeconds(5), ignoreException: true).Result;
+        Assert.True(fits, problem);
+
+        Rectangle[] Places() => [.. ids.Select(id => Find(id).BoundingRectangle)];
+
+        string Describe(Rectangle[] narrow)
+        {
+            Rectangle window = Window.BoundingRectangle;
+            for (int i = 0; i < ids.Length; i++)
+            {
+                // Solo encogen el buscador y el resumen.
+                int least = ids[i] is "Search" or "Summary" ? 100 : wide[i].Width - 1;
+                if (narrow[i].Width < least || narrow[i].Right > window.Right || narrow[i].Bottom > window.Bottom) return $"{ids[i]} no se ve entero.";
+                int other = Array.FindIndex(narrow, i + 1, r => r.IntersectsWith(narrow[i]));
+                if (other >= 0) return $"{ids[i]} y {ids[other]} se pisan.";
+            }
+
+            return "";
+        }
+    }
 
     /// <param name="condition">Lo que tiene que llegar a cumplirse.</param>
     /// <param name="otherwise">Qué decir si no llega.</param>

@@ -50,18 +50,19 @@ public sealed class AccessibilityTests : IDisposable
     }
 
     /// <summary>Sin nada que coja el foco, lo que queda bajo el borde solo se vería con el ratón.</summary>
-    [Theory]
-    [InlineData("home")]
-    [InlineData("performance")]
-    public void Page_CanBeReached_OnlyWhenItDoesNotFit(string section)
+    [Fact]
+    public void Page_CanBeReached_OnlyWhenItDoesNotFit()
     {
-        _session.Open(section);
-        AutomationElement page = _session.Find("PageScroll");
-        _session.Window.Patterns.Transform.Pattern.Resize(500, 400);
-        AppSession.Until(() => page.Patterns.Scroll.Pattern.VerticallyScrollable.Value && page.Properties.IsKeyboardFocusable.Value, "Con la ventana pequeña no se llega con el teclado.");
-        if (section != "home") return;
+        _session.Window.Patterns.Transform.Pattern.Resize(500, 480);
+        _session.Open("performance");
+        AppSession.Until(() => IsScrollable && IsFocusable, "Con la ventana pequeña no se llega con el teclado.");
 
-        _session.Window.Patterns.Transform.Pattern.Resize(1100, 1000);
-        AppSession.Until(() => !page.Patterns.Scroll.Pattern.VerticallyScrollable.Value && !page.Properties.IsKeyboardFocusable.Value, "Se para en ella sin nada que desplazar.");
+        // Inicio cabe entero también en la ventana más pequeña.
+        _session.Open("home");
+        AppSession.Until(() => _session.Find("PageTitle").Name == "Inicio" && !IsScrollable && !IsFocusable, "Se para en ella sin nada que desplazar.");
     }
+
+    private bool IsScrollable => _session.Find("PageScroll").Patterns.Scroll.Pattern.VerticallyScrollable.Value;
+
+    private bool IsFocusable => _session.Find("PageScroll").Properties.IsKeyboardFocusable.Value;
 }

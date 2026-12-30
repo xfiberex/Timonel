@@ -7,6 +7,15 @@ namespace Timonel.Core.ViewModels;
 /// <summary>Los anchos de las columnas de la página Conexiones, que cambian con el de la ventana.</summary>
 public sealed partial class ConnectionColumns : ObservableObject, IScaledColumns
 {
+    /// <summary>Lo que gasta cada fila antes del nombre: los márgenes, el botón de desplegar, el icono y las separaciones.</summary>
+    private const double Fixed = 92;
+
+    /// <summary>El sitio que se le guarda al nombre: unas diez letras.</summary>
+    private const double NameRoom = 80;
+
+    /// <summary>Con menos no se lee nada, y es mejor dárselo al nombre.</summary>
+    private const double LeastDetail = 60;
+
     private double _width = 790;
 
     /// <inheritdoc />
@@ -45,6 +54,10 @@ public sealed partial class ConnectionColumns : ObservableObject, IScaledColumns
     [ObservableProperty]
     public partial double Total { get; private set; }
 
+    /// <summary>Lo más que puede ocupar lo que va junto al nombre: la dirección, el PID o el equipo.</summary>
+    [ObservableProperty]
+    public partial double Detail { get; private set; } = 300;
+
     /// <summary>En una ventana estrecha se quedan las que contestan con quién y por dónde.</summary>
     public void Fit(double width)
     {
@@ -64,13 +77,24 @@ public sealed partial class ConnectionColumns : ObservableObject, IScaledColumns
         // Al medir, el sentido y el estado dejan su sitio al consumo si no caben todos.
         double width = _width / Scale;
         bool hasRoom = width >= (_isMeasuring ? 1000 : 640);
-        Port = Scale * (_view == ConnectionView.RemoteDesktop ? 0 : 72);
-        Protocol = Scale * (_view == ConnectionView.Ports ? 90 : 0);
-        Place = Scale * (_view == ConnectionView.RemoteDesktop ? 220 : _isMeasuring && width < 640 ? 0 : 176);
+
+        // Por debajo de esto, el nombre del programa no cabría. Al medir se queda el total, que es por lo que se ordena.
+        bool isNarrow = width < (_view == ConnectionView.Connections && !_isMeasuring ? 500 : 590);
+        Port = Scale * (_view == ConnectionView.RemoteDesktop ? 0 : isNarrow ? 60 : 72);
+        Protocol = Scale * (_view == ConnectionView.Ports && !isNarrow ? 90 : 0);
+        Place = Scale * (_view switch
+        {
+            ConnectionView.RemoteDesktop => isNarrow ? 136 : 220,
+            ConnectionView.Ports => isNarrow ? 142 : 176,
+            _ => isNarrow || (_isMeasuring && width < 640) ? 0 : hasRoom ? 176 : 120,
+        });
         Direction = Scale * (_view == ConnectionView.Connections && hasRoom ? 90 : 0);
-        State = Scale * (_view == ConnectionView.Ports || (!hasRoom && _view == ConnectionView.Connections) ? 0 : 120);
-        Rate = Scale * (_isMeasuring ? 90 : 0);
+        State = Scale * (_view == ConnectionView.RemoteDesktop ? isNarrow ? 96 : 120 : _view == ConnectionView.Connections && hasRoom ? 120 : 0);
+        Rate = Scale * (_isMeasuring && !isNarrow ? 90 : 0);
         Total = Scale * (_isMeasuring ? 84 : 0);
+
+        double detail = _width - Fixed - (Scale * NameRoom) - Port - Protocol - Place - Direction - State - (2 * Rate) - Total;
+        Detail = detail < Scale * LeastDetail ? 0 : Math.Min(detail, Scale * 300);
     }
 }
 

@@ -15,7 +15,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel Spacing="12">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <controls:FlowPanel>
                 <Button
                     x:Name="FindButton"
                     AutomationProperties.AutomationId="FindLarge"
@@ -38,7 +38,7 @@
                     Click="OnRecycleClick"
                     Content="{controls:T Es='Enviar a la papelera', En='Move to Recycle Bin'}"
                     IsEnabled="False" />
-            </StackPanel>
+            </controls:FlowPanel>
             <Grid ColumnSpacing="12" Visibility="{x:Bind local:TemporaryPage.HasText(ViewModel.Working), Mode=OneWay}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />

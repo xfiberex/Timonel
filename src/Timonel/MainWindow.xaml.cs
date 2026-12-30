@@ -20,7 +20,7 @@ public sealed partial class MainWindow : Window
     private const int DesignWidth = 1120;
     private const int DesignHeight = 740;
     private const int MinWidth = 500;
-    private const int MinHeight = 400;
+    private const int MinHeight = 480;
     private const int Margin = 16;
     private const int PaneWidth = 240;
 

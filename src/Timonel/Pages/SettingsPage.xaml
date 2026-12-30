@@ -36,7 +36,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{controls:T Es='Idioma', En='Language'}" />
+                        <TextBlock Text="{controls:T Es='Idioma', En='Language'}" TextWrapping="Wrap" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
                             Text="{controls:T Es='El cambio se aplica al volver a abrir Timonel.', En='The change applies the next time you open Timonel.'}"
@@ -60,7 +60,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{controls:T Es='Seguir en la bandeja al cerrar la ventana', En='Keep running in the tray when I close the window'}" />
+                        <TextBlock Text="{controls:T Es='Seguir en la bandeja al cerrar la ventana', En='Keep running in the tray when I close the window'}" TextWrapping="Wrap" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
                             Text="{controls:T Es='Timonel se queda junto al reloj, y el Auto-Kill, el atajo y los avisos no paran. Para cerrarlo del todo, pulsa su icono con el botón derecho y elige Salir.', En='Timonel stays next to the clock, so Auto-Kill, the shortcut, and notifications don’t stop. To close it for good, right-click its icon and choose Exit.'}"
@@ -82,7 +82,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{controls:T Es='Abrir con Windows', En='Open with Windows'}" />
+                        <TextBlock Text="{controls:T Es='Abrir con Windows', En='Open with Windows'}" TextWrapping="Wrap" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
                             Text="{controls:T Es='Timonel se abre al iniciar sesión. Si sigue en la bandeja al cerrar la ventana, se abre directamente allí, sin enseñarla.', En='Timonel opens when you sign in. If it keeps running in the tray when you close the window, it opens straight there, without showing it.'}"
@@ -109,7 +109,7 @@
             <Border Style="{StaticResource CardStyle}">
                 <StackPanel Spacing="12">
                     <StackPanel>
-                        <TextBlock Text="{controls:T Es='Programas de desarrollo', En='Development programs'}" />
+                        <TextBlock Text="{controls:T Es='Programas de desarrollo', En='Development programs'}" TextWrapping="Wrap" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
                             Text="{controls:T Es='De fábrica: Node, Python, .NET, Java, Deno y Bun. Añade aquí otros, como el ejecutable de tu propia API.', En='Built in: Node, Python, .NET, Java, Deno, and Bun. Add others here, such as the executable of your own API.'}"
@@ -245,7 +245,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{controls:T Es='Atajo global para cerrar todo lo de desarrollo', En='Global shortcut to close everything in Development'}" />
+                        <TextBlock Text="{controls:T Es='Atajo global para cerrar todo lo de desarrollo', En='Global shortcut to close everything in Development'}" TextWrapping="Wrap" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
                             Text="{controls:T Es='Funciona desde cualquier programa mientras Timonel esté abierto. Hay que pulsarlo dos veces en tres segundos: la primera solo avisa.', En='Works from any program while Timonel is open. Press it twice within three seconds: the first press only warns you.'}"
@@ -285,7 +285,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{controls:T Es='Instalar en silencio', En='Install silently'}" />
+                        <TextBlock Text="{controls:T Es='Instalar en silencio', En='Install silently'}" TextWrapping="Wrap" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
                             Text="{controls:T Es='Al instalar, actualizar o desinstalar, no salen las ventanas de cada programa. Apágalo si quieres elegir sus opciones.', En='Each program’s own windows don’t appear when installing, updating, or uninstalling. Turn this off if you want to choose their options.'}"
@@ -306,7 +306,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{controls:T Es='Pedir permiso una sola vez', En='Ask for permission only once'}" />
+                        <TextBlock Text="{controls:T Es='Pedir permiso una sola vez', En='Ask for permission only once'}" TextWrapping="Wrap" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
                             Text="{controls:T Es='Al instalar o actualizar varios programas, Windows pregunta una vez y no con cada uno. A cambio, corren como administrador también los instaladores que no lo necesitan. Solo funciona si tu cuenta es de administrador.', En='When you install or update several programs, Windows asks once instead of once per program. In exchange, installers that don’t need it also run as administrator. It only works if yours is an administrator account.'}"
@@ -327,7 +327,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{controls:T Es='Avisar de las actualizaciones', En='Notify me about updates'}" />
+                        <TextBlock Text="{controls:T Es='Avisar de las actualizaciones', En='Notify me about updates'}" TextWrapping="Wrap" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
                             Text="{controls:T Es='Pregunta a winget una vez al día y te avisa de lo nuevo. Funciona mientras Timonel esté abierto, también minimizado o en la bandeja.', En='Asks winget once a day and tells you what’s new. It works while Timonel is open, even when minimized or in the tray.'}"
@@ -379,7 +379,7 @@
                                 Visibility="Collapsed" />
                         </StackPanel>
                     </Grid>
-                    <StackPanel Margin="-12,0,0,0" Orientation="Horizontal">
+                    <controls:FlowPanel Margin="-12,0,0,0" LineSpacing="0" Spacing="0">
                         <HyperlinkButton
                             AutomationProperties.AutomationId="Support"
                             Content="{controls:T Es='Apoyar el proyecto', En='Support the project'}"
@@ -387,7 +387,7 @@
                             ToolTipService.ToolTip="{controls:T Es='Un donativo por PayPal, si te apetece. No desbloquea nada', En='A PayPal donation, if you feel like it. It doesn’t unlock anything'}" />
                         <HyperlinkButton Content="{controls:T Es='Código en GitHub', En='Code on GitHub'}" NavigateUri="{x:Bind local:SettingsPage.RepositoryUri}" />
                         <HyperlinkButton Content="{controls:T Es='Novedades', En='What’s new'}" NavigateUri="{x:Bind local:SettingsPage.ReleasesUri}" />
-                    </StackPanel>
+                    </controls:FlowPanel>
                     <TextBlock
                         Style="{StaticResource DetailStyle}"
                         Text="{controls:T Es='Software libre con licencia GPL v3.0, sin ninguna garantía.', En='Free software under the GPL v3.0 license, with no warranty.'}"
@@ -401,7 +401,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{controls:T Es='Avisar de las versiones nuevas de Timonel', En='Notify me about new versions of Timonel'}" />
+                        <TextBlock Text="{controls:T Es='Avisar de las versiones nuevas de Timonel', En='Notify me about new versions of Timonel'}" TextWrapping="Wrap" />
                         <TextBlock
                             Style="{StaticResource DetailStyle}"
                             Text="{controls:T Es='Pregunta a GitHub al abrirse y una vez al día. No envía nada tuyo, y no instala nada sin que lo pidas.', En='Asks GitHub when it opens and once a day. It doesn’t send anything of yours, and it never installs anything unless you ask.'}"

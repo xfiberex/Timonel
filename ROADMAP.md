@@ -107,12 +107,12 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su com
 |---|---|---|---|
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 0 | 1 | — |
-| 2 · Medio | 3 | 25 | 3 · 0 · 0 |
+| 2 · Medio | 0 | 28 | — |
 | 3 · Bajo | 82 | 1 | 70 · 12 · 0 |
 | 4 · Propuestas | 21 | 1 | 16 · 5 · 0 |
-| **Total** | **106** | **28** | **89 · 17 · 0** |
+| **Total** | **103** | **31** | **86 · 17 · 0** |
 
-**Abiertas por área:** UI/UX 20 · Refactorización 19 · Seguridad 10 · Arquitectura 10 · Accesibilidad 9 · Documentación 9 · DevOps 8 · Rendimiento 7 · Código 6 · QA 6 · Redacción 2
+**Abiertas por área:** Refactorización 19 · UI/UX 17 · Seguridad 10 · Arquitectura 10 · Accesibilidad 9 · Documentación 9 · DevOps 8 · Rendimiento 7 · Código 6 · QA 6 · Redacción 2
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -125,27 +125,8 @@ Sin tareas abiertas.
 
 ## Tier 2 · Medio
 
-- [ ] **AUD-014 · En una ventana estrecha, el resumen de Desarrollo se escribe encima de las pestañas**
-  - **Área:** UI/UX · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/ProcessesPage.xaml:28-41`
-  - **Qué hacer:** dos columnas, como ya hace Conexiones (`ConnectionsPage.xaml:28-47`), con `TextTrimming` y `ToolTip`; o bajar el resumen a su propia línea.
-  - **Criterio de aceptación:** a 500 px, en español e inglés, las cuatro pestañas se leen enteras y no hay texto superpuesto.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-015 · Las barras de botones no se ajustan: en la ventana mínima hay acciones fuera de la vista**
-  - **Área:** UI/UX · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/Cleanup/LargeFilesPage.xaml:17`
-  - **Qué hacer:** `CommandBar` con desbordamiento, o un panel que parta línea.
-  - **Criterio de aceptación:** a 500 px, en los dos idiomas y con un número en «Actualizar N», todos los botones se ven o están en un menú de desbordamiento.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-016 · En Conexiones, con la ventana estrecha, el nombre del programa no cabe**
-  - **Área:** UI/UX · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/ViewModels/ConnectionRow.cs:54-58`
-  - **Qué hacer:** en `Update()`, quitar o estrechar `Protocol` y `Place` por debajo de unos 500 px de lista y dar `MinWidth` a la columna del nombre.
-  - **Criterio de aceptación:** a 500 px, las tres vistas enseñan al menos 10 caracteres del nombre.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
+Sin tareas abiertas.
+
 ## Tier 3 · Bajo
 
 - [ ] **AUD-030 · Al cerrar un programa, si el proceso más antiguo ya no estaba, se dice que «alguno sigue abierto»**
@@ -340,7 +321,7 @@ Sin tareas abiertas.
 - [ ] **AUD-057 · En la ventana mínima las listas quedan en dos o tres filas y la ayuda de búsqueda se corta**
   - **Área:** UI/UX · **Severidad:** Bajo · **Esfuerzo:** Medio
   - **Ubicación:** `src/Timonel/MainWindow.xaml.cs:24-25`
-  - **Qué hacer:** con poca altura, compactar (título menor, menos márgenes) o subir el mínimo; marcador corto en ventana estrecha.
+  - **Qué hacer:** con poca altura, compactar (título menor, menos márgenes) o subir el mínimo (desde la tanda 6 es de 500×480); marcador corto en ventana estrecha.
   - **Criterio de aceptación:** a 500×400 se ven al menos tres filas completas también con un aviso abierto, y el marcador entero.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28

@@ -117,6 +117,18 @@ public sealed class ProgramsTests : IDisposable
         Assert.Single(Asked);
     }
 
+    [Theory]
+    [InlineData("Spanish")]
+    [InlineData("English")]
+    public void Buttons_AllFit_InANarrowWindow(string language)
+    {
+        _session.Dispose();
+        OpenApp($$"""{ "Language": "{{language}}" }""");
+        foreach (AutomationElement row in Rows) row.Patterns.SelectionItem.Pattern.AddToSelection();
+        AppSession.Until(() => _session.Find("UpdateSelected").Name.EndsWith(" 3", StringComparison.Ordinal), "El botón no cuenta los elegidos.");
+        _session.AssertFitWhenNarrow("CheckUpdates", "UpdateSelected", "UpdateAll", "More");
+    }
+
     /// <summary>Lo que no cabe de una pregunta hay que poder leerlo antes de contestar, también sin ratón.</summary>
     [Fact]
     public void LongQuestion_CanBeReadWithTheKeyboard()

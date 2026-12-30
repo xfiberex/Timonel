@@ -40,7 +40,7 @@
                     QueryIcon="Find"
                     Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             </Grid>
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <controls:FlowPanel>
                 <Button
                     x:Name="StartButton"
                     AutomationProperties.AutomationId="StartService"
@@ -73,7 +73,7 @@
                     AutomationProperties.AutomationId="ServiceChanges"
                     Click="OnChangesClick"
                     Content="{controls:T Es='Deshacer cambios', En='Undo changes'}" />
-            </StackPanel>
+            </controls:FlowPanel>
             <InfoBar
                 Title="{controls:T Es='No se pudo leer la lista de servicios', En='Couldn’t read the list of services'}"
                 IsClosable="False"

@@ -15,7 +15,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel Spacing="12">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <controls:FlowPanel>
                 <Button
                     x:Name="CleanButton"
                     AutomationProperties.AutomationId="CleanSelected"
@@ -31,7 +31,7 @@
                     Content="{controls:T Es='Abrir la limpieza de Windows', En='Open Windows cleanup'}"
                     NavigateUri="ms-settings:storagerecommendations"
                     ToolTipService.ToolTip="{controls:T Es='Para lo que Timonel no toca, como los restos de Windows Update', En='For what Timonel doesn’t touch, such as Windows Update leftovers'}" />
-            </StackPanel>
+            </controls:FlowPanel>
             <TextBlock
                 AutomationProperties.AutomationId="Working"
                 controls:Accessible.Announces="True"

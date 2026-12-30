@@ -92,6 +92,8 @@ cambia la carpeta; la usan los UI tests.
   pone en lo que cambia en cada lectura. Lo que se desplaza sin tener dentro nada que coja el foco lleva `ScrollsWithKeyboard`.
 - **Ningún ancho o alto fijo para un texto.** Las filas llevan `MinHeight`, y las columnas se multiplican por `TextScale`
   (`IScaledColumns` en las listas grandes, `{controls:Scaled}` en lo demás).
+- **Una fila de botones va en un `FlowPanel`**, no en un `StackPanel` horizontal, que corta lo que no cabe sin avisar.
+  `AppSession.AssertFitWhenNarrow` comprueba que todos se ven con la ventana al mínimo.
 - **La ventana solo se esconde si el icono de la bandeja está puesto** (`Notifier.IsKept`). Sin él, la X cierra: no puede
   quedar un Timonel al que no se pueda llegar.
 - **Si Timonel se abre con Windows lo dice el registro**, no `settings.json`: también se cambia en Arranque y en el
@@ -214,4 +216,5 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | 2026-12-29 | Tercera tanda: winget y Programas | Cerradas AUD-002, AUD-003, AUD-005, AUD-020, AUD-022 y AUD-026 |
 | 2026-12-29 | Cuarta tanda: memoria, limpieza y pruebas | Cerradas AUD-004, AUD-007, AUD-008, AUD-024 y AUD-025 |
 | 2026-12-29 | Quinta tanda: accesibilidad | Cerradas AUD-009, AUD-010, AUD-011, AUD-012 y AUD-013, ya después de la 0.4.0 |
+| 2026-12-29 | Sexta tanda: ventana estrecha | Cerradas AUD-014, AUD-015 y AUD-016. No quedan abiertas de gravedad Medio ni superior |
 

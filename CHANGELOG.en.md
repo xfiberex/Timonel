@@ -17,6 +17,13 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
   Processes or Connections is collapsed or expanded, or which program a row belongs to.
 - Home, Performance, and questions with a long list can be scrolled with the keyboard.
 - With Windows’ text size increased, rows, columns, cards, and the menu grow with it instead of cutting off the letters.
+- In a narrow window no button is out of sight anymore: the ones that don’t fit move to another line. “Move to Recycle Bin” was missing
+  in Large files, and “Undo changes” in Services.
+- In a narrow window, the summary in Processes is no longer written over the tabs, and Connections always shows the program’s name.
+
+### Changed
+- The window can no longer be made as short as before, so that more rows fit in the lists. Snapping it to a side or a corner of the
+  screen works the same.
 
 ## [0.4.0] — 2026-12-29
 

@@ -17,6 +17,14 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
   Procesos o de Conexiones está plegado, desplegado, o de qué programa cuelga una fila.
 - Inicio, Rendimiento y las preguntas con una lista larga se pueden desplazar con el teclado.
 - Con el texto de Windows agrandado, las filas, las columnas, las tarjetas y el menú crecen con él en lugar de cortar las letras.
+- En una ventana estrecha ya no queda ningún botón fuera de la vista: los que no caben bajan a otra línea. En Archivos grandes faltaba
+  «Enviar a la papelera», y en Servicios, «Deshacer cambios».
+- En una ventana estrecha, el resumen de Procesos ya no se escribe encima de las pestañas, y en Conexiones siempre se lee el nombre del
+  programa.
+
+### Cambiado
+- La ventana no se puede dejar tan baja como antes, para que en las listas quepan más filas. Acoplarla a un lado o a una esquina de la
+  pantalla funciona igual.
 
 ## [0.4.0] — 2026-12-29
 
