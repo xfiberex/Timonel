@@ -60,6 +60,53 @@ public sealed class CleanupTests : IDisposable
         Assert.True(File.Exists(dotnet));
     }
 
+    /// <summary>Se lee una vez, y lo que se ve que no se puede quitar se deja de leer.</summary>
+    [Fact]
+    public void Temp_IsReadOnce_AndNoFurtherThanNeeded()
+    {
+        for (int i = 0; i < 20; i++)
+        {
+            Leave($@"temp\viejo\{i:00}.bin", 10, days: 30);
+            Leave($@"temp\en uso\{i:00}.bin", 10, days: 30);
+        }
+
+        Leave(@"temp\en uso\00.bin", 10, days: 1);
+        foreach (string folder in new[] { "viejo", "en uso" }) Age(Path.Combine(_folders.Temp, folder), days: 30);
+        var read = new List<string>();
+
+        Assert.Equal(new CleanupAmount(200, 20), Cleaner(read.Add).Measure(Category("Archivos temporales")));
+        Assert.Equal(20, read.Count(f => f.Contains(@"\viejo\", StringComparison.Ordinal)));
+        Assert.Equal(1, read.Count(f => f.Contains(@"\en uso\", StringComparison.Ordinal)));
+    }
+
+    /// <summary>Una caché se puede dejar a medias. Lo temporal, no: lo empezado se acaba, y lo siguiente no se toca.</summary>
+    [Fact]
+    public void Cleaning_CanBeCancelled_AndSaysWhatItDeleted()
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            Leave($@"local\npm-cache\_cacache\{i}", 10, days: 0);
+            Leave($@"temp\a\{i}", 10, days: 30);
+            Leave($@"temp\b\{i}", 10, days: 30);
+        }
+
+        using var npm = new CancellationTokenSource();
+        Assert.Equal(new CleanupAmount(20, 2), Cleaner(StopAt(npm, 3)).Clean(Category("Caché de npm"), npm.Token));
+        Assert.Equal(3, Directory.GetFiles(Path.Combine(_folders.Local, @"npm-cache\_cacache")).Length);
+        Assert.Throws<OperationCanceledException>(() => Cleaner().Measure(Category("Caché de npm"), npm.Token));
+
+        // Cinco para ver si se puede, y al segundo de los que ya se borran.
+        using var temp = new CancellationTokenSource();
+        Assert.Equal(new CleanupAmount(50, 5), Cleaner(StopAt(temp, 7)).Clean(Category("Archivos temporales"), temp.Token));
+        Assert.Equal(["b"], Directory.GetDirectories(_folders.Temp).Select(Path.GetFileName));
+        Assert.Equal(5, Directory.GetFiles(Path.Combine(_folders.Temp, "b")).Length);
+
+        static Action<string> StopAt(CancellationTokenSource cancellation, int file) => _ =>
+        {
+            if (--file == 0) cancellation.Cancel();
+        };
+    }
+
     /// <summary>Al otro lado de un enlace puede estar cualquier cosa.</summary>
     [Fact]
     public void Links_AreNeverFollowed()
@@ -156,6 +203,48 @@ public sealed class CleanupTests : IDisposable
         await viewModel.CleanAsync([viewModel.Rows[2]]);
         Assert.Contains(viewModel.Rows, r => r.Category.IsSuggested);
         Assert.Empty(viewModel.Chosen);
+    }
+
+    [Fact]
+    public async Task Analysis_ThatIsCancelled_KeepsThePreviousOne()
+    {
+        Leave(@"temp\grande.tmp", 3 * 1024 * 1024, days: 30);
+        CleanupViewModel viewModel = Create();
+        _processes.OnRead = viewModel.Cancel;
+        await viewModel.AnalyzeAsync();
+        Assert.Equal(("", "Análisis cancelado.", true), (viewModel.Working, viewModel.EmptyText, viewModel.HasAnalyzed));
+        Assert.Empty(viewModel.Rows);
+
+        _processes.OnRead = null;
+        await viewModel.AnalyzeAsync();
+        CleanupRow row = Assert.Single(viewModel.Rows);
+
+        _processes.OnRead = viewModel.Cancel;
+        await viewModel.AnalyzeAsync();
+        Assert.Same(row, Assert.Single(viewModel.Rows));
+        Assert.Equal([row], viewModel.Chosen);
+        Assert.Equal("", viewModel.EmptyText);
+    }
+
+    [Fact]
+    public async Task Cleaning_ThatIsCancelled_DoesNotLeaveAStaleList()
+    {
+        string old = Leave(@"temp\grande.tmp", 3 * 1024 * 1024, days: 30);
+        _bin.Amount = new CleanupAmount(5 * 1024 * 1024, 4);
+        CleanupViewModel viewModel = Create();
+        await viewModel.AnalyzeAsync();
+
+        _processes.OnRead = viewModel.Cancel;
+        Assert.Equal(("Limpieza cancelada. No se liberó nada.", true), await viewModel.CleanAsync([.. viewModel.Rows]));
+        Assert.True(File.Exists(old));
+        Assert.Equal(4, _bin.Amount.Files);
+        Assert.Empty(viewModel.Rows);
+        Assert.Empty(viewModel.Chosen);
+        Assert.Equal(("", "Vuelve a analizar para ver lo que queda."), (viewModel.Working, viewModel.EmptyText));
+
+        _processes.OnRead = null;
+        await viewModel.AnalyzeAsync();
+        Assert.Equal(2, viewModel.Rows.Count);
     }
 
     /// <summary>También si se abrió después de analizar.</summary>
@@ -353,6 +442,13 @@ public sealed class CleanupTests : IDisposable
 
     private static Cleaner Cleaner(params string[] running) => new(_now, running);
 
+    /// <summary>Uno que avisa de cada archivo que lee, por orden de nombre.</summary>
+    private static Cleaner Cleaner(Action<string> onRead) => new(_now, [], folder => folder.EnumerateFiles().OrderBy(f => f.Name).Select(f =>
+    {
+        onRead(f.FullName);
+        return f;
+    }));
+
     private CleanupViewModel Create() => new(() => CleanupCategory.All(_folders), _bin, _processes, new FixedTime(), _culture);
 
     private string Leave(string relative, int bytes, int days)
@@ -360,14 +456,15 @@ public sealed class CleanupTests : IDisposable
         string path = Path.Combine(_root, relative);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllBytes(path, new byte[bytes]);
-        DateTime when = _now.UtcDateTime.AddDays(-days);
-        for (string item = path; item.Length > _root.Length; item = Path.GetDirectoryName(item)!)
-        {
-            Directory.SetCreationTimeUtc(item, when);
-            Directory.SetLastWriteTimeUtc(item, when);
-        }
-
+        for (string item = path; item.Length > _root.Length; item = Path.GetDirectoryName(item)!) Age(item, days);
         return path;
+    }
+
+    private static void Age(string item, int days)
+    {
+        DateTime when = _now.UtcDateTime.AddDays(-days);
+        Directory.SetCreationTimeUtc(item, when);
+        Directory.SetLastWriteTimeUtc(item, when);
     }
 
     /// <summary>Con el tamaño puesto pero sin escribir nada: no tarda.</summary>
@@ -399,7 +496,14 @@ public sealed class CleanupTests : IDisposable
     {
         public string[] Names { get; set; } = [];
 
-        public ProcessReading Read() => new(TimeSpan.Zero, [.. Names.Select((n, i) => new ProcessSnapshot { Id = i + 10, StartTime = 1, ImageName = n, DisplayName = n })]);
+        /// <summary>Lo que pasa mientras se lee.</summary>
+        public Action? OnRead { get; set; }
+
+        public ProcessReading Read()
+        {
+            OnRead?.Invoke();
+            return new(TimeSpan.Zero, [.. Names.Select((n, i) => new ProcessSnapshot { Id = i + 10, StartTime = 1, ImageName = n, DisplayName = n })]);
+        }
     }
 
     private sealed class FakeBin : IRecycleBin

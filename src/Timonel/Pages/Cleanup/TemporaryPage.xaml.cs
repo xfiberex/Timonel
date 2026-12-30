@@ -56,6 +56,8 @@ public sealed partial class TemporaryPage : Page
         await AnalyzeAsync();
     }
 
+    private void OnCancelClick(object sender, RoutedEventArgs e) => ViewModel.Cancel();
+
     private async Task AnalyzeAsync()
     {
         await ViewModel.AnalyzeAsync();

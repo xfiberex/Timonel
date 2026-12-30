@@ -38,6 +38,7 @@ public sealed partial class CleanupViewModel(
     private const ulong MinimumBytes = 1024 * 1024;
 
     private readonly HashSet<CleanupRow> _chosen = [];
+    private CancellationTokenSource? _cancellation;
 
     private static CleanupCategory Bin => new(
         T("Papelera de reciclaje", "Recycle Bin"),
@@ -57,7 +58,7 @@ public sealed partial class CleanupViewModel(
     [ObservableProperty]
     public partial string EmptyText { get; private set; } = "";
 
-    /// <summary>Si ya se analizó alguna vez desde que se abrió la app.</summary>
+    /// <summary>Si ya se analizó alguna vez desde que se abrió la app, o se empezó y no se quiso seguir.</summary>
     public bool HasAnalyzed { get; private set; }
 
     /// <summary>Lo que ocupa lo elegido, para el botón.</summary>
@@ -77,16 +78,27 @@ public sealed partial class CleanupViewModel(
 
         Working = T("Calculando cuánto se puede limpiar…", "Working out how much can be cleaned up…");
         EmptyText = "";
+        using var cancellation = _cancellation = new CancellationTokenSource();
         try
         {
-            await MeasureAsync();
+            await MeasureAsync(cancellation.Token);
             Choose(Rows.Where(r => r.Category.IsSuggested), []);
+        }
+        catch (OperationCanceledException)
+        {
+            // Lo del análisis anterior, si lo hay, sigue valiendo.
+            HasAnalyzed = true;
+            if (Rows.Count == 0) EmptyText = T("Análisis cancelado.", "Analysis canceled.");
         }
         finally
         {
+            _cancellation = null;
             Working = "";
         }
     }
+
+    /// <summary>Para el análisis o la limpieza. Lo ya borrado no vuelve.</summary>
+    public void Cancel() => _cancellation?.Cancel();
 
     /// <summary>Borra lo elegido, vuelve a medir y devuelve qué contar.</summary>
     /// <returns>El texto, y si se pudo con todo.</returns>
@@ -95,35 +107,54 @@ public sealed partial class CleanupViewModel(
         if (Working.Length > 0 || rows.Count == 0) return ("", true);
 
         Working = T("Limpiando…", "Cleaning up…");
+        using var cancellation = _cancellation = new CancellationTokenSource();
         try
         {
             CleanupAmount total = default;
             var failed = new List<string>();
             foreach (CleanupRow row in rows)
             {
+                if (cancellation.IsCancellationRequested) break;
+
                 Working = T($"Limpiando «{row.Name}»…", $"Cleaning up “{row.Name}”…");
-                CleanupAmount? done = await Task.Run(() => Clean(row));
+                CleanupAmount? done = await Task.Run(() => Clean(row, cancellation.Token));
                 if (done is { } amount) total += amount;
                 else failed.Add(row.Name);
             }
 
-            await MeasureAsync();
-            return (Describe(total, failed), failed.Count == 0);
+            bool isCancelled = cancellation.IsCancellationRequested;
+            try
+            {
+                await MeasureAsync(cancellation.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                // Lo que decía la lista ya no es verdad, y no se ha vuelto a medir.
+                Rows.Clear();
+                _chosen.Clear();
+                EmptyText = T("Vuelve a analizar para ver lo que queda.", "Analyze again to see what’s left.");
+            }
+
+            return ((isCancelled ? T("Limpieza cancelada. ", "Cleanup canceled. ") : "") + Describe(total, failed), failed.Count == 0);
         }
         finally
         {
+            _cancellation = null;
             Working = "";
         }
     }
 
-    private async Task MeasureAsync()
+    private async Task MeasureAsync(CancellationToken cancellation)
     {
         List<CleanupRow> rows = await Task.Run(() =>
         {
             IReadOnlyList<ProcessSnapshot> running = processes.Read().Processes;
             Cleaner cleaner = CreateCleaner(running);
-            List<CleanupRow> found = [.. categories().Select(c => new CleanupRow(c, cleaner.Measure(c), isRecycleBin: false, IsBlocked(c, running), culture))];
+            List<CleanupRow> found = [.. categories().Select(c => new CleanupRow(c, cleaner.Measure(c, cancellation), isRecycleBin: false, IsBlocked(c, running), culture))];
             found.Add(new CleanupRow(Bin, bin.Measure(), isRecycleBin: true, isBlocked: false, culture));
+
+            // Medir la papelera no se puede cortar, pero sí hacer caso a quien canceló mientras.
+            cancellation.ThrowIfCancellationRequested();
             return found;
         });
 
@@ -136,12 +167,12 @@ public sealed partial class CleanupViewModel(
     }
 
     /// <summary>Limpia una, o devuelve <c>null</c> si no se puede. Se vuelve a mirar qué está abierto: ha podido cambiar desde el análisis.</summary>
-    private CleanupAmount? Clean(CleanupRow row)
+    private CleanupAmount? Clean(CleanupRow row, CancellationToken cancellation)
     {
         if (row.IsRecycleBin) return bin.Empty() ? row.Amount : null;
 
         IReadOnlyList<ProcessSnapshot> running = processes.Read().Processes;
-        return IsBlocked(row.Category, running) ? null : CreateCleaner(running).Clean(row.Category);
+        return IsBlocked(row.Category, running) ? null : CreateCleaner(running).Clean(row.Category, cancellation);
     }
 
     private Cleaner CreateCleaner(IReadOnlyList<ProcessSnapshot> running) => new(time.GetUtcNow(), [.. running.Select(p => p.Path).OfType<string>()]);

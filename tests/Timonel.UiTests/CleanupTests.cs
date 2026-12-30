@@ -36,6 +36,29 @@ public sealed class CleanupTests : IDisposable
     }
 
     [Fact]
+    public void Analysis_CanBeCancelled_AndStartedAgain()
+    {
+        Create(@"local\npm-cache\paquete", 2);
+        string brake = Path.Combine(_session.DataFolder, "papelera.espera");
+        File.WriteAllText(brake, "");
+        _session.Open("cleanup");
+        _session.Find("CancelCleanup").AsButton().Invoke();
+        Thread.Sleep(500);
+        File.Delete(brake);
+        AppSession.Until(() => _session.HasText("Análisis cancelado.") && !Shown("CancelCleanup"), "No se cancela, o no lo dice.");
+        Assert.Empty(Rows("CleanupList"));
+
+        // Cancelado queda: al volver no empieza solo.
+        _session.Open("settings");
+        AppSession.Until(() => !Shown("Analyze"), "No cambia de sección.");
+        _session.Open("cleanup");
+        AppSession.Until(() => _session.HasText("Análisis cancelado."), "Vuelve a analizar sin que nadie lo pida.");
+
+        _session.Find("Analyze").AsButton().Invoke();
+        AppSession.Until(() => Rows("CleanupList").Length == 1, "No se puede volver a analizar.");
+    }
+
+    [Fact]
     public void Temporary_WhatIsUnchosen_StaysSoWhenComingBack()
     {
         string old = Create(@"temp\viejo.tmp", 5);

@@ -6,9 +6,16 @@ namespace Timonel.Shell;
 /// <summary>Una papelera de mentira para los UI tests: la de verdad es de quien los lanza.</summary>
 internal sealed class TestRecycleBin(string folder) : IRecycleBin
 {
-    public CleanupAmount Measure() => Directory.Exists(folder)
-        ? new CleanupAmount((ulong)new DirectoryInfo(folder).EnumerateFiles().Sum(f => f.Length), Directory.GetFiles(folder).Length)
-        : default;
+    /// <summary>Mientras exista, la papelera no contesta: así da tiempo a cancelar.</summary>
+    private readonly string _brake = folder + ".espera";
+
+    public CleanupAmount Measure()
+    {
+        while (File.Exists(_brake)) Thread.Sleep(50);
+        return Directory.Exists(folder)
+            ? new CleanupAmount((ulong)new DirectoryInfo(folder).EnumerateFiles().Sum(f => f.Length), Directory.GetFiles(folder).Length)
+            : default;
+    }
 
     public bool Empty()
     {

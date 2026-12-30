@@ -166,13 +166,12 @@ public sealed partial class InstalledViewModel(
         if (_all is null) return;
 
         string filter = Filter.Trim();
-        Rows.Clear();
-        foreach (InstalledRow row in _all.Where(r => filter.Length == 0
-            || r.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
-            || r.Program.Id.Contains(filter, StringComparison.CurrentCultureIgnoreCase)))
-        {
-            Rows.Add(row);
-        }
+        Rows.Show(
+        [
+            .. _all.Where(r => filter.Length == 0
+                || r.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
+                || r.Program.Id.Contains(filter, StringComparison.CurrentCultureIgnoreCase)),
+        ]);
 
         EmptyText = Rows.Count > 0 ? "" : filter.Length > 0 ? T($"Nada instalado coincide con «{filter}».", $"Nothing installed matches “{filter}”.") : T("winget no encuentra nada instalado.", "winget can’t find anything installed.");
         string count = _all.Count.ToString("N0", culture), parts = _components.Count.ToString("N0", culture);

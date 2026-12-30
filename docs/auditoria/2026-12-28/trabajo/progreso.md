@@ -264,3 +264,13 @@ Avisos y textos: AUD-060, AUD-061, AUD-062, AUD-063, AUD-066 y AUD-096. En la la
 **Sin comprobar:** nada se ha visto en pantalla. El aviso de Rendimiento y la barra de Servicios solo tienen pruebas unitarias.
 
 **Siguiente acción:** las 32 de gravedad Bajo que quedan; 18 son de Refactorización.
+
+## Fase 2 · Tanda 14
+
+Rendimiento: AUD-042 a AUD-045. En la laptop y en la conversación principal, sin subagentes. 642 unitarias y 82 UI tests en verde con la app nativa.
+
+Medido en la laptop con la app nativa, en Servicios, «Todos», escribiendo y borrando «windows» letra a letra (14 cambios), cuatro vueltas y dos veces cada versión: de 1.080–1.280 ms de procesador a 300–530. Las gráficas, contadas con un registro temporal en `Draw`: cada una se dibuja una vez por lectura.
+
+**Sin comprobar:** lo que tarda Limpieza antes y después en una carpeta grande, y el medidor de red con tráfico de verdad, que pide permiso de administrador.
+
+**Siguiente acción:** las 28 de gravedad Bajo que quedan; 18 son de Refactorización.

@@ -142,12 +142,60 @@ public sealed class TrafficTests
         await gone.Task.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
+    /// <summary>Con la interfaz ocupada, lo medido sigue llegando: no se lee en su hilo.</summary>
+    [Fact]
+    public async Task Meter_ListensOutsideTheThreadThatStartsIt()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var meter = new TrafficMeter(async arguments =>
+        {
+            await using var pipe = new NamedPipeClientStream(".", arguments[1], PipeDirection.InOut, PipeOptions.Asynchronous);
+            await pipe.ConnectAsync(5000);
+            await pipe.WriteAsync("""{"Flows":[]}"""u8.ToArray().Append((byte)'\n').ToArray());
+            await started.Task;
+            await pipe.WriteAsync("""{"Flows":[{"Protocol":0,"ProcessId":7,"IsSent":true,"Source":"10.0.0.1:5","Destination":"[::1]:80","Bytes":42}]}"""u8.ToArray().Append((byte)'\n').ToArray());
+            _ = await pipe.ReadAsync(new byte[1]);
+        });
+        SynchronizationContext? before = SynchronizationContext.Current;
+        var thread = new BusyThread();
+        SynchronizationContext.SetSynchronizationContext(thread);
+        try
+        {
+            Task<MeterStart> starting = meter.StartAsync();
+            Assert.True(SpinWait.SpinUntil(() => thread.RunPending() && starting.IsCompleted, TimeSpan.FromSeconds(10)), "No empieza.");
+            Assert.Equal(MeterStart.Started, await starting);
+
+            // Desde aquí, nadie atiende lo que se le pida a ese hilo.
+            started.SetResult();
+            Assert.True(SpinWait.SpinUntil(() => meter.Take().Sum(s => s.Bytes) == 42, TimeSpan.FromSeconds(5)), "Espera al hilo que lo empezó.");
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(before);
+            meter.Stop();
+        }
+    }
+
     [Fact]
     public async Task Meter_ThatEndsWithoutTelling_HasFailed()
     {
         Assert.Equal(MeterStart.Failed, await new TrafficMeter(_ => Task.CompletedTask).StartAsync());
         Assert.Equal(MeterStart.NotAdministrator, await new TrafficMeter(_ => throw new InvalidOperationException(), isAvailable: false).StartAsync());
         Assert.Equal(MeterStart.Denied, await new TrafficMeter(_ => throw new System.ComponentModel.Win32Exception(1223)).StartAsync());
+    }
+
+    /// <summary>Un hilo como el de la interfaz: lo que se le pide espera a que lo atienda.</summary>
+    private sealed class BusyThread : SynchronizationContext
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<Action> _pending = [];
+
+        public override void Post(SendOrPostCallback callback, object? state) => _pending.Enqueue(() => callback(state));
+
+        public bool RunPending()
+        {
+            while (_pending.TryDequeue(out Action? action)) action();
+            return true;
+        }
     }
 
     /// <summary>El proceso que mide, visto desde fuera: cuenta los segundos hasta que le cierran la tubería.</summary>

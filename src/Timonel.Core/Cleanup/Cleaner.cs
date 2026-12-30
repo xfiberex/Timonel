@@ -16,7 +16,8 @@ public readonly record struct CleanupAmount(ulong Bytes, int Files, int Left = 0
 /// </remarks>
 /// <param name="now">La hora de ahora, para saber qué es viejo.</param>
 /// <param name="running">Las rutas de los ejecutables en marcha.</param>
-public sealed class Cleaner(DateTimeOffset now, IReadOnlyCollection<string> running)
+/// <param name="filesIn">Todos los archivos de una carpeta, de uno en uno. Solo lo cambian las pruebas, para contar cuántos se leen.</param>
+public sealed class Cleaner(DateTimeOffset now, IReadOnlyCollection<string> running, Func<DirectoryInfo, IEnumerable<FileInfo>>? filesIn = null)
 {
     /// <summary>Aquí guardan los programas de .NET las piezas con las que están funcionando.</summary>
     private const string DotNetFolder = ".net";
@@ -29,22 +30,39 @@ public sealed class Cleaner(DateTimeOffset now, IReadOnlyCollection<string> runn
         RecurseSubdirectories = true,
     };
 
-    /// <summary>Cuánto se podría borrar.</summary>
-    public CleanupAmount Measure(CleanupCategory category)
-    {
-        CleanupAmount total = default;
-        foreach (FileInfo file in Units(category).SelectMany(FilesOf)) total += new CleanupAmount(SizeOf(file), 1);
-        return total;
-    }
+    private readonly Func<DirectoryInfo, IEnumerable<FileInfo>> _filesIn = filesIn ?? (folder => folder.EnumerateFiles("*", _inside));
 
-    /// <summary>Lo borra y dice cuánto.</summary>
-    public CleanupAmount Clean(CleanupCategory category)
+    /// <summary>Cuánto se podría borrar.</summary>
+    /// <exception cref="OperationCanceledException">Se pidió parar.</exception>
+    public CleanupAmount Measure(CleanupCategory category, CancellationToken cancellation = default)
     {
         CleanupAmount total = default;
         foreach (FileSystemInfo unit in Units(category))
         {
+            total += Survey(unit, category.MinimumAge, cancellation) ?? default;
+            cancellation.ThrowIfCancellationRequested();
+        }
+
+        return total;
+    }
+
+    /// <summary>Lo borra y dice cuánto. Si se pide parar, dice lo que borró hasta entonces.</summary>
+    public CleanupAmount Clean(CleanupCategory category, CancellationToken cancellation = default)
+    {
+        bool isPicky = category.MinimumAge > TimeSpan.Zero;
+        CleanupAmount total = default;
+        foreach (FileSystemInfo unit in Units(category))
+        {
+            if (cancellation.IsCancellationRequested) break;
+
+            // Antes de borrar el primero hay que haberlos visto todos.
+            if (isPicky && Survey(unit, category.MinimumAge, cancellation) is null) continue;
+
             foreach (FileInfo file in FilesOf(unit))
             {
+                // Lo que se quita entero o no se toca, una vez empezado se acaba. Una caché se puede dejar a medias.
+                if (!isPicky && cancellation.IsCancellationRequested) return total;
+
                 ulong size = SizeOf(file);
                 total += Delete(file) ? new CleanupAmount(size, 1) : new CleanupAmount(0, 0, 1);
             }
@@ -55,61 +73,65 @@ public sealed class Cleaner(DateTimeOffset now, IReadOnlyCollection<string> runn
         return total;
     }
 
+    /// <summary>Lo que cuelga directamente de cada carpeta.</summary>
+    private static IEnumerable<FileSystemInfo> Units(CleanupCategory category) => category.Folders.SelectMany(path => Read(() =>
+    {
+        var folder = new DirectoryInfo(path);
+        return !folder.Exists || folder.Attributes.HasFlag(FileAttributes.ReparsePoint) ? [] : folder.EnumerateFileSystemInfos("*", _here);
+    }));
+
     /// <summary>
-    /// Lo que cuelga directamente de cada carpeta y se puede quitar. Cada cosa se quita entera o no se toca: una carpeta con
-    /// un solo archivo reciente la está usando alguien.
+    /// Lo que ocupa una cosa, o <c>null</c> si no se puede quitar o se pidió parar. Cada cosa se quita entera o no se toca: una
+    /// carpeta con un solo archivo reciente la está usando alguien, y al dar con él no hace falta seguir mirando.
     /// </summary>
-    private List<FileSystemInfo> Units(CleanupCategory category)
+    private CleanupAmount? Survey(FileSystemInfo unit, TimeSpan age, CancellationToken cancellation)
     {
-        var units = new List<FileSystemInfo>();
-        foreach (string path in category.Folders)
-        {
-            try
-            {
-                var folder = new DirectoryInfo(path);
-                if (!folder.Exists || folder.Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
-
-                units.AddRange(folder.EnumerateFileSystemInfos("*", _here).Where(u => category.MinimumAge == TimeSpan.Zero || IsAbandoned(u, category.MinimumAge)));
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Cambió mientras se leía o no se puede entrar.
-            }
-        }
-
-        return units;
-    }
-
-    private bool IsAbandoned(FileSystemInfo unit, TimeSpan age)
-    {
-        if (unit is DirectoryInfo && (unit.Name.Equals(DotNetFolder, StringComparison.OrdinalIgnoreCase)
-            || running.Any(r => r.StartsWith(unit.FullName + '\\', StringComparison.OrdinalIgnoreCase))))
-        {
-            return false;
-        }
-
         DateTime limit = (now - age).UtcDateTime;
-        return IsOld(unit) && FilesOf(unit).All(IsOld);
+        if (age > TimeSpan.Zero && (IsInUse(unit) || !IsOld(unit))) return null;
+
+        CleanupAmount total = default;
+        foreach (FileInfo file in FilesOf(unit))
+        {
+            if (cancellation.IsCancellationRequested || (age > TimeSpan.Zero && !IsOld(file))) return null;
+            total += new CleanupAmount(SizeOf(file), 1);
+        }
+
+        return total;
 
         // Lo que sale de un .zip conserva su fecha antigua: hay que mirar también cuándo se creó aquí.
         bool IsOld(FileSystemInfo item) => item.LastWriteTimeUtc < limit && item.CreationTimeUtc < limit;
     }
 
-    private static List<FileInfo> FilesOf(FileSystemInfo unit)
-    {
-        if (unit is FileInfo file) return [file];
+    private bool IsInUse(FileSystemInfo unit) => unit is DirectoryInfo
+        && (unit.Name.Equals(DotNetFolder, StringComparison.OrdinalIgnoreCase) || running.Any(r => r.StartsWith(unit.FullName + '\\', StringComparison.OrdinalIgnoreCase)));
 
-        var files = new List<FileInfo>();
+    private IEnumerable<FileInfo> FilesOf(FileSystemInfo unit) => unit is FileInfo file ? [file] : Read(() => _filesIn((DirectoryInfo)unit));
+
+    /// <summary>De uno en uno, sin guardar la lista. Si algo cambia mientras se lee, o no se puede entrar, vale lo que se llevara.</summary>
+    private static IEnumerable<T> Read<T>(Func<IEnumerable<T>> open)
+    {
+        IEnumerator<T>? items = null;
         try
         {
-            files.AddRange(((DirectoryInfo)unit).EnumerateFiles("*", _inside));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // Cambió mientras se leía: vale lo que se llevara.
-        }
+            while (true)
+            {
+                try
+                {
+                    items ??= open().GetEnumerator();
+                    if (!items.MoveNext()) yield break;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    yield break;
+                }
 
-        return files;
+                yield return items.Current;
+            }
+        }
+        finally
+        {
+            items?.Dispose();
+        }
     }
 
     private static ulong SizeOf(FileInfo file)

@@ -87,6 +87,10 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
 - 2026-12-30 · AUD-063 · **Cerrada.** Servicios, Arranque, Abrir con Windows, Limpieza y los códigos de winget sin explicación dicen dónde probar a mano o qué mirar. Lo que contesta el propio winget se deja como viene.
 - 2026-12-30 · AUD-066 · **Cerrada.** Dice siempre el día y la hora, y no solo cuando es de otro día: el texto se escribe al consultar y puede quedarse varios días en pantalla.
 - 2026-12-30 · AUD-096 · **Cerrada.** En Servicios es «Tipo de inicio», como en la app de Windows, en el botón, la cabecera, el lector de pantalla y los mensajes. «Arranque» queda solo para la sección.
+- 2026-12-30 · AUD-042 · **Cerrada.** La lectura de la tubería y el JSON van en otro hilo. Una prueba empieza a medir desde un hilo que después no atiende nada, y lo medido sigue llegando; sin el arreglo, falla.
+- 2026-12-30 · AUD-043 · **Cerrada.** Cada cambio pide un dibujo y se hace uno para todos. Contado con un registro temporal: las cinco gráficas se dibujan una vez por lectura.
+- 2026-12-30 · AUD-044 · **Cerrada.** Se quitan e insertan solo las filas que cambian (`RowList.Show`), y Servicios guarda la fila de cada servicio. Escribir y borrar «windows» en «Todos» baja de 1.080–1.280 ms de procesador a 300–530 en la laptop. De paso, lo elegido sigue elegido si la búsqueda no lo esconde.
+- 2026-12-30 · AUD-045 · **Cerrada.** Los archivos se leen de uno en uno y sin guardar la lista: una vez al analizar, y hasta el primero reciente. Al limpiar lo temporal se siguen leyendo dos veces, porque hay que verlos todos antes de borrar el primero. Hay botón Cancelar en el análisis y en la limpieza, con un UI test.
 
 ## Tier 2 · Medio
 
@@ -752,6 +756,38 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
   - **Ubicación:** `src/Timonel/Pages/ServicesPage.xaml:64`
   - **Qué hacer:** en Servicios, llamar «Tipo de inicio» (EN «Startup type», el nombre que muestra `services.msc`) al botón y a la cabecera (`ServicesPage.xaml:64` y `:120`); en `ServiceMessages.cs:36` poner «cambia antes su tipo de inicio a Manual».
   - **Criterio de aceptación:** en Servicios no aparece «Arranque» como modo; la sección se sigue llamando Arranque; ES y EN dicen lo mismo en los cuatro sitios.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-042 · Los mensajes del medidor de red se interpretan en el hilo de la interfaz**
+  - **Área:** Rendimiento · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Native/TrafficMeter.cs:59`
+  - **Qué hacer:** `_ = Task.Run(() => ListenAsync(pipe, reader));`.
+  - **Criterio de aceptación:** un punto de parada o una traza muestra `_tally.Add` fuera del hilo de la interfaz.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-043 · Cada gráfica se redibuja entera una vez por cada propiedad que cambia**
+  - **Área:** Rendimiento · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/Controls/LineChart.xaml.cs:70`
+  - **Qué hacer:** marcar «pendiente» y dibujar una vez con `DispatcherQueue.TryEnqueue`.
+  - **Criterio de aceptación:** un contador en `Draw` da una llamada por gráfica y latido.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-044 · Filtrar Instalados o Servicios reconstruye la lista entera en cada tecla**
+  - **Área:** Rendimiento · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel.Core/ViewModels/InstalledViewModel.cs:113`
+  - **Qué hacer:** reutilizar las filas y quitar o insertar solo las que cambian; o esperar 150 ms sin teclas.
+  - **Criterio de aceptación:** escribir en la búsqueda no crea filas nuevas para servicios que ya estaban.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-30
+- [x] **AUD-045 · Limpieza recorre dos veces las carpetas con antigüedad mínima, guarda la lista entera y no se puede cancelar**
+  - **Área:** Rendimiento · **Severidad:** Bajo · **Esfuerzo:** Medio
+  - **Ubicación:** `src/Timonel.Core/Cleanup/Cleaner.cs:36`
+  - **Qué hacer:** enumerar de forma perezosa (`EnumerateFiles` sin lista) y que `IsAbandoned` devuelva de una vez el tamaño y el recuento; añadir cancelación como en Archivos grandes.
+  - **Criterio de aceptación:** una carpeta antigua se enumera una vez al analizar; una carpeta con un archivo reciente al principio se descarta sin recorrerla entera; hay botón Cancelar.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
   - **Cierre:** 2026-12-30

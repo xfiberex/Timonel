@@ -8,7 +8,12 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 
 ## [Sin publicar]
 
+### Añadido
+- Analizar y limpiar los temporales se puede cancelar. Al cancelar una limpieza se dice cuánto se había borrado ya.
+
 ### Cambiado
+- Buscar en Servicios y en Instalados responde antes, y lo que tenías elegido sigue elegido si la búsqueda no lo esconde.
+- Analizar los archivos temporales lee cada carpeta una sola vez, y deja de mirar una en cuanto ve que se está usando.
 - Los procesos se cierran, y no unas veces se cierran y otras se finalizan: el botón, la pregunta y el resultado dicen lo mismo.
 - En Servicios, lo que se llamaba «Arranque» es ahora «Tipo de inicio», como en Windows, para no confundirlo con la sección Arranque.
 - Actualizaciones y Archivos grandes tienen cabeceras que dicen qué es cada dato, y al dejar el puntero sobre «Mayor», «Menor» o «Parche» se

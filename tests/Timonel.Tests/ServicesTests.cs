@@ -334,6 +334,16 @@ public sealed class ServicesTests : IDisposable
         Assert.Equal(["Cola", "Redis", "SQL Server"], viewModel.Rows.Select(r => r.DisplayName));
         Assert.Equal([false, true, true], viewModel.Rows.Select(r => r.IsDevelopment));
 
+        // Buscar no hace filas nuevas, y las que vuelven están al día.
+        ServiceRow[] rows = [.. viewModel.Rows];
+        viewModel.Search = "cola";
+        _windows.State = ServiceState.Stopped;
+        await viewModel.RefreshAsync();
+        Assert.Same(rows[0], Assert.Single(viewModel.Rows));
+        viewModel.Search = "";
+        Assert.All(rows.Zip(viewModel.Rows), pair => Assert.Same(pair.First, pair.Second));
+        Assert.Equal("Detenido", rows[2].StateText);
+
         // El arranque se recuerda entre lecturas, y se vuelve a preguntar después de un cambio.
         _windows.Mode = StartMode.Manual;
         await viewModel.RefreshAsync();

@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.Globalization;
 using Timonel.Core.Cleanup;
 using Timonel.Core.Programs;
@@ -223,8 +224,14 @@ public sealed class CatalogueTests : IDisposable
         Assert.Equal(["Aplicación propia", "VLC media player"], _installed.Rows.Select(r => r.Name));
         Assert.StartsWith("2 instalados, sin contar 1", _installed.Summary);
 
+        // Lo que sigue en la lista no se toca: conserva su sitio y si está elegido.
+        List<NotifyCollectionChangedAction> changes = [];
+        _installed.Rows.CollectionChanged += (_, e) => changes.Add(e.Action);
         _installed.Filter = "videolan";
         Assert.Equal("VLC media player", Assert.Single(_installed.Rows).Name);
+        _installed.Filter = "";
+        Assert.Equal(["Aplicación propia", "VLC media player"], _installed.Rows.Select(r => r.Name));
+        Assert.Equal([NotifyCollectionChangedAction.Remove, NotifyCollectionChangedAction.Add], changes);
         _installed.Filter = "nada";
         Assert.Contains("nada", _installed.EmptyText);
     }

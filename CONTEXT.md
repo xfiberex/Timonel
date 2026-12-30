@@ -63,7 +63,10 @@ GitHub).
   listas: esa lista no se puede acortar desde fuera.
 - **Lo que Limpieza borra no vuelve**, así que solo toca lo que se puede rehacer, en carpetas de este usuario escritas en
   `CleanupCategory`. De los temporales, cada cosa se quita entera o no se toca, y solo tras una semana sin cambios. No
-  sigue enlaces, y no limpia un navegador abierto. Lo que pide administrador se deja a la limpieza de Windows.
+  sigue enlaces, y no limpia un navegador abierto. Lo que pide administrador se deja a la limpieza de Windows. Al cancelar, una caché se
+  deja a medias, pero lo temporal que ya se empezó se acaba.
+- **Una lista que se filtra cambia solo la diferencia** (`RowList.Show`), con las mismas filas. Vaciarla y rellenarla costaba el triple de
+  procesador en Servicios, y perdía lo elegido.
 - **La carpeta temporal no se da por buena**: la dicen las variables de entorno. Entre los perfiles solo vale `LocalAppData\Temp`, y fuera,
   ni la raíz de una unidad ni carpetas del usuario o de Windows (`CleanupFolders.IsTemporary`).
 - **Los archivos grandes van a la papelera**, y nunca los de Windows, de un programa o de un proyecto (`node_modules`,
@@ -260,4 +263,5 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | 2026-12-30 | GitHub Actions | Cerrada AUD-132, la segunda propuesta que se hace |
 | 2026-12-30 | Duodécima tanda: publicación y diagnóstico | Cerradas AUD-107, AUD-108, AUD-109 y AUD-111, todas de gravedad Bajo |
 | 2026-12-30 | Decimotercera tanda: avisos y textos | Cerradas AUD-060, AUD-061, AUD-062, AUD-063, AUD-066 y AUD-096, ya después de la 0.6.0 |
+| 2026-12-30 | Decimocuarta tanda: rendimiento | Cerradas AUD-042 a AUD-045, todas de gravedad Bajo |
 

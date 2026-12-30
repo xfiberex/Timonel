@@ -32,6 +32,9 @@ public sealed partial class LineChart : UserControl
 
     private Point? _pointer;
 
+    /// <summary>Si ya está pedido dibujarla: en cada lectura cambian varias propiedades, y basta con una vez.</summary>
+    private bool _isDrawPending;
+
     /// <summary>Cuántas muestras atrás se está mirando con el teclado.</summary>
     private int? _back;
 
@@ -71,7 +74,7 @@ public sealed partial class LineChart : UserControl
 
     protected override AutomationPeer OnCreateAutomationPeer() => new ChartPeer(this);
 
-    private static void OnChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e) => ((LineChart)sender).Draw();
+    private static void OnChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e) => ((LineChart)sender).DrawSoon();
 
     private void OnPlotSizeChanged(object sender, SizeChangedEventArgs e) => Draw();
 
@@ -116,6 +119,17 @@ public sealed partial class LineChart : UserControl
     {
         _back = null;
         ShowTip();
+    }
+
+    private void DrawSoon()
+    {
+        if (_isDrawPending) return;
+
+        _isDrawPending = DispatcherQueue.TryEnqueue(() =>
+        {
+            _isDrawPending = false;
+            Draw();
+        });
     }
 
     private void Draw()

@@ -32,13 +32,24 @@
                     NavigateUri="ms-settings:storagerecommendations"
                     ToolTipService.ToolTip="{controls:T Es='Para lo que Timonel no toca, como los restos de Windows Update', En='For what Timonel doesn’t touch, such as Windows Update leftovers'}" />
             </controls:FlowPanel>
-            <TextBlock
-                AutomationProperties.AutomationId="Working"
-                controls:Accessible.Announces="True"
-                Style="{StaticResource DetailStyle}"
-                Text="{x:Bind ViewModel.Working, Mode=OneWay}"
-                TextTrimming="CharacterEllipsis"
-                Visibility="{x:Bind local:TemporaryPage.HasText(ViewModel.Working), Mode=OneWay}" />
+            <Grid ColumnSpacing="12" Visibility="{x:Bind local:TemporaryPage.HasText(ViewModel.Working), Mode=OneWay}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="Working"
+                    controls:Accessible.Announces="True"
+                    Style="{StaticResource DetailStyle}"
+                    Text="{x:Bind ViewModel.Working, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis" />
+                <Button
+                    Grid.Column="1"
+                    AutomationProperties.AutomationId="CancelCleanup"
+                    Click="OnCancelClick"
+                    Content="{controls:T Es='Cancelar', En='Cancel'}" />
+            </Grid>
         </StackPanel>
 
         <Border Grid.Row="1" Padding="0" Style="{StaticResource CardStyle}">

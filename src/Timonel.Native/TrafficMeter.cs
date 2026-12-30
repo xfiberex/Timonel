@@ -56,7 +56,9 @@ public sealed class TrafficMeter(Func<IReadOnlyList<string>, Task> launch, bool 
 
             _ = _tally.Take();
             _pipe = pipe;
-            _ = ListenAsync(pipe, reader);
+
+            // Aparte: quien llama es la interfaz, y cada segundo puede traer cientos de conexiones.
+            _ = Task.Run(() => ListenAsync(pipe, reader));
             return MeterStart.Started;
         }
         catch (Win32Exception ex)

@@ -8,7 +8,12 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 
 ## [Unreleased]
 
+### Added
+- Analyzing and cleaning up temporary files can be canceled. When you cancel a cleanup, it says how much was already deleted.
+
 ### Changed
+- Searching in Services and Installed responds faster, and what you had selected stays selected if the search doesn’t hide it.
+- Analyzing temporary files reads each folder only once, and stops looking at one as soon as it sees it’s in use.
 - Processes are now always “closed”, not sometimes closed and sometimes ended: the button, the question, and the result say the same.
 - In Services, what was called “Startup” is now “Startup type”, as in Windows, so it isn’t confused with the Startup section.
 - Updates and Large files have headers that say what each value is, and pointing at “Major”, “Minor”, or “Patch” explains what it means.

@@ -108,11 +108,11 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su com
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 0 | 1 | — |
 | 2 · Medio | 0 | 28 | — |
-| 3 · Bajo | 32 | 51 | 21 · 11 · 0 |
+| 3 · Bajo | 28 | 55 | 18 · 10 · 0 |
 | 4 · Propuestas | 20 | 2 | 15 · 5 · 0 |
-| **Total** | **52** | **82** | **36 · 16 · 0** |
+| **Total** | **48** | **86** | **33 · 15 · 0** |
 
-**Abiertas por área:** Refactorización 18 · UI/UX 8 · Rendimiento 7 · QA 6 · Seguridad 3 · Accesibilidad 3 · DevOps 3 · Arquitectura 2 · Redacción 1 · Código 1
+**Abiertas por área:** Refactorización 18 · UI/UX 8 · QA 6 · Rendimiento 3 · Seguridad 3 · Accesibilidad 3 · DevOps 3 · Arquitectura 2 · Redacción 1 · Código 1
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -129,34 +129,6 @@ Sin tareas abiertas.
 
 ## Tier 3 · Bajo
 
-- [ ] **AUD-042 · Los mensajes del medidor de red se interpretan en el hilo de la interfaz**
-  - **Área:** Rendimiento · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Native/TrafficMeter.cs:59`
-  - **Qué hacer:** `_ = Task.Run(() => ListenAsync(pipe, reader));`.
-  - **Criterio de aceptación:** un punto de parada o una traza muestra `_tally.Add` fuera del hilo de la interfaz.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-043 · Cada gráfica se redibuja entera una vez por cada propiedad que cambia**
-  - **Área:** Rendimiento · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Controls/LineChart.xaml.cs:70`
-  - **Qué hacer:** marcar «pendiente» y dibujar una vez con `DispatcherQueue.TryEnqueue`.
-  - **Criterio de aceptación:** un contador en `Draw` da una llamada por gráfica y latido.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-044 · Filtrar Instalados o Servicios reconstruye la lista entera en cada tecla**
-  - **Área:** Rendimiento · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel.Core/ViewModels/InstalledViewModel.cs:113`
-  - **Qué hacer:** reutilizar las filas y quitar o insertar solo las que cambian; o esperar 150 ms sin teclas.
-  - **Criterio de aceptación:** escribir en la búsqueda no crea filas nuevas para servicios que ya estaban.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-045 · Limpieza recorre dos veces las carpetas con antigüedad mínima, guarda la lista entera y no se puede cancelar**
-  - **Área:** Rendimiento · **Severidad:** Bajo · **Esfuerzo:** Medio
-  - **Ubicación:** `src/Timonel.Core/Cleanup/Cleaner.cs:36`
-  - **Qué hacer:** enumerar de forma perezosa (`EnumerateFiles` sin lista) y que `IsAbandoned` devuelva de una vez el tamaño y el recuento; añadir cancelación como en Archivos grandes.
-  - **Criterio de aceptación:** una carpeta antigua se enumera una vez al analizar; una carpeta con un archivo reciente al principio se descarta sin recorrerla entera; hay botón Cancelar.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-046 · `measure.ps1` no mide lo que pasa con la app días abierta, y depende de los ajustes de quien mide**
   - **Área:** Rendimiento · **Severidad:** Bajo · **Esfuerzo:** Medio
   - **Ubicación:** `tools/measure.ps1:65-75`

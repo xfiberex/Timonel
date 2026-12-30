@@ -132,6 +132,9 @@ public sealed partial class ServicesViewModel(
     /// </summary>
     private readonly ConcurrentDictionary<string, StartMode> _startModes = new();
 
+    /// <summary>La fila de cada servicio, también la de los que la búsqueda esconde.</summary>
+    private readonly Dictionary<string, ServiceRow> _rows = [];
+
     private IReadOnlyList<ServiceSnapshot> _services = [];
     private bool _isReading;
 
@@ -208,6 +211,7 @@ public sealed partial class ServicesViewModel(
             if (all == IsAll)
             {
                 _services = services;
+                foreach (string gone in _rows.Keys.Except(services.Select(s => s.Entry.Name)).ToList()) _rows.Remove(gone);
                 Show();
                 IsLoading = false;
             }
@@ -293,22 +297,18 @@ public sealed partial class ServicesViewModel(
                 || s.Entry.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || s.Ports.Any(p => p.ToString(CultureInfo.InvariantCulture) == search)),
         ];
 
-        // Instalar o quitar un servicio es raro: entonces se rehace la lista, y el resto de las veces solo se actualiza.
-        if (!Rows.Select(r => r.Name).SequenceEqual(services.Select(s => s.Entry.Name)))
-        {
-            Rows.Clear();
-            foreach (ServiceSnapshot service in services)
-            {
-                var row = new ServiceRow(service.Entry.Name, Columns);
-                row.Update(service, culture);
-                Rows.Add(row);
-            }
-        }
-
-        for (int i = 0; i < services.Count; i++) Rows[i].Update(services[i], culture);
+        Rows.Show([.. services.Select(RowOf)]);
         EmptyText = services.Count > 0 ? ""
             : search.Length == 0 ? T("No hay ningún servicio de desarrollo instalado.", "No development services are installed.")
             : IsAll ? T($"Ningún servicio coincide con «{search}».", $"No service matches “{search}”.")
             : T($"Ningún servicio de desarrollo coincide con «{search}». Prueba en Todos.", $"No development service matches “{search}”. Try All.");
+    }
+
+    /// <summary>Su fila, puesta al día: la misma mientras siga instalado.</summary>
+    private ServiceRow RowOf(ServiceSnapshot service)
+    {
+        if (!_rows.TryGetValue(service.Entry.Name, out ServiceRow? row)) _rows[service.Entry.Name] = row = new ServiceRow(service.Entry.Name, Columns);
+        row.Update(service, culture);
+        return row;
     }
 }
