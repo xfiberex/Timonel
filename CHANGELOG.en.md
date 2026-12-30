@@ -14,6 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 - In Startup, disabling a scheduled task that also runs at other times warns you first that it will stop running at all of them.
 
 ### Fixed
+- With “Ask for permission only once”, a batch of several programs could stop halfway, saying that the administrator process had closed.
 - The crash log (`crash.log`) says which version of Timonel and Windows it was, and records crashes that used to close Timonel without a trace.
 - With the keyboard, the focus no longer jumps elsewhere when the button you just pressed is disabled while Timonel works.
 - A screen reader now says what each setting is for, what error it has, and what each “Remove”, “Show” or “Undo” acts on. It also says what a

@@ -254,3 +254,5 @@ Publicación y diagnóstico: AUD-107, AUD-108, AUD-109 y AUD-111. En la laptop y
 **Sin comprobar:** `-Resume` contra el GitHub de verdad, y el aviso de que falta Inno Setup.
 
 **Siguiente acción:** las 38 de gravedad Bajo que quedan. «Sin publicar» tiene ya cambios de tres tandas.
+
+**Encontrado por GitHub al subirla:** `Worker_ReportsProgressAndResults_AndEndsWhenItIsReleased` falló allí, y era un error de la app, que la auditoría no vio. El proceso elevado contestaba antes de darse por libre, y si Timonel pedía el siguiente en ese instante, lo tomaba por indebido y se cerraba. Una prueba con 60 programas seguidos fallaba 5 de 6 veces; con el arreglo, ninguna.

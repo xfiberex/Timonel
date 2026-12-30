@@ -157,6 +157,25 @@ public sealed class BatchTests : IDisposable
         Assert.Equal(0, await exit.WaitAsync(TimeSpan.FromSeconds(10)));
     }
 
+    /// <summary>
+    /// El siguiente se pide en cuanto llega el final del anterior, y el otro lado puede no haberse dado aún por libre. Con pocos programas
+    /// casi nunca coincidía: por eso son tantos, y no hacen nada.
+    /// </summary>
+    [Fact]
+    public async Task Worker_TakesTheNextOne_AsSoonAsItAnswers()
+    {
+        string winget = Path.Combine(_folder, "nada.cmd");
+        File.WriteAllText(winget, "@exit /b 0");
+        string[] ids = [.. Enumerable.Range(0, 60).Select(i => $"a.programa{i}")];
+        await using IElevatedBatch batch = await new ElevatedWinget(arguments => WingetWorker.RunAsync(arguments, winget), true).OpenAsync(ProgramVerb.Update, true, ids);
+
+        foreach (string id in ids)
+        {
+            WingetResult result = await batch.RunAsync(id, new Recorder(_ => { }), CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(20));
+            Assert.True(result.Succeeded, $"{id}: {result.Output}");
+        }
+    }
+
     [Theory]
     [InlineData("'Descargando https://example.test/a.exe'", true)]
     [InlineData("'Descargando https://example.test/a.exe', 'Hash verificado'", false)]

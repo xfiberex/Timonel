@@ -57,6 +57,7 @@ public static class WingetWorker
         using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);
         var waiting = Enumerable.Range(0, order.Ids.Count).ToHashSet();
         Task work = Task.CompletedTask;
+        int busy = 0;
         while (await ReadAsync(reader) is { } line)
         {
             if (line == Stop)
@@ -66,8 +67,12 @@ public static class WingetWorker
             }
 
             // Uno detrás de otro, y cada uno una sola vez.
-            if (!work.IsCompleted || !int.TryParse(line, NumberStyles.None, CultureInfo.InvariantCulture, out int index) || !waiting.Remove(index)) break;
-            work = WorkAsync(client, order, order.Ids[index], pipe, cancellation.Token);
+            if (Volatile.Read(ref busy) != 0 || !int.TryParse(line, NumberStyles.None, CultureInfo.InvariantCulture, out int index) || !waiting.Remove(index)) break;
+            await work;
+            Volatile.Write(ref busy, 1);
+
+            // Libre antes de contestar, y no al acabar la tarea: Timonel pide el siguiente en cuanto lee la respuesta.
+            work = WorkAsync(client, order, order.Ids[index], pipe, () => Volatile.Write(ref busy, 0), cancellation.Token);
         }
 
         // Timonel se cerró o ya no quiere más. Lo que esté instalando termina.
@@ -76,26 +81,30 @@ public static class WingetWorker
         return Fine;
     }
 
-    private static async Task WorkAsync(WingetClient client, ProgramOrder order, string id, Stream pipe, CancellationToken cancellation)
+    private static async Task WorkAsync(WingetClient client, ProgramOrder order, string id, Stream pipe, Action finished, CancellationToken cancellation)
     {
         var writing = new Lock();
         var progress = new Reporter(p => Send(pipe, writing, new WorkerMessage(p.Phase, p.Percent)));
+        WorkerMessage answer;
         try
         {
             WingetResult result = order.Verb == ProgramVerb.Update
                 ? await client.UpdateAsync(new ProgramUpdate("", id, "", "", "winget"), order.IsSilent, progress, cancellation)
                 : await client.InstallAsync(new CatalogueProgram("", id, "", "winget"), order.IsSilent, progress, cancellation);
-            Send(pipe, writing, new WorkerMessage(ExitCode: result.ExitCode, Output: result.Output));
+            answer = new WorkerMessage(ExitCode: result.ExitCode, Output: result.Output);
         }
         catch (OperationCanceledException)
         {
-            Send(pipe, writing, new WorkerMessage(IsCancelled: true));
+            answer = new WorkerMessage(IsCancelled: true);
         }
         catch (Exception ex)
         {
             // Sea lo que sea: sin un final, Timonel se quedaría esperándolo.
-            Send(pipe, writing, new WorkerMessage(ExitCode: -1, Output: ex.Message));
+            answer = new WorkerMessage(ExitCode: -1, Output: ex.Message);
         }
+
+        finished();
+        Send(pipe, writing, answer);
     }
 
     /// <summary>Escribe un mensaje. Si ya no hay nadie al otro lado, se sigue igual: el instalador no se deja a medias.</summary>
