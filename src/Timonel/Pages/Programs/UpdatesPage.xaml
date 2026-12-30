@@ -48,7 +48,7 @@
             </StackPanel>
             <TextBlock
                 AutomationProperties.AutomationId="Summary"
-                AutomationProperties.LiveSetting="Polite"
+                controls:Accessible.Announces="True"
                 Style="{StaticResource DetailStyle}"
                 Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
                 TextTrimming="CharacterEllipsis"
@@ -56,7 +56,7 @@
             <InfoBar
                 Title="{controls:T Es='winget no pudo contestar', En='winget couldn’t answer'}"
                 IsClosable="False"
-                IsOpen="True"
+                IsOpen="{x:Bind local:UpdatesPage.IsText(ViewModel.Error), Mode=OneWay}"
                 Message="{x:Bind ViewModel.Error, Mode=OneWay}"
                 Severity="Error"
                 Visibility="{x:Bind local:UpdatesPage.HasText(ViewModel.Error), Mode=OneWay}" />

@@ -11,8 +11,27 @@ using static Timonel.Core.Text.Texts;
 namespace Timonel.Core.ViewModels;
 
 /// <summary>Anchos de las columnas que se quitan en una ventana estrecha: primero la memoria y después el arranque.</summary>
-public sealed partial class ServiceColumns : ObservableObject
+public sealed partial class ServiceColumns : ObservableObject, IScaledColumns
 {
+    private double _width = 800;
+
+    /// <inheritdoc />
+    public double Scale
+    {
+        get;
+        set
+        {
+            field = value;
+            Update();
+        }
+    } = 1;
+
+    [ObservableProperty]
+    public partial double State { get; private set; } = 104;
+
+    [ObservableProperty]
+    public partial double Port { get; private set; } = 88;
+
     [ObservableProperty]
     public partial double Start { get; private set; } = 170;
 
@@ -22,8 +41,17 @@ public sealed partial class ServiceColumns : ObservableObject
     /// <summary>Ajusta las columnas al ancho disponible para la lista.</summary>
     public void Fit(double width)
     {
-        Memory = width < 760 ? 0 : 88;
-        Start = width < 640 ? 0 : 170;
+        _width = width;
+        Update();
+    }
+
+    private void Update()
+    {
+        double width = _width / Scale;
+        State = Scale * 104;
+        Port = Scale * 88;
+        Memory = Scale * (width < 760 ? 0 : 88);
+        Start = Scale * (width < 640 ? 0 : 170);
     }
 }
 

@@ -77,6 +77,11 @@ public sealed class ProcessesViewModelTests : IDisposable
         Assert.Equal(["ana (3)", "chrome.exe", "node.exe", "chrome.exe", "Windows y administrador (1)"], Names);
         Assert.True(_viewModel.Rows[1] is { IsChild: true, Closable.Count: 1 });
 
+        // «Finalizar tarea» hace algo distinto en cada una, así que el lector de pantalla tiene que distinguirlas.
+        Assert.StartsWith("ana (3), desplegado, CPU", _viewModel.Rows[0].ToString());
+        Assert.StartsWith("chrome.exe, dentro de ana, PID", _viewModel.Rows[1].ToString());
+        Assert.StartsWith("Windows y administrador (1), plegado, CPU", _viewModel.Rows[4].ToString());
+
         _viewModel.Search = "node";
         Assert.Equal(["ana (1)", "node.exe"], Names);
     }

@@ -171,4 +171,12 @@ De paso, esa espera se ha quitado de los UI tests (`AutoSetFocus`), que tardan m
 
 **Sin prueba automática:** que el temporizador de AUD-007 se ponga en marcha al minimizar; lo que hace al recoger, sí.
 
-**Siguiente acción:** tanda 5, accesibilidad: AUD-009, AUD-010, AUD-011, AUD-012 y AUD-013. Después: ventana estrecha, AUD-014 a AUD-016; y las de gravedad Bajo, junto al archivo que toquen. Las propuestas no se han pedido.
+## Fase 2 · Tanda 5
+
+La 0.4.0 se publicó el 2026-12-29 con las tandas 1 a 4. Esta va después: AUD-009, AUD-010, AUD-011, AUD-012 y AUD-013. En la conversación principal, sin subagentes. `verify.ps1 -Full` en verde (584 y 70).
+
+AUD-010: las teclas se comprobaron enviándolas a la ventana, en Inicio, Rendimiento y las gráficas. AUD-013: el texto grande se simuló en una copia, con todas las letras al doble, para no cambiar el ajuste de Windows del usuario.
+
+**Sin comprobar:** oírlo con Narrador, y el ajuste «Tamaño del texto» de Windows de verdad.
+
+**Siguiente acción:** tanda 6, ventana estrecha: AUD-014, AUD-015 y AUD-016, mirando también el texto al doble: en Conexiones la dirección tapa el nombre, y el buscador se queda sin sitio. Después, las de gravedad Bajo, junto al archivo que toquen. Las propuestas no se han pedido.

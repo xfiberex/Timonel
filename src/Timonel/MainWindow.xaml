@@ -33,7 +33,6 @@
             IsBackButtonVisible="Collapsed"
             IsPaneToggleButtonVisible="False"
             IsSettingsVisible="False"
-            OpenPaneLength="240"
             SelectionChanged="OnSelectionChanged">
             <Grid>
                 <Grid.RowDefinitions>

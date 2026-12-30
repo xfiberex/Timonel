@@ -8,13 +8,14 @@ using Microsoft.UI.Xaml.Media;
 using Timonel.Core.Monitoring;
 using Timonel.Core.Text;
 using Windows.Foundation;
+using Windows.System;
 using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Controls;
 
 /// <summary>
 /// Una línea con los dos últimos minutos, y si hace falta una segunda, discontinua. Un valor <c>null</c> corta la línea.
-/// Al pasar el ratón dice el valor de ese momento.
+/// Al pasar el ratón, o con las flechas del teclado, dice el valor de ese momento.
 /// </summary>
 public sealed partial class LineChart : UserControl
 {
@@ -30,6 +31,9 @@ public sealed partial class LineChart : UserControl
         nameof(Maximum), typeof(double), typeof(LineChart), new PropertyMetadata(100.0, OnChanged));
 
     private Point? _pointer;
+
+    /// <summary>Cuántas muestras atrás se está mirando con el teclado.</summary>
+    private int? _back;
 
     public LineChart()
     {
@@ -83,6 +87,34 @@ public sealed partial class LineChart : UserControl
     private void OnPointerExited(object sender, PointerRoutedEventArgs e)
     {
         _pointer = null;
+        ShowTip();
+    }
+
+    /// <summary>Izquierda y derecha recorren los valores. Arriba y abajo no se tocan: son para desplazar la página.</summary>
+    private void OnKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        int oldest = (Values?.Count ?? 0) - 1;
+        if (oldest < 0) return;
+
+        int? back = e.Key switch
+        {
+            VirtualKey.Left => Math.Min(oldest, (_back ?? -1) + 1),
+            VirtualKey.Right => Math.Max(0, (_back ?? 1) - 1),
+            VirtualKey.Home => oldest,
+            VirtualKey.End => 0,
+            _ => null,
+        };
+        if (back is null) return;
+
+        _back = back;
+        ShowTip();
+        Accessible.Say(this, Tip.Visibility == Visibility.Visible ? TipText.Text.Replace('\n', ' ') : T("Sin dato", "No data"));
+        e.Handled = true;
+    }
+
+    private void OnLostFocus(object sender, RoutedEventArgs e)
+    {
+        _back = null;
         ShowTip();
     }
 
@@ -144,7 +176,7 @@ public sealed partial class LineChart : UserControl
         int count = Values?.Count ?? 0;
         int index = _pointer is { } p
             ? (int)Math.Round(p.X / Plot.ActualWidth * (SystemMonitor.Capacity - 1)) - (SystemMonitor.Capacity - count)
-            : -1;
+            : _back is { } back ? count - 1 - back : -1;
         bool visible = index >= 0 && index < count && Values![index] is not null;
         Cursor.Visibility = Tip.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         if (!visible) return;
@@ -170,10 +202,17 @@ public sealed partial class LineChart : UserControl
         ? Format.Rate(value, CultureInfo.CurrentCulture)
         : Format.Percent(value, CultureInfo.CurrentCulture);
 
-    /// <summary>Para el lector de pantalla es una imagen con nombre; los valores están escritos al lado.</summary>
+    /// <summary>Lo que un lector de pantalla dice de la gráfica, que es lo que se ve de un vistazo.</summary>
+    private string Summary => SecondaryValues is null
+        ? ChartSummary.Describe(Values, Describe)
+        : $"{PrimaryName}: {ChartSummary.Describe(Values, Describe)}. {SecondaryName}: {ChartSummary.Describe(SecondaryValues, Describe)}";
+
+    /// <summary>Para el lector de pantalla es una imagen, y su nombre lleva el resumen. Se calcula cuando lo pide.</summary>
     private sealed partial class ChartPeer(LineChart owner) : FrameworkElementAutomationPeer(owner)
     {
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Image;
+
+        protected override string GetNameCore() => $"{base.GetNameCore()}: {owner.Summary}";
 
         protected override IList<AutomationPeer> GetChildrenCore() => [];
     }

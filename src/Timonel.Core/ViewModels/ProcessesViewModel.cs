@@ -218,7 +218,7 @@ public sealed partial class ProcessesViewModel : ObservableObject
         {
             ProcessRow row = Reuse(group.Key, null);
             if (View == ProcessView.Users) row.UpdateOwner(group, _expanded.Contains(group.Key), _culture);
-            else if (View == ProcessView.Details) row.Update(group.Members[0], _guard, IdleOf(group.Members[0]), isDetailed: true, _culture);
+            else if (View == ProcessView.Details) row.Update(group.Members[0], _guard, IdleOf(group.Members[0]), isDetailed: true, "", _culture);
             else row.Update(group, _guard, group.Members.Count == 1 ? IdleOf(group.Members[0]) : null, _expanded.Contains(group.Key), _culture);
             rows.Add(row);
             if (!row.IsExpanded) continue;
@@ -228,7 +228,7 @@ public sealed partial class ProcessesViewModel : ObservableObject
                 .OrderBy(m => Place(m.Key)).ThenBy(m => m.Member, MemberOrder))
             {
                 ProcessRow child = Reuse(key, group.Key);
-                child.Update(member, _guard, IdleOf(member), isDetailed: false, _culture);
+                child.Update(member, _guard, IdleOf(member), isDetailed: false, row.PlainName, _culture);
                 rows.Add(child);
             }
         }

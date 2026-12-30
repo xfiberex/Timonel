@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Timonel.Controls;
 using Timonel.Core.Processes;
 using Timonel.Core.Text;
 using Timonel.Core.ViewModels;
@@ -201,7 +202,13 @@ public sealed partial class ProcessesPage : Page
 
     private void OnExpandClick(object sender, RoutedEventArgs e)
     {
-        if (((FrameworkElement)sender).DataContext is RowSlot { Row: var row }) ViewModel.SetExpanded(row, !row.IsExpanded);
+        if (((FrameworkElement)sender).DataContext is RowSlot { Row: var row }) SetExpanded(row, !row.IsExpanded);
+    }
+
+    private void SetExpanded(ProcessRow row, bool isExpanded)
+    {
+        ViewModel.SetExpanded(row, isExpanded);
+        Accessible.Say(List, $"{row.Name}, {GroupText.StateOf(isExpanded)}");
     }
 
     private void OnListKeyDown(object sender, KeyRoutedEventArgs e)
@@ -215,10 +222,10 @@ public sealed partial class ProcessesPage : Page
                 _ = CloseSelectionAsync();
                 break;
             case VirtualKey.Right when row is { CanExpand: true, IsExpanded: false }:
-                ViewModel.SetExpanded(row, true);
+                SetExpanded(row, true);
                 break;
             case VirtualKey.Left when row.IsExpanded:
-                ViewModel.SetExpanded(row, false);
+                SetExpanded(row, false);
                 break;
             default:
                 return;

@@ -88,7 +88,7 @@
                 <ProgressRing Width="20" Height="20" />
                 <TextBlock
                     VerticalAlignment="Center"
-                    AutomationProperties.LiveSetting="Polite"
+                    controls:Accessible.Announces="True"
                     Text="{x:Bind ViewModel.Working, Mode=OneWay}"
                     TextTrimming="CharacterEllipsis" />
             </StackPanel>
@@ -111,15 +111,15 @@
                     ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="104" />
                         <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="88" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="{controls:T Es='Nombre', En='Name'}" />
-                    <TextBlock Grid.Column="1" Text="{controls:T Es='Estado', En='Status'}" />
+                    <TextBlock Grid.Column="1" Width="{x:Bind ViewModel.Columns.State, Mode=OneWay}" Text="{controls:T Es='Estado', En='Status'}" />
                     <TextBlock Grid.Column="2" Width="{x:Bind ViewModel.Columns.Start, Mode=OneWay}" Text="{controls:T Es='Arranque', En='Startup'}" />
-                    <TextBlock Grid.Column="3" Text="{controls:T Es='Puerto', En='Port'}" TextAlignment="Right" />
+                    <TextBlock Grid.Column="3" Width="{x:Bind ViewModel.Columns.Port, Mode=OneWay}" Text="{controls:T Es='Puerto', En='Port'}" TextAlignment="Right" />
                     <TextBlock
                         Grid.Column="4"
                         Width="{x:Bind ViewModel.Columns.Memory, Mode=OneWay}"
@@ -146,12 +146,12 @@
                     </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:ServiceRow">
-                            <Grid Height="52" ColumnSpacing="12">
+                            <Grid MinHeight="52" Padding="0,4" ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="104" />
                                     <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="88" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
@@ -160,6 +160,7 @@
                                 </StackPanel>
                                 <StackPanel
                                     Grid.Column="1"
+                                    Width="{x:Bind Columns.State, Mode=OneWay}"
                                     VerticalAlignment="Center"
                                     Orientation="Horizontal"
                                     Spacing="8">
@@ -178,6 +179,7 @@
                                     TextTrimming="CharacterEllipsis" />
                                 <TextBlock
                                     Grid.Column="3"
+                                    Width="{x:Bind Columns.Port, Mode=OneWay}"
                                     VerticalAlignment="Center"
                                     Text="{x:Bind PortText, Mode=OneWay}"
                                     TextAlignment="Right"

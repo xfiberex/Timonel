@@ -1,5 +1,7 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Timonel.Controls;
 using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Shell;
@@ -37,10 +39,15 @@ internal static class DialogGate
     public static async Task<bool> AskAsync(
         XamlRoot root, string question, string detail, string action, string? cancel = null, bool isActionDefault = true)
     {
+        // Una lista larga no cabe, y hay que poder leerla entera antes de contestar. El panel propio del diálogo no desplaza: la cortaría.
+        var content = new ScrollViewer { Content = new TextBlock { Text = detail, TextWrapping = TextWrapping.Wrap } };
+        AutomationProperties.SetAutomationId(content, "QuestionDetail");
+        AutomationProperties.SetName(content, question);
+        Accessible.SetScrollsWithKeyboard(content, true);
         var dialog = new ContentDialog
         {
             Title = question,
-            Content = new ScrollViewer { Content = new TextBlock { Text = detail, TextWrapping = TextWrapping.Wrap } },
+            Content = content,
             PrimaryButtonText = action,
             CloseButtonText = cancel ?? T("Cancelar", "Cancel"),
             DefaultButton = isActionDefault ? ContentDialogButton.Primary : ContentDialogButton.Close,

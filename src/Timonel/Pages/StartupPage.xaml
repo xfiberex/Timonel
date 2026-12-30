@@ -42,7 +42,7 @@
             </StackPanel>
             <TextBlock
                 AutomationProperties.AutomationId="Summary"
-                AutomationProperties.LiveSetting="Polite"
+                controls:Accessible.Announces="True"
                 Style="{StaticResource DetailStyle}"
                 Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
                 TextWrapping="Wrap" />
@@ -65,12 +65,12 @@
                     ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="128" />
-                        <ColumnDefinition Width="104" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="{controls:T Es='Nombre', En='Name'}" />
-                    <TextBlock Grid.Column="1" Text="{controls:T Es='Al iniciar', En='At sign-in'}" />
-                    <TextBlock Grid.Column="2" Text="{controls:T Es='Ocupa ahora', En='Using now'}" TextAlignment="Right" />
+                    <TextBlock Grid.Column="1" Width="{x:Bind ViewModel.Columns.State, Mode=OneWay}" Text="{controls:T Es='Al iniciar', En='At sign-in'}" />
+                    <TextBlock Grid.Column="2" Width="{x:Bind ViewModel.Columns.Memory, Mode=OneWay}" Text="{controls:T Es='Ocupa ahora', En='Using now'}" TextAlignment="Right" />
                 </Grid>
 
                 <ListView
@@ -82,7 +82,8 @@
                     ItemsPanel="{StaticResource ShortCachePanel}"
                     ItemsSource="{x:Bind ViewModel.Rows}"
                     SelectionChanged="OnSelectionChanged"
-                    SelectionMode="Single">
+                    SelectionMode="Single"
+                    SizeChanged="OnListSizeChanged">
                     <ListView.ItemContainerStyle>
                         <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -91,12 +92,12 @@
                     </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:StartupRow">
-                            <Grid Height="52" ColumnSpacing="12">
+                            <Grid MinHeight="52" Padding="0,4" ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="24" />
                                     <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="128" />
-                                    <ColumnDefinition Width="104" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <Image
                                     Width="24"
@@ -109,6 +110,7 @@
                                 </StackPanel>
                                 <StackPanel
                                     Grid.Column="2"
+                                    Width="{x:Bind Columns.State, Mode=OneWay}"
                                     VerticalAlignment="Center"
                                     Orientation="Horizontal"
                                     Spacing="8">
@@ -121,6 +123,7 @@
                                 </StackPanel>
                                 <TextBlock
                                     Grid.Column="3"
+                                    Width="{x:Bind Columns.Memory, Mode=OneWay}"
                                     VerticalAlignment="Center"
                                     Text="{x:Bind MemoryText}"
                                     TextAlignment="Right" />

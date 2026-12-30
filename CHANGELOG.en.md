@@ -8,6 +8,16 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 
 ## [Unreleased]
 
+### Added
+- You can move along the charts in Performance with the left and right arrow keys, and a screen reader tells the current, average, and
+  maximum values.
+
+### Fixed
+- A screen reader now tells the errors and notices that appear on the page, without having to look for them, and whether a group in
+  Processes or Connections is collapsed or expanded, or which program a row belongs to.
+- Home, Performance, and questions with a long list can be scrolled with the keyboard.
+- With Windows’ text size increased, rows, columns, cards, and the menu grow with it instead of cutting off the letters.
+
 ## [0.4.0] — 2026-12-29
 
 ### Changed

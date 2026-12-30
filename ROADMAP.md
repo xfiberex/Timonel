@@ -107,12 +107,12 @@ allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su com
 |---|---|---|---|
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 0 | 1 | — |
-| 2 · Medio | 8 | 20 | 4 · 4 · 0 |
+| 2 · Medio | 3 | 25 | 3 · 0 · 0 |
 | 3 · Bajo | 82 | 1 | 70 · 12 · 0 |
 | 4 · Propuestas | 21 | 1 | 16 · 5 · 0 |
-| **Total** | **111** | **23** | **90 · 21 · 0** |
+| **Total** | **106** | **28** | **89 · 17 · 0** |
 
-**Abiertas por área:** UI/UX 20 · Refactorización 19 · Accesibilidad 14 · Seguridad 10 · Arquitectura 10 · Documentación 9 · DevOps 8 · Rendimiento 7 · Código 6 · QA 6 · Redacción 2
+**Abiertas por área:** UI/UX 20 · Refactorización 19 · Seguridad 10 · Arquitectura 10 · Accesibilidad 9 · Documentación 9 · DevOps 8 · Rendimiento 7 · Código 6 · QA 6 · Redacción 2
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -125,41 +125,6 @@ Sin tareas abiertas.
 
 ## Tier 2 · Medio
 
-- [ ] **AUD-009 · Ningún mensaje de estado ni error fuera de los InfoBar de resultado se anuncia al lector de pantalla**
-  - **Área:** Accesibilidad · **Severidad:** Medio · **Esfuerzo:** Medio
-  - **Ubicación:** `src/Timonel/Pages/ProcessesPage.xaml:323`
-  - **Qué hacer:** un solo ayudante (propiedad adjunta) que observe `TextBlock.Text` y `Visibility` en los elementos con `LiveSetting` y lance `LiveRegionChanged` cuando haya texto. No conectarlo a textos que cambian cada dos segundos (resúmenes de listas en vivo), ni a cada porcentaje de descarga: anunciar solo inicio, fase y final.
-  - **Criterio de aceptación:** con Narrador, buscar en el catálogo sin resultados, añadir un programa no válido en Ajustes y forzar un fallo del winget de prueba se oyen sin mover el foco. Un UI test que escuche el evento LiveRegionChanged lo comprueba.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-010 · Rendimiento, Inicio y los diálogos de texto largo no se pueden desplazar con el teclado**
-  - **Área:** Accesibilidad · **Severidad:** Medio · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Pages/PerformancePage.xaml:8`
-  - **Qué hacer:** `IsTabStop="True"` en esos `ScrollViewer` (con `UseSystemFocusVisuals="True"` y un `AutomationProperties.Name`), solo cuando haya algo que desplazar si se quiere evitar una parada inútil.
-  - **Criterio de aceptación:** con la ventana mínima, Tab llega al contenido y flechas, AvPág y Fin recorren la página entera en Inicio y Rendimiento; lo mismo en una pregunta con 30 elementos.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-011 · El estado desplegado o plegado de un grupo, y la jerarquía, no se exponen en la fila**
-  - **Área:** Accesibilidad · **Severidad:** Medio · **Esfuerzo:** Medio
-  - **Ubicación:** `src/Timonel.Core/ViewModels/ProcessRow.cs:147-161`
-  - **Qué hacer:** como mínimo, añadir a `ToString` «plegado», «desplegado» y «dentro de {grupo}», y anunciar el cambio al usar las flechas. Mejor: un `ListViewItem` con peer que implemente `IExpandCollapseProvider` y `Level`, o `AutomationProperties.Level/ExpandCollapse` en el contenedor.
-  - **Criterio de aceptación:** Narrador dice el estado al enfocar la fila y al cambiarlo, y distingue un hijo.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-012 · Las gráficas solo ofrecen su título al lector de pantalla y el historial solo se consulta con el ratón**
-  - **Área:** Accesibilidad · **Severidad:** Medio · **Esfuerzo:** Medio
-  - **Ubicación:** `src/Timonel/Controls/LineChart.xaml.cs:172-179`
-  - **Qué hacer:** un resumen en `HelpText` o en `GetNameCore` («máximo 42 %, media 8 %, ahora 1 %»; en Red, las dos series con su unidad), calculado al pedirlo, sin región viva. Opcional: gráfica enfocable con Izquierda/Derecha para recorrer los valores.
-  - **Criterio de aceptación:** Narrador en modo de examen dice máximo y valor actual de cada gráfica.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-013 · Alturas y anchos fijos cortan el texto con el tamaño de texto de Windows aumentado**
-  - **Área:** Accesibilidad · **Severidad:** Medio · **Esfuerzo:** Medio
-  - **Ubicación:** `src/Timonel/Pages/ProcessesPage.xaml:218`
-  - **Qué hacer:** `MinHeight` en lugar de `Height`; anchos multiplicados por `UISettings.TextScaleFactor` en las clases de columnas (ya son un solo sitio en Procesos); tarjetas con `MinHeight`.
-  - **Criterio de aceptación:** con el texto al 200 %, ninguna fila, cifra o tarjeta aparece cortada en Procesos, Conexiones, Servicios, Arranque y Rendimiento.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-014 · En una ventana estrecha, el resumen de Desarrollo se escribe encima de las pestañas**
   - **Área:** UI/UX · **Severidad:** Medio · **Esfuerzo:** Bajo
   - **Ubicación:** `src/Timonel/Pages/ProcessesPage.xaml:28-41`

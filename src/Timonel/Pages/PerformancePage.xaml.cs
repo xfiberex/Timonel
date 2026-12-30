@@ -17,7 +17,7 @@ public sealed partial class PerformancePage : Page
     {
         InitializeComponent();
         _cards = [Card1, Card2, Card5, Card3, Card4];
-        foreach (Border card in _cards) card.Height = CardHeight;
+        foreach (Border card in _cards) card.MinHeight = CardHeight;
         Arrange(columns: 2);
         PageVisits.Track(
             this,

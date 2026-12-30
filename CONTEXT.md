@@ -86,7 +86,12 @@ cambia la carpeta; la usan los UI tests.
 - **El nombre de un programa no es de fiar.** Lo escribe su instalador, y `LeftoverFinder` saca de él carpetas que se pueden
   borrar: no sale de sus carpetas base, no sigue enlaces, no ofrece carpetas compartidas ni lo que use otro programa, y
   todo va a la papelera.
-- **Un solo diálogo a la vez**, con `DialogGate`. WinUI lanza si se abre un segundo.
+- **Un solo diálogo a la vez**, con `DialogGate`. WinUI lanza si se abre un segundo. El panel propio de un diálogo no desplaza: un texto que
+  pueda ser largo va dentro de un `ScrollViewer`, o se corta.
+- **Lo que aparece en la página se anuncia** con `controls:Accessible.Announces`: el `LiveSetting` de WinUI solo lo marca, no avisa. No se
+  pone en lo que cambia en cada lectura. Lo que se desplaza sin tener dentro nada que coja el foco lleva `ScrollsWithKeyboard`.
+- **Ningún ancho o alto fijo para un texto.** Las filas llevan `MinHeight`, y las columnas se multiplican por `TextScale`
+  (`IScaledColumns` en las listas grandes, `{controls:Scaled}` en lo demás).
 - **La ventana solo se esconde si el icono de la bandeja está puesto** (`Notifier.IsKept`). Sin él, la X cierra: no puede
   quedar un Timonel al que no se pueda llegar.
 - **Si Timonel se abre con Windows lo dice el registro**, no `settings.json`: también se cambia en Arranque y en el
@@ -208,4 +213,5 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | 2026-12-29 | Segunda tanda: compilar, verificar y publicar | Cerradas AUD-001, AUD-023, AUD-027, AUD-028, AUD-029, AUD-110 y AUD-113 |
 | 2026-12-29 | Tercera tanda: winget y Programas | Cerradas AUD-002, AUD-003, AUD-005, AUD-020, AUD-022 y AUD-026 |
 | 2026-12-29 | Cuarta tanda: memoria, limpieza y pruebas | Cerradas AUD-004, AUD-007, AUD-008, AUD-024 y AUD-025 |
+| 2026-12-29 | Quinta tanda: accesibilidad | Cerradas AUD-009, AUD-010, AUD-011, AUD-012 y AUD-013, ya después de la 0.4.0 |
 

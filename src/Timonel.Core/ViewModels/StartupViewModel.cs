@@ -11,8 +11,10 @@ using static Timonel.Core.Text.Texts;
 namespace Timonel.Core.ViewModels;
 
 /// <summary>Un programa que se abre con Windows, o que se abriría.</summary>
-public sealed partial class StartupRow(StartupEntry entry, string memoryText) : ObservableObject
+public sealed partial class StartupRow(StartupEntry entry, string memoryText, StartupColumns columns) : ObservableObject
 {
+    public StartupColumns Columns { get; } = columns;
+
     public StartupEntry Entry { get; private set; } = entry;
 
     public string Name => Entry.Name;
@@ -82,6 +84,8 @@ public sealed partial class StartupRow(StartupEntry entry, string memoryText) : 
 /// <summary>Estado de la página Arranque.</summary>
 public sealed partial class StartupViewModel(IStartupList list, ProcessMonitor monitor, CultureInfo culture) : ObservableObject
 {
+    public StartupColumns Columns { get; } = new();
+
     /// <summary>Primero lo que se abre, y por nombre. Al cambiar uno se queda en su sitio hasta la próxima visita.</summary>
     public ObservableCollection<StartupRow> Rows { get; } = [];
 
@@ -115,7 +119,7 @@ public sealed partial class StartupViewModel(IStartupList list, ProcessMonitor m
             {
                 ulong memory = 0;
                 foreach (ProcessSnapshot process in running.Where(p => entry.Owns(p.Path))) memory += process.MemoryBytes;
-                Rows.Add(new StartupRow(entry, memory > 0 ? Format.Bytes(memory, culture) : ""));
+                Rows.Add(new StartupRow(entry, memory > 0 ? Format.Bytes(memory, culture) : "", Columns));
             }
 
             Count();

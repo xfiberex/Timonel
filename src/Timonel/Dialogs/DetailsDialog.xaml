@@ -8,13 +8,16 @@
     CloseButtonText="{controls:T Es='Cerrar', En='Close'}"
     DefaultButton="Close">
 
-    <ScrollViewer MinWidth="400">
+    <ScrollViewer
+        MinWidth="400"
+        AutomationProperties.Name="{controls:T Es='Detalles', En='Details'}"
+        controls:Accessible.ScrollsWithKeyboard="True">
         <ItemsRepeater x:Name="List">
             <ItemsRepeater.ItemTemplate>
                 <DataTemplate x:DataType="core:ProcessDetail">
                     <Grid Padding="0,6" ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="128" />
+                            <ColumnDefinition Width="{controls:Scaled Width=128}" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Name}" TextWrapping="Wrap" />

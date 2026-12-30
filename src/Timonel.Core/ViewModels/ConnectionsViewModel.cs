@@ -327,6 +327,7 @@ public sealed partial class ConnectionsViewModel(
                 {
                     Fill(row, member, open);
                     row.Name = row.Address;
+                    row.ParentName = program.Name;
                     row.Detail = member.IsUdp ? "UDP" : "";
                     FillUsage(row, (member.Flow?.Total ?? default, member.Flow?.Rate ?? default));
                 }));

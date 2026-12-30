@@ -17,8 +17,21 @@ public enum ProcessSort
 /// Anchos de las columnas, compartidos por la cabecera y las filas. En una ventana estrecha se quitan las menos
 /// importantes: primero el PID y después la E/S. El puerto se queda, porque es a lo que se viene.
 /// </summary>
-public sealed partial class ProcessColumns : ObservableObject
+public sealed partial class ProcessColumns : ObservableObject, IScaledColumns
 {
+    private double _width = 800;
+
+    /// <inheritdoc />
+    public double Scale
+    {
+        get;
+        set
+        {
+            field = value;
+            Update();
+        }
+    } = 1;
+
     [ObservableProperty]
     public partial double Id { get; private set; } = 76;
 
@@ -37,13 +50,20 @@ public sealed partial class ProcessColumns : ObservableObject
     /// <summary>Ajusta las columnas al ancho disponible para la tabla.</summary>
     public void Fit(double width)
     {
+        _width = width;
+        Update();
+    }
+
+    private void Update()
+    {
+        double width = _width / Scale;
         bool narrow = width < 580;
-        Id = width < 700 ? 0 : 76;
-        Io = narrow ? 0 : 100;
+        Id = Scale * (width < 700 ? 0 : 76);
+        Io = Scale * (narrow ? 0 : 100);
 
         // Lo que se les quita a las demás es sitio para el nombre.
-        Port = narrow ? 80 : 96;
-        Cpu = narrow ? 62 : 76;
-        Memory = narrow ? 86 : 96;
+        Port = Scale * (narrow ? 80 : 96);
+        Cpu = Scale * (narrow ? 62 : 76);
+        Memory = Scale * (narrow ? 86 : 96);
     }
 }

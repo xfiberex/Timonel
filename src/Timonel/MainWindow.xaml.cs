@@ -22,6 +22,7 @@ public sealed partial class MainWindow : Window
     private const int MinWidth = 500;
     private const int MinHeight = 400;
     private const int Margin = 16;
+    private const int PaneWidth = 240;
 
     /// <summary>La página de cada sección.</summary>
     private static readonly Dictionary<string, Type> _pages = new()
@@ -51,6 +52,9 @@ public sealed partial class MainWindow : Window
 
         foreach (Section section in Sections.All) Navigation.MenuItems.Add(CreateItem(section));
         Navigation.FooterMenuItems.Add(CreateItem(Sections.Settings));
+
+        // Con las letras al doble basta con un cuarto más: a tamaño normal sobra sitio, y los iconos y los márgenes no crecen.
+        TextScale.Follow(DispatcherQueue, factor => Navigation.OpenPaneLength = PaneWidth * (3 + factor) / 4);
 
         Navigation.SelectedItem = Navigation.MenuItems[0];
         Navigation.Loaded += OnLoaded;

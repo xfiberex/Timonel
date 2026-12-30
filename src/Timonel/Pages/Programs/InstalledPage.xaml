@@ -64,7 +64,7 @@
             <InfoBar
                 Title="{controls:T Es='winget no pudo contestar', En='winget couldn’t answer'}"
                 IsClosable="False"
-                IsOpen="True"
+                IsOpen="{x:Bind local:UpdatesPage.IsText(ViewModel.Error), Mode=OneWay}"
                 Message="{x:Bind ViewModel.Error, Mode=OneWay}"
                 Severity="Error"
                 Visibility="{x:Bind local:UpdatesPage.HasText(ViewModel.Error), Mode=OneWay}" />
@@ -123,7 +123,7 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     AutomationProperties.AutomationId="EmptyText"
-                    AutomationProperties.LiveSetting="Polite"
+                    controls:Accessible.Announces="True"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}"
                     TextWrapping="Wrap" />

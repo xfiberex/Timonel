@@ -46,7 +46,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock
                     VerticalAlignment="Center"
-                    AutomationProperties.LiveSetting="Polite"
+                    controls:Accessible.Announces="True"
                     Style="{StaticResource DetailStyle}"
                     Text="{x:Bind ViewModel.Working, Mode=OneWay}"
                     TextTrimming="CharacterEllipsis" />
@@ -58,7 +58,7 @@
             </Grid>
             <TextBlock
                 AutomationProperties.AutomationId="Summary"
-                AutomationProperties.LiveSetting="Polite"
+                controls:Accessible.Announces="True"
                 Style="{StaticResource DetailStyle}"
                 Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
                 TextTrimming="CharacterEllipsis"
@@ -88,8 +88,8 @@
                             <Grid MinHeight="56" Padding="0,8" ColumnSpacing="16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="88" />
-                                    <ColumnDefinition Width="88" />
+                                    <ColumnDefinition Width="{controls:Scaled Width=88}" />
+                                    <ColumnDefinition Width="{controls:Scaled Width=88}" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Name}" />
@@ -127,7 +127,7 @@
                     Margin="24"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
-                    AutomationProperties.LiveSetting="Polite"
+                    controls:Accessible.Announces="True"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}"
                     TextWrapping="Wrap" />

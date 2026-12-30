@@ -26,6 +26,9 @@ public sealed class ProgramsTests : IDisposable
             if (-not (Test-Path "$PSScriptRoot\quitado.txt")) {
                 Write-Host 'Bruma       Prueba.Bruma                          1.0.0              winget'
             }
+            if (Test-Path "$PSScriptRoot\muchos.txt") {
+                1..30 | ForEach-Object { Write-Host ("Programa $_".PadRight(12) + "Prueba.P$_".PadRight(38) + '1.0.0              winget') }
+            }
             Write-Host 'Componente  MSIX\Microsoft.VCLibs.140_14.0_x64   14.0'
             exit 0
         }
@@ -112,6 +115,24 @@ public sealed class ProgramsTests : IDisposable
         AppSession.Until(() => _session.HasText("sin actualizar."), "No termina de cancelar.");
         Assert.True(_session.HasText("Quedan 2 sin actualizar."), "Cancelar a mitad de la descarga no la corta.");
         Assert.Single(Asked);
+    }
+
+    /// <summary>Lo que no cabe de una pregunta hay que poder leerlo antes de contestar, también sin ratón.</summary>
+    [Fact]
+    public void LongQuestion_CanBeReadWithTheKeyboard()
+    {
+        File.WriteAllText(Path.Combine(_folder, "muchos.txt"), "");
+        OpenTab("TabInstalled");
+        AppSession.Until(() => _session.HasText("31 instalados"), "La lista no se llena.");
+        foreach (AutomationElement row in Rows) row.Patterns.SelectionItem.Pattern.AddToSelection();
+        _session.Window.Patterns.Transform.Pattern.Resize(500, 400);
+        _session.Find("UninstallSelected").AsButton().Invoke();
+
+        AutomationElement detail = _session.Find("QuestionDetail");
+        AppSession.Until(() => detail.Patterns.Scroll.Pattern.VerticallyScrollable.Value, "La pregunta cabe entera, y esta prueba no prueba nada.");
+        Assert.True(detail.Properties.IsKeyboardFocusable.Value);
+        _session.Press("Cancelar");
+        Assert.Empty(Asked);
     }
 
     [Fact]

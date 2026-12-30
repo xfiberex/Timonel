@@ -32,6 +32,8 @@ public sealed partial class StartupPage : Page
         Result.IsOpen = false;
     }
 
+    private void OnListSizeChanged(object sender, SizeChangedEventArgs e) => ViewModel.Columns.Fit(e.NewSize.Width);
+
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateButtons();
 
     private void UpdateButtons()

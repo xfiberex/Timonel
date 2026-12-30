@@ -76,6 +76,9 @@ public sealed partial class ProcessRow(string key, string? parentKey, ProcessCol
     [ObservableProperty]
     public partial bool IsExpanded { get; internal set; }
 
+    /// <summary>El programa o el usuario del que cuelga, para decirlo: en pantalla solo se nota por el sangrado.</summary>
+    public string ParentName { get; private set; } = "";
+
     [ObservableProperty]
     public partial Protection Protection { get; private set; }
 
@@ -114,10 +117,12 @@ public sealed partial class ProcessRow(string key, string? parentKey, ProcessCol
     /// <param name="guard">Lo que no se puede cerrar.</param>
     /// <param name="idle">Cuánto lleva parado, si parece olvidado.</param>
     /// <param name="isDetailed">Si se dice también qué programa es y de quién.</param>
+    /// <param name="parentName">De qué fila cuelga, o vacío.</param>
     /// <param name="culture">Para los números.</param>
-    internal void Update(ProcessUsage process, ProcessGuard guard, TimeSpan? idle, bool isDetailed, CultureInfo culture)
+    internal void Update(ProcessUsage process, ProcessGuard guard, TimeSpan? idle, bool isDetailed, string parentName, CultureInfo culture)
     {
         ProcessSnapshot snapshot = process.Snapshot;
+        ParentName = parentName;
         PlainName = snapshot.Label;
         Name = snapshot.ImageName;
         Detail = !isDetailed ? snapshot.Dev?.Label ?? ""
@@ -158,6 +163,6 @@ public sealed partial class ProcessRow(string key, string? parentKey, ProcessCol
             : $", {T("puerto", "port")} {AllPorts}";
         string id = IdText.Length > 0 ? $", PID {IdText}" : "";
         string idle = IdleText.Length > 0 ? $", {IdleText}" : "";
-        return $"{Name}{detail}{id}{port}, CPU {CpuText}, {T("memoria", "memory")} {MemoryText}{state}{idle}";
+        return $"{Name}{GroupText.Of(CanExpand, IsExpanded, ParentName)}{detail}{id}{port}, CPU {CpuText}, {T("memoria", "memory")} {MemoryText}{state}{idle}";
     }
 }

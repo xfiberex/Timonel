@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
@@ -74,6 +75,16 @@ public sealed partial class AppSession : IDisposable
     }
 
     public Window Window { get; private set; }
+
+    /// <summary>Lo que la app avisa a los lectores de pantalla desde ahora: textos que cambian y avisos sueltos.</summary>
+    public ConcurrentQueue<string> Listen()
+    {
+        var heard = new ConcurrentQueue<string>();
+        Window.RegisterAutomationEvent(
+            _automation.EventLibrary.Element.LiveRegionChangedEvent, TreeScope.Descendants, (element, _) => heard.Enqueue(element.Properties.Name.ValueOrDefault ?? ""));
+        Window.RegisterNotificationEvent(TreeScope.Subtree, (_, _, _, text, _) => heard.Enqueue(text));
+        return heard;
+    }
 
     public Process Process { get; private set; }
 

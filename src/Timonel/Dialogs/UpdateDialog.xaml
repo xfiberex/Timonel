@@ -17,7 +17,10 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <ScrollViewer MaxHeight="280">
+        <ScrollViewer
+            MaxHeight="280"
+            AutomationProperties.Name="{controls:T Es='Qué cambia', En='What’s new'}"
+            controls:Accessible.ScrollsWithKeyboard="True">
             <TextBlock
                 x:Name="Notes"
                 AutomationProperties.AutomationId="UpdateNotes"
@@ -38,7 +41,7 @@
             x:Name="Problem"
             Grid.Row="3"
             AutomationProperties.AutomationId="UpdateProblem"
-            AutomationProperties.LiveSetting="Polite"
+            controls:Accessible.Announces="True"
             Foreground="{ThemeResource SystemFillColorCriticalBrush}"
             TextWrapping="Wrap"
             Visibility="Collapsed" />

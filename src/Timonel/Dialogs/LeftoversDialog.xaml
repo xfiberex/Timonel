@@ -35,7 +35,7 @@
         </ListView>
         <TextBlock
             x:Name="Problem"
-            AutomationProperties.LiveSetting="Polite"
+            controls:Accessible.Announces="True"
             Foreground="{ThemeResource SystemFillColorCriticalBrush}"
             Text="{controls:T Es='Lo que sigue aquí no se pudo mover: está en uso o hace falta ser administrador.', En='What is still here couldn’t be moved: it’s in use, or you need to be an administrator.'}"
             TextWrapping="Wrap"

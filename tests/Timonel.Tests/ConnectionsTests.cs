@@ -61,7 +61,8 @@ public sealed class ConnectionsTests
 
         _viewModel.SetExpanded(_viewModel.Rows[0], true);
         Assert.Equal(["navegador (2)", Web, Printer, "servidor (2)"], Names);
-        Assert.Equal($"{Web}, puerto 443, Internet, Saliente, Conectada", _viewModel.Rows[1].ToString());
+        Assert.Equal($"{Web}, dentro de navegador, puerto 443, Internet, Saliente, Conectada", _viewModel.Rows[1].ToString());
+        Assert.Equal(["navegador (2), desplegado, Internet, Red local", "servidor (2), plegado, Internet, Red local"], [_viewModel.Rows[0].ToString(), _viewModel.Rows[3].ToString()]);
     }
 
     [Fact]

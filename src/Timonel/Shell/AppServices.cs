@@ -73,6 +73,11 @@ internal sealed class AppServices
 
         Startup = new StartupViewModel(StartupList, Monitor, culture);
 
+        TextScale.Follow(queue, factor =>
+        {
+            foreach (IScaledColumns columns in (IScaledColumns[])[Processes.Columns, Connections.Columns, Services.Columns, Startup.Columns]) columns.Scale = factor;
+        });
+
         Cleanup = new CleanupViewModel(
             () => CleanupCategory.All(TestFolder is { } test ? new CleanupFolders(Path.Combine(test, "temp"), Path.Combine(test, "local")) : CleanupFolders.OfThisUser),
             RecycleBin, new ProcessReader(), TimeProvider.System, culture);

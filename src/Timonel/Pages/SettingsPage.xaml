@@ -10,7 +10,7 @@
 
     <Page.Resources>
         <Style x:Key="ErrorStyle" BasedOn="{StaticResource CaptionTextBlockStyle}" TargetType="TextBlock">
-            <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+            <Setter Property="controls:Accessible.Announces" Value="True" />
             <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
         </Style>
         <Style x:Key="SwitchStyle" BasedOn="{StaticResource DefaultToggleSwitchStyle}" TargetType="ToggleSwitch">
@@ -358,7 +358,7 @@
                             <TextBlock AutomationProperties.AutomationId="AppVersion" Text="{x:Bind AppUpdate.VersionText}" />
                             <TextBlock
                                 AutomationProperties.AutomationId="AppUpdateStatus"
-                                AutomationProperties.LiveSetting="Polite"
+                                controls:Accessible.Announces="True"
                                 Style="{StaticResource DetailStyle}"
                                 Text="{x:Bind AppUpdate.StatusText, Mode=OneWay}"
                                 TextWrapping="Wrap"

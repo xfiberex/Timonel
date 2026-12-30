@@ -5,9 +5,21 @@ using static Timonel.Core.Text.Texts;
 namespace Timonel.Core.ViewModels;
 
 /// <summary>Los anchos de las columnas de la página Conexiones, que cambian con el de la ventana.</summary>
-public sealed partial class ConnectionColumns : ObservableObject
+public sealed partial class ConnectionColumns : ObservableObject, IScaledColumns
 {
     private double _width = 790;
+
+    /// <inheritdoc />
+    public double Scale
+    {
+        get;
+        set
+        {
+            field = value;
+            Update();
+        }
+    } = 1;
+
     private bool _isMeasuring;
     private ConnectionView _view;
 
@@ -50,14 +62,15 @@ public sealed partial class ConnectionColumns : ObservableObject
     private void Update()
     {
         // Al medir, el sentido y el estado dejan su sitio al consumo si no caben todos.
-        bool hasRoom = _width >= (_isMeasuring ? 1000 : 640);
-        Port = _view == ConnectionView.RemoteDesktop ? 0 : 72;
-        Protocol = _view == ConnectionView.Ports ? 90 : 0;
-        Place = _view == ConnectionView.RemoteDesktop ? 220 : _isMeasuring && _width < 640 ? 0 : 176;
-        Direction = _view == ConnectionView.Connections && hasRoom ? 90 : 0;
-        State = _view == ConnectionView.Ports || (!hasRoom && _view == ConnectionView.Connections) ? 0 : 120;
-        Rate = _isMeasuring ? 90 : 0;
-        Total = _isMeasuring ? 84 : 0;
+        double width = _width / Scale;
+        bool hasRoom = width >= (_isMeasuring ? 1000 : 640);
+        Port = Scale * (_view == ConnectionView.RemoteDesktop ? 0 : 72);
+        Protocol = Scale * (_view == ConnectionView.Ports ? 90 : 0);
+        Place = Scale * (_view == ConnectionView.RemoteDesktop ? 220 : _isMeasuring && width < 640 ? 0 : 176);
+        Direction = Scale * (_view == ConnectionView.Connections && hasRoom ? 90 : 0);
+        State = Scale * (_view == ConnectionView.Ports || (!hasRoom && _view == ConnectionView.Connections) ? 0 : 120);
+        Rate = Scale * (_isMeasuring ? 90 : 0);
+        Total = Scale * (_isMeasuring ? 84 : 0);
     }
 }
 
@@ -116,10 +129,13 @@ public sealed partial class ConnectionRow(string key, bool isChild, ConnectionCo
     [ObservableProperty]
     public partial bool IsExpanded { get; internal set; }
 
+    /// <summary>El programa del que cuelga, para decirlo: en pantalla solo se nota por el sangrado.</summary>
+    public string ParentName { get; internal set; } = "";
+
     /// <summary>Lo que dice el lector de pantalla.</summary>
     public override string ToString() => string.Join(", ", new[]
     {
-        Name, Detail, PortText.Length > 0 ? $"{T("puerto", "port")} {PortText}" : "", ProtocolText, PlaceText, DirectionText, StateText,
+        Name + GroupText.Of(CanExpand, IsExpanded, ParentName), Detail, PortText.Length > 0 ? $"{T("puerto", "port")} {PortText}" : "", ProtocolText, PlaceText, DirectionText, StateText,
         TotalText.Length > 0 ? T($"recibe {ReceivedText}, envía {SentText}, {TotalText} en total", $"receiving {ReceivedText}, sending {SentText}, {TotalText} in total") : "",
     }.Where(t => t.Length > 0));
 }

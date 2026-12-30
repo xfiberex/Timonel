@@ -44,6 +44,7 @@
                     Style="{StaticResource DetailStyle}"
                     Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
                     TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap"
                     ToolTipService.ToolTip="{x:Bind ViewModel.Summary, Mode=OneWay}" />
             </Grid>
             <Grid ColumnSpacing="8" Visibility="{x:Bind ViewModel.HasSearch, Mode=OneWay}">
@@ -202,7 +203,7 @@
                     </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:ConnectionRow">
-                            <Grid Height="36">
+                            <Grid MinHeight="36">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -321,7 +322,7 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     AutomationProperties.AutomationId="EmptyText"
-                    AutomationProperties.LiveSetting="Polite"
+                    controls:Accessible.Announces="True"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}"
                     TextWrapping="Wrap" />

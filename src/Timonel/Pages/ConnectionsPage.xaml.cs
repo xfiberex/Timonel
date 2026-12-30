@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Timonel.Controls;
 using Timonel.Core.ViewModels;
 using Timonel.Shell;
 using Windows.ApplicationModel.DataTransfer;
@@ -137,14 +138,22 @@ public sealed partial class ConnectionsPage : Page
     // ── Teclado y menú ─────────────────────────────────────────────────────
     private void OnExpandClick(object sender, RoutedEventArgs e)
     {
-        if (((FrameworkElement)sender).DataContext is ConnectionRow row) ViewModel.SetExpanded(row, !row.IsExpanded);
+        if (((FrameworkElement)sender).DataContext is ConnectionRow row) SetExpanded(row, !row.IsExpanded);
+    }
+
+    private void SetExpanded(ConnectionRow row, bool isExpanded)
+    {
+        if (row.IsExpanded == isExpanded) return;
+
+        ViewModel.SetExpanded(row, isExpanded);
+        Accessible.Say(List, $"{row.Name}, {GroupText.StateOf(isExpanded)}");
     }
 
     private void OnListKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (List.SelectedItem is not ConnectionRow { CanExpand: true } row || e.Key is not (VirtualKey.Left or VirtualKey.Right)) return;
 
-        ViewModel.SetExpanded(row, e.Key == VirtualKey.Right);
+        SetExpanded(row, e.Key == VirtualKey.Right);
         e.Handled = true;
     }
 

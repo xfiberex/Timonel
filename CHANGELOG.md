@@ -8,6 +8,16 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 
 ## [Sin publicar]
 
+### Añadido
+- Las gráficas de Rendimiento se recorren con las flechas izquierda y derecha, y un lector de pantalla dice el valor de ahora, la media y
+  el máximo.
+
+### Corregido
+- Un lector de pantalla dice ahora los errores y los avisos que aparecen en la página, sin tener que buscarlos, y si un grupo de
+  Procesos o de Conexiones está plegado, desplegado, o de qué programa cuelga una fila.
+- Inicio, Rendimiento y las preguntas con una lista larga se pueden desplazar con el teclado.
+- Con el texto de Windows agrandado, las filas, las columnas, las tarjetas y el menú crecen con él en lugar de cortar las letras.
+
 ## [0.4.0] — 2026-12-29
 
 ### Cambiado

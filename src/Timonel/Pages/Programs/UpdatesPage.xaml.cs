@@ -29,6 +29,8 @@ public sealed partial class UpdatesPage : Page
 
     private bool IsFree => !ViewModel.IsChecking && !_worker.IsRunning;
 
+    public static bool IsText(string text) => text.Length > 0;
+
     public static Visibility HasText(string text) => text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     protected override void OnNavigatedTo(NavigationEventArgs e) => _host = (ProgramsPage)e.Parameter;

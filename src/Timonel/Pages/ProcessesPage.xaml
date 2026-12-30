@@ -216,7 +216,7 @@
                     </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:RowSlot">
-                            <Grid Height="36">
+                            <Grid MinHeight="36">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -321,7 +321,7 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     AutomationProperties.AutomationId="EmptyText"
-                    AutomationProperties.LiveSetting="Polite"
+                    controls:Accessible.Announces="True"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}"
                     TextWrapping="Wrap" />

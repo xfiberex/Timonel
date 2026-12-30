@@ -35,7 +35,7 @@
                     Grid.Column="1"
                     VerticalAlignment="Center"
                     AutomationProperties.AutomationId="WorkSummary"
-                    AutomationProperties.LiveSetting="Polite"
+                    controls:Accessible.Announces="True"
                     Text="{x:Bind Worker.Summary, Mode=OneWay}"
                     TextTrimming="CharacterEllipsis" />
                 <Button
