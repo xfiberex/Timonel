@@ -32,7 +32,7 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
   marcado, y lo que elijas va a la papelera.
 - **Un solo permiso para todo el lote,** si lo enciendes en Ajustes. Vale para instalar y actualizar, no para desinstalar.
 - **Llevarte tus programas a otro equipo.** Guarda la lista de lo que tienes y ábrela allí: marca lo que falta para
-  instalarlo de una vez. Es el formato de `winget export`.
+  instalarlo de una vez. Es el formato de `winget export`, con el nombre de cada programa añadido, que winget ignora.
 - **Aviso de actualizaciones.** Una vez al día, y solo de lo que no hayas visto. Viene apagado.
 - **Limpieza.** Archivos temporales, cachés de navegadores y de paquetes (npm, pnpm, NuGet…) y la papelera, con lo que ocupa
   cada cosa. Y los archivos de más de 100 MB, que se envían a la papelera.
@@ -44,7 +44,7 @@ servicios. Reúne lo útil del Administrador de tareas y de PC Manager con dos p
 - **Rendimiento.** Gráficas de CPU, memoria, GPU, disco y red con los dos últimos minutos.
 - **En la bandeja del sistema**, si lo enciendes en Ajustes: al cerrar la ventana, Timonel sigue junto al reloj.
   También puede abrirse con Windows, directamente allí.
-- **En español y en inglés.** Sigue el idioma de Windows, y se puede cambiar en Ajustes.
+- **En español y en inglés.** Sigue el idioma de Windows, y se puede cambiar en Ajustes; se aplica al volver a abrir Timonel.
 
 En la lista: <kbd>Supr</kbd> finaliza, <kbd>←</kbd> y <kbd>→</kbd> pliegan y despliegan, <kbd>Ctrl</kbd>+<kbd>F</kbd> busca.
 
@@ -52,14 +52,15 @@ En la lista: <kbd>Supr</kbd> finaliza, <kbd>←</kbd> y <kbd>→</kbd> pliegan y
 
 De los de desarrollo, la línea de comandos y la carpeta, para sacar de ahí el nombre del script y del proyecto. La línea
 entera no se enseña ni se guarda, porque puede llevar claves. Una excepción que no se puede evitar: en
-`node --token abc server.js`, con una opción que Timonel no conoce y su valor aparte, se enseñaría `abc` como script. Con
+`node --token abc server.js`, con una opción que Timonel no conoce y su valor aparte, se enseñaría `abc` como script. Y si
+lo cierras desde Timonel, ese nombre puede quedar guardado en el historial de cierres (`history.json`), que se puede vaciar. Con
 `--token=abc` no pasa. Nada sale del equipo.
 
 ### Lo que Timonel pide a internet
 
 Al abrirse y una vez al día le pregunta a GitHub si hay una versión nueva; se apaga en Ajustes. No envía nada tuyo, y no
 instala nada sin que lo pidas. Antes de ejecutar el instalador comprueba que su SHA-256 es el publicado. Lo demás lo hace
-winget, cuando usas Programas.
+winget: cuando usas Programas, y una vez al día si enciendes «Avisar de las actualizaciones» en Ajustes.
 
 ## Instalar
 
@@ -72,6 +73,15 @@ formas*. Para comprobar que es el auténtico, compara su SHA-256 con el del arch
 ```powershell
 Get-FileHash .\Timonel-Setup-X.Y.Z.exe
 ```
+
+**Actualizar.** En Ajustes, «Buscar versión nueva» y luego «Actualizar»: Timonel descarga la versión, la comprueba, la instala con tu
+permiso y se vuelve a abrir.
+
+**Desinstalar.** Desde las aplicaciones instaladas de Windows. Tus ajustes y tus historiales están en `%LocalAppData%\Timonel`, y el
+desinstalador pregunta si los borra también.
+
+**Si algo falla.** Cuéntalo en las [incidencias de GitHub](https://github.com/xfiberex/Timonel/issues). Si Timonel se cierra por un
+fallo, el detalle queda en `%LocalAppData%\Timonel\crash.log`. Míralo antes de adjuntarlo: puede llevar rutas con tu nombre de usuario.
 
 ## Apoyar el proyecto
 
@@ -91,8 +101,8 @@ dotnet run --project src/Timonel
 | Tarea | Comando |
 |---|---|
 | Verificar antes de dar algo por hecho | `.\verify.ps1` |
-| Lo mismo, y además abrir la app y recorrerla | `.\verify.ps1 -Full` |
-| Ver las ventanas mientras corren los UI tests | `dotnet test tests\Timonel.UiTests` |
+| Lo mismo, y además los UI tests, en un escritorio aparte: no se ven | `.\verify.ps1 -Full` |
+| Los UI tests a la vista. Abren ventanas y se llevan el foco: no uses el equipo mientras corren | `dotnet test tests\Timonel.UiTests` |
 | Medir tamaño, arranque, memoria y CPU | `.\tools\measure.ps1` |
 | Después de cambiar un paquete o el SDK | `dotnet restore --force-evaluate` |
 | Redibujar el icono | `.\tools\new-icon.ps1` |
@@ -100,6 +110,8 @@ dotnet run --project src/Timonel
 | Ensayar el instalador sin tocar el equipo | `.\installer\test.ps1` |
 | Ver qué se publicaría, sin publicar nada | `.\release.ps1 -Version X.Y.Z -DryRun` |
 | Publicar una versión | `.\release.ps1 -Version X.Y.Z` |
+
+Los UI tests usan un winget, un registro y una papelera de mentira, que solo existen en Debug. En Release se niegan a correr.
 
 La arquitectura y el porqué de cada decisión están en [CONTEXT.md](CONTEXT.md).
 

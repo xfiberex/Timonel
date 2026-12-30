@@ -3,7 +3,10 @@ using static Timonel.Core.Text.Texts;
 
 namespace Timonel.Shell;
 
-/// <summary>Registro de fallos no controlados, en <c>%LocalAppData%\Timonel\crash.log</c>. Añade; nunca sobrescribe.</summary>
+/// <summary>
+/// Registro de fallos no controlados, en <c>%LocalAppData%\Timonel\crash.log</c>. Añade, y al pasar de 256 KB se queda con la
+/// mitad más reciente.
+/// </summary>
 internal static partial class CrashLog
 {
     private const long MaxBytes = 256 * 1024;

@@ -15,8 +15,13 @@ Una sección nueva se declara en `Sections` (Core) y se le da su página en `Mai
 lecturas y se para con la ventana minimizada.
 
 Los datos están en `%LocalAppData%\Timonel`: `settings.json`, `history.json`, `services.json` (los cambios de arranque
-que se pueden deshacer), `updates.json` (el historial de actualizaciones) y `crash.log`. La variable `TIMONEL_DATA`
-cambia la carpeta; la usan los UI tests.
+que se pueden deshacer), `updates.json` (el historial de actualizaciones), `crash.log` y la carpeta
+`update` (la descarga de una versión nueva de Timonel). La variable `TIMONEL_DATA` cambia la carpeta; la usan los UI tests y
+`installer\test.ps1`.
+
+Los UI tests ponen además sustitutos con otras cuatro variables, que solo existen en Debug: `TIMONEL_WINGET` (un winget de mentira),
+`TIMONEL_REGISTRY` (una clave de prueba), `TIMONEL_TRAFFIC` (un medidor de red de mentira) y `TIMONEL_RELEASES` (una carpeta que hace de
+GitHub).
 
 ## Reglas
 
@@ -116,8 +121,9 @@ cambia la carpeta; la usan los UI tests.
   volver; el nombre que se enseña y el arranque actual los dice Windows (`ServiceManager.Undoable`).
 - **Un cambio de servicio se comprueba leyéndolo después.** Windows contesta al aceptar la orden, no al cumplirla, y un «no» del
   proceso elevado puede llegar con el trabajo a medias.
-- **Minimizada o en la bandeja no trabaja.** Ninguna página lee nada mientras la ventana no se ve. Las excepciones vienen apagadas:
-  `DevelopmentWatch` (Auto-Kill y Zombie Finder) y `UpdateReminder`, que pregunta a winget una vez al día.
+- **Minimizada o en la bandeja no trabaja.** Ninguna página lee nada mientras la ventana no se ve. Hay dos excepciones que vienen
+  apagadas: `DevelopmentWatch` (Auto-Kill y Zombie Finder) y la consulta diaria a winget de `UpdateReminder` (`NotifyUpdates`). Otra viene
+  encendida: la consulta diaria a GitHub, también de `UpdateReminder` (`CheckForNewVersion`).
   Y medir la red, si se minimiza sin salir de Conexiones: el total es desde que se empezó, y se recoge cada diez segundos sin pintar nada.
 - **Los UI tests no pueden tocar los procesos de quien los lanza.** Los de cierre en lote arrancan la app con todos los
   ejecutables de fábrica protegidos y usan una copia de `ping.exe` con nombre propio.
@@ -229,4 +235,5 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | 2026-12-29 | Sexta tanda: ventana estrecha | Cerradas AUD-014, AUD-015 y AUD-016. No quedan abiertas de gravedad Medio ni superior |
 | 2026-12-29 | Séptima tanda: seguridad y código | Cerradas AUD-030 a AUD-041 y AUD-094, todas de gravedad Bajo |
 | 2026-12-29 | Octava tanda: datos y procesos elevados | Cerradas AUD-068 a AUD-074 y AUD-134, todas de gravedad Bajo |
+| 2026-12-30 | Novena tanda: documentación | Cerradas AUD-098 a AUD-106. Ya no quedan abiertas de Documentación |
 

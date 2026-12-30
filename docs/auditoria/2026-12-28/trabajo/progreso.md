@@ -208,3 +208,13 @@ AUD-073: desde la tanda 4 las páginas se reutilizan, así que el resumen ya no 
 El usuario pidió preparar un corte después de esta tanda.
 
 **Siguiente acción:** el corte, que lanza el usuario. Después, las 61 de gravedad Bajo que quedan. Las propuestas no se han pedido.
+
+## Fase 2 · Tanda 9
+
+Documentación: AUD-098 a AUD-106. En la laptop y en la conversación principal, sin subagentes. Cada frase se contrastó con el código de la 0.5.0, porque el informe es de la 0.3.0. Solo cambian `README.md`, `CONTEXT.md` y un comentario de `CrashLog.cs`.
+
+AUD-100 no se hizo como proponía el informe: los UI tests ya se niegan a correr en Release desde AUD-023.
+
+**Sin comprobar:** en la laptop solo se compila; no se ha pasado `verify.ps1`.
+
+**Siguiente acción:** las 52 de gravedad Bajo que quedan. Las propuestas no se han pedido.

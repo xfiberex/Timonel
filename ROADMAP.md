@@ -101,18 +101,18 @@ Las que salieron de la [auditoría del 2026-12-28](docs/auditoria/2026-12-28/INF
 allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su commit.
 
 <!-- indice:inicio -->
-**Última actualización:** 2026-12-29 · **Siguiente ID libre:** AUD-135 · **Último informe:** [2026-12-28](docs/auditoria/2026-12-28/INFORME.md)
+**Última actualización:** 2026-12-30 · **Siguiente ID libre:** AUD-135 · **Último informe:** [2026-12-28](docs/auditoria/2026-12-28/INFORME.md)
 
 | Tier | Abiertas | Cerradas | Esfuerzo de las abiertas (Bajo · Medio · Alto) |
 |---|---|---|---|
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 0 | 1 | — |
 | 2 · Medio | 0 | 28 | — |
-| 3 · Bajo | 61 | 22 | 50 · 11 · 0 |
+| 3 · Bajo | 52 | 31 | 41 · 11 · 0 |
 | 4 · Propuestas | 21 | 1 | 16 · 5 · 0 |
-| **Total** | **82** | **52** | **66 · 16 · 0** |
+| **Total** | **73** | **61** | **57 · 16 · 0** |
 
-**Abiertas por área:** Refactorización 18 · UI/UX 17 · Accesibilidad 9 · Documentación 9 · DevOps 8 · Rendimiento 7 · QA 6 · Seguridad 3 · Redacción 2 · Arquitectura 2 · Código 1
+**Abiertas por área:** Refactorización 18 · UI/UX 17 · Accesibilidad 9 · DevOps 8 · Rendimiento 7 · QA 6 · Seguridad 3 · Redacción 2 · Arquitectura 2 · Código 1
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -463,69 +463,6 @@ Sin tareas abiertas.
   - **Ubicación:** `installer/installer.iss:78-79`
   - **Qué hacer:** ES: «¿Borrar también tus ajustes, tus historiales y los cambios de servicios que podías deshacer desde Timonel?». EN: «Delete your settings, your history, and the service changes you could undo from Timonel?». Mantener `%n%nEstán en:%n%1`.
   - **Criterio de aceptación:** el texto menciona los cambios de servicios en los dos idiomas; `installer/test.ps1` sigue pasando (el mensaje no se muestra en modo silencioso).
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-098 · El README avisa de que un valor de la línea de comandos puede enseñarse como script, pero no de que además queda en `history.json`**
-  - **Área:** Documentación · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `README.md:53-56`
-  - **Qué hacer:** en `README.md:55-56`, decir dónde queda: «…se enseñaría `abc` como script, y ese nombre se guarda en `history.json`, que muestra «Historial de cierres». Con `--token=abc` no pasa.» Si el autor prefiere que el valor no se guarde, la corrección es de código (área 2.
-  - **Criterio de aceptación:** el README dice que el valor queda en `history.json` (o deja de ser cierto tras el cambio de código). Un revisor que lea el README sabe qué queda en disco.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-099 · El README dice que, fuera de Programas, winget no se consulta, y el aviso de actualizaciones sí lo hace**
-  - **Área:** Documentación · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `README.md:60-62`
-  - **Qué hacer:** en `README.md:62`: «Lo demás lo hace winget: cuando usas Programas, y una vez al día si enciendes «Avisar de las actualizaciones» en Ajustes.»
-  - **Criterio de aceptación:** el README nombra las dos vías por las que se consulta winget.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-100 · Las filas de los UI tests no dicen que las ventanas aparecen en el escritorio del usuario ni que el comando es seguro solo en Debug**
-  - **Área:** Documentación · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `README.md:92`
-  - **Qué hacer:** `README.md:92`: «Lo mismo, y además los UI tests, en un escritorio aparte (no se ven las ventanas).» `README.md:93`: añadir: «Las ventanas aparecen en tu escritorio y mueven el foco mientras corren: no uses el equipo. Lánzalo en Debug (el por defecto): solo entonces usa un winget y un registro de prueba.»
-  - **Criterio de aceptación:** las dos filas dicen qué se ve y qué no, y la de la ventana advierte de Debug.
-  - **Depende de:** AUD-023
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-101 · CONTEXT dice que el aviso de versiones nuevas está apagado en la práctica, pero viene encendido y corre minimizado**
-  - **Área:** Documentación · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `CONTEXT.md:85-87`
-  - **Qué hacer:** en `CONTEXT.md:86-87`: «Las excepciones apagadas por defecto son `DevelopmentWatch` (Auto-Kill y Zombie Finder) y la consulta de winget de `UpdateReminder` (`NotifyUpdates`). La consulta a GitHub de `UpdateReminder` (`CheckForNewVersion`) viene encendida y también corre minimizada: una vez al día.»
-  - **Criterio de aceptación:** CONTEXT no dice que `UpdateReminder` está apagado por defecto, y coincide con `AppSettings.cs:33`.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-102 · CONTEXT enumera menos archivos de datos y menos variables de entorno de las que usa el código**
-  - **Área:** Documentación · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `CONTEXT.md:17-19`
-  - **Qué hacer:** en `CONTEXT.md:17-19`, añadir «y la carpeta `update` (la descarga de una versión nueva)». En `CONTEXT.md:58` o en una línea nueva: «Los UI tests usan además `TIMONEL_TRAFFIC` (medidor de red de prueba) y `TIMONEL_RELEASES` (carpeta que hace de GitHub); las cuatro variables de prueba solo existen en Debug.»
-  - **Criterio de aceptación:** CONTEXT lista las cinco variables y la carpeta `update`, con la nota de Debug.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-103 · El comentario de `CrashLog` dice que nunca sobrescribe, y el código reescribe el archivo al pasar de 256 KB**
-  - **Área:** Documentación · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/Shell/CrashLog.cs:6`
-  - **Qué hacer:** `CrashLog.cs:6`: «/// Registro de fallos no controlados, en <c>%LocalAppData%\Timonel\crash.log</c>. Añade; si pasa de 256 KB, conserva solo la mitad más reciente.»
-  - **Criterio de aceptación:** el resumen de la clase dice lo mismo que el código.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-104 · Quien tiene un fallo no sabe dónde avisar ni qué archivo mirar**
-  - **Área:** Documentación · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `installer/installer.iss:43`
-  - **Qué hacer:** en el README, después de «Instalar» o al final de «Desarrollo», una sección corta: «**Si algo falla.** Avisa en las [incidencias de GitHub](https://github.com/xfiberex/Timonel/issues). Si Timonel se cierra solo, el detalle está en `%LocalAppData%\Timonel\crash.log`.
-  - **Criterio de aceptación:** el README enlaza las incidencias y nombra `crash.log`.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-105 · El README no explica cómo desinstalar, dónde quedan los datos ni cómo actualizar desde dentro**
-  - **Área:** Documentación · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `README.md:64-74`
-  - **Qué hacer:** tres frases bajo «Instalar»: «**Actualizar.** En Ajustes, «Buscar versión nueva» y «Actualizar»: Timonel descarga la versión, la comprueba y se reabre. **Desinstalar.** Desde Aplicaciones de Windows, como cualquier programa.
-  - **Criterio de aceptación:** el README dice cómo actualizar, cómo desinstalar y dónde quedan los datos.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-106 · Dos frases del README no dicen lo que hace la app: el idioma se aplica al reabrir, y la lista guardada lleva también el nombre**
-  - **Área:** Documentación · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `README.md:47`
-  - **Qué hacer:** `README.md:47`: «…y se puede cambiar en Ajustes; se aplica al volver a abrir Timonel.». `README.md:34-35`: «Es el formato de `winget export`, con un campo de nombre más que `winget` ignora.»
-  - **Criterio de aceptación:** el README dice cuándo se aplica el idioma y qué lleva la lista.
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-107 · Si falla el push, el corte no se puede retomar con el script y el aviso no dice cómo terminarlo**
