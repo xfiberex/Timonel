@@ -260,15 +260,34 @@ public sealed partial class AppSession : IDisposable
         $"No se puede abrir {section}.");
 
     /// <summary>
-    /// Comprueba que la cabecera de una lista empieza y acaba donde sus filas: las casillas de elegir desplazan los nombres.
+    /// Cambia el tamaño y espera a que la página se haya colocado. Las medidas son a escala 100 %, como las de la app: al 125 %, el mínimo de
+    /// la ventana son 625 píxeles.
+    /// </summary>
+    public void Resize(double width, double height)
+    {
+        double scale = GetDpiForWindow(_window) / 96.0;
+        Window.Patterns.Transform.Pattern.Resize(width * scale, height * scale);
+        Until(() => Math.Abs(Window.BoundingRectangle.Width - (width * scale)) < 20, "La ventana no cambia de tamaño.");
+        Thread.Sleep(700);
+    }
+
+    /// <summary>
+    /// Comprueba que la cabecera de una lista empieza y acaba donde sus filas: las casillas de elegir desplazan los nombres. Con cuatro
+    /// anchos seguidos, porque WinUI redondea el de las filas a un múltiplo de 4, y con uno solo se puede acertar por casualidad.
     /// </summary>
     public void AssertHeaderIsAligned(AutomationElement row, string name, string lastHeader)
     {
-        AutomationElement[] texts = Window.FindAllDescendants(cf => cf.ByControlType(ControlType.Text));
-        AutomationElement[] cells = row.FindAllDescendants(cf => cf.ByControlType(ControlType.Text));
-        (int Left, int Right) header = (texts.First(t => t.Name == "Nombre").BoundingRectangle.Left, texts.First(t => t.Name == lastHeader).BoundingRectangle.Right);
-        (int Left, int Right) cell = (cells.First(t => t.Name == name).BoundingRectangle.Left, cells.Max(t => t.BoundingRectangle.Right));
-        Assert.True(Math.Abs(header.Left - cell.Left) <= 2 && Math.Abs(header.Right - cell.Right) <= 2, $"La cabecera va de {header.Left} a {header.Right}, y las filas de {cell.Left} a {cell.Right}.");
+        for (int width = 1100; width < 1104; width++)
+        {
+            Resize(width, 740);
+            AutomationElement[] texts = Window.FindAllDescendants(cf => cf.ByControlType(ControlType.Text));
+            AutomationElement[] cells = row.FindAllDescendants(cf => cf.ByControlType(ControlType.Text));
+            (int Left, int Right) header = (texts.First(t => t.Name == "Nombre").BoundingRectangle.Left, texts.First(t => t.Name == lastHeader).BoundingRectangle.Right);
+            (int Left, int Right) cell = (cells.First(t => t.Name == name).BoundingRectangle.Left, cells.Max(t => t.BoundingRectangle.Right));
+            Assert.True(
+                Math.Abs(header.Left - cell.Left) <= 1 && Math.Abs(header.Right - cell.Right) <= 1,
+                $"Con {width} de ancho, la cabecera va de {header.Left} a {header.Right}, y las filas de {cell.Left} a {cell.Right}.");
+        }
     }
 
     /// <summary>
@@ -331,6 +350,9 @@ public sealed partial class AppSession : IDisposable
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetProcessDpiAwarenessContext(nint context);
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetDpiForWindow(nint window);
 
     [LibraryImport("user32.dll", EntryPoint = "PostMessageW")]
     [return: MarshalAs(UnmanagedType.Bool)]

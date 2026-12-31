@@ -74,6 +74,8 @@ GitHub).
 - **El título de una página es un `controls:PageTitle`, y está en el mismo sitio en todas.** Una página con ancho máximo lo pone en la columna de
   un `Grid`: con `MaxWidth` en el panel, WinUI lo centra. Las filas y las cabeceras de una lista llevan los estilos de `App.xaml`
   (`RowStyle` con `HeaderStyle`, y sus variantes `Check` y `Tree`), que van a la par.
+- **El margen derecho de una cabecera no se escribe a mano: lo pone `RowEdge`**, que mide una fila. WinUI redondea el ancho de las filas y
+  deja un hueco de hasta 4 que cambia con la ventana y con la escala de la pantalla. Con un margen fijo, o fallaba la laptop o el de sobremesa.
 - **El resultado de algo sale debajo de los botones**, para no moverlos. En una página con pestañas lo lleva `TabHost`: se enseña en la pestaña
   que se ve, dice de cuál es si no es la suya, y se cierra al cambiar.
 - **Un buscador dice qué busca con `controls:SearchHint.Says`**, no con `PlaceholderText`, que se corta si no cabe.

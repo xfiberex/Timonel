@@ -27,9 +27,9 @@ public sealed class NavigationTests : IDisposable
     [InlineData(WindowVisualState.Maximized, 740)]
     public void Titles_AndTabs_StayInTheSamePlace(WindowVisualState state, double height)
     {
-        _session.Window.Patterns.Transform.Pattern.Resize(1300, height);
+        _session.Resize(1100, height);
         _session.Window.Patterns.Window.Pattern.SetWindowVisualState(state);
-        if (state == WindowVisualState.Maximized) AppSession.Until(() => _session.Window.BoundingRectangle.Width > 1300, "No se maximiza.");
+        if (state == WindowVisualState.Maximized) AppSession.Until(() => _session.Window.Patterns.Window.Pattern.WindowVisualState.Value == state, "No se maximiza.");
 
         var titles = new Dictionary<string, Point>();
         foreach (Section section in Sections.All.Append(Sections.Settings))
@@ -39,7 +39,7 @@ public sealed class NavigationTests : IDisposable
             titles[section.Id] = _session.PlaceOf("PageTitle");
         }
 
-        Assert.True(titles.Values.Distinct().Count() == 1, $"Los títulos no coinciden: {Describe(titles)}.");
+        Assert.True(AreTogether(titles), $"Los títulos no coinciden: {Describe(titles)}.");
 
         var tabs = new Dictionary<string, Point>();
         foreach ((string section, string tab) in new[] { ("processes", "ViewAll"), ("connections", "ViewConnections"), ("programs", "TabUpdates"), ("cleanup", "TabTemporary"), ("services", "ServicesDevelopment") })
@@ -51,7 +51,11 @@ public sealed class NavigationTests : IDisposable
             if (height < 620) tabs[section] = tabs[section] with { X = 0 };
         }
 
-        Assert.True(tabs.Values.Distinct().Count() == 1, $"Las pestañas no coinciden: {Describe(tabs)}.");
+        Assert.True(AreTogether(tabs), $"Las pestañas no coinciden: {Describe(tabs)}.");
+
+        // Un píxel es redondeo: con la pantalla al 125 %, las medidas no caen en píxeles enteros.
+        static bool AreTogether(Dictionary<string, Point> places) =>
+            places.Values.Max(p => p.X) - places.Values.Min(p => p.X) <= 1 && places.Values.Max(p => p.Y) - places.Values.Min(p => p.Y) <= 1;
 
         static string Describe(Dictionary<string, Point> places) => string.Join(", ", places.Select(p => $"{p.Key} {p.Value.X},{p.Value.Y}"));
     }

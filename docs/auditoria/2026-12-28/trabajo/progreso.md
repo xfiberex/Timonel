@@ -302,3 +302,10 @@ Salieron dos cosas de este equipo. Las cabeceras de Actualizaciones y Archivos g
 Una vez falló `Settings_RejectCriticalPrograms_AndSaveTheOthers`, al borrar su carpeta: Windows tenía aún cogido el ejecutable que acababa de cerrar. No se repitió.
 
 **Siguiente acción:** las 21 de gravedad Bajo que quedan; 17 son de Refactorización.
+
+**Comprobada en la laptop el 2026-12-31:** fallaron 4 de los 90 UI tests, y ahora pasan todos, con 643 unitarias.
+
+- Las cabeceras de Actualizaciones y Archivos grandes acababan aquí 4 px más allá que sus filas, al revés que en el de sobremesa. WinUI redondea el ancho de las filas, y el hueco cambia con el ancho y la escala. Ahora la cabecera mide una fila (`RowEdge`): con 21 anchos seguidos al 125 %, 0 px de diferencia. La prueba mira cuatro anchos, para no acertar por casualidad.
+- La prueba de títulos y pestañas pedía la ventana en píxeles, y al 125 % sus 740 eran una ventana baja. Ahora sigue la escala, y admite un píxel de redondeo.
+
+**Sin comprobar:** `RowEdge` en el equipo de sobremesa, y la pregunta del desinstalador en pantalla.

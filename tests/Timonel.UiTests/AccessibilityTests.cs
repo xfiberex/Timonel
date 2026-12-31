@@ -103,33 +103,18 @@ public sealed partial class AccessibilityTests : IDisposable
     public void Page_CanBeReached_OnlyWhenItDoesNotFit()
     {
         _session.Open("performance");
-        Resize(500, 480);
+        _session.Resize(500, 480);
         AppSession.Until(() => IsScrollable && IsFocusable, "Con la ventana pequeña no se llega con el teclado.");
 
         // Estrecha, el menú se pliega y sus secciones no se encuentran: se cambia con sitio. Inicio cabe entero también en la más pequeña.
-        Resize(1100, 740);
+        _session.Resize(1100, 740);
         _session.Open("home");
         AppSession.Until(() => _session.Find("PageTitle").Name == "Inicio", "No se abre Inicio.");
-        Resize(500, 480);
+        _session.Resize(500, 480);
         AppSession.Until(() => !IsScrollable && !IsFocusable, "Se para en ella sin nada que desplazar.");
-    }
-
-    /// <summary>
-    /// Cambia el tamaño y espera a que la página se haya colocado. Las medidas son a escala 100 %, como el mínimo de la ventana: al 125 %,
-    /// Windows no la deja bajar de 625 píxeles.
-    /// </summary>
-    private void Resize(int width, int height)
-    {
-        double scale = GetDpiForWindow(_session.Window.Properties.NativeWindowHandle.Value) / 96.0;
-        _session.Window.Patterns.Transform.Pattern.Resize(width * scale, height * scale);
-        AppSession.Until(() => Math.Abs(_session.Window.BoundingRectangle.Width - width * scale) < 20, "La ventana no cambia de tamaño.");
-        Thread.Sleep(700);
     }
 
     private bool IsScrollable => _session.Find("PageScroll").Patterns.Scroll.Pattern.VerticallyScrollable.Value;
 
     private bool IsFocusable => _session.Find("PageScroll").Properties.IsKeyboardFocusable.Value;
-
-    [LibraryImport("user32.dll")]
-    private static partial uint GetDpiForWindow(nint window);
 }
