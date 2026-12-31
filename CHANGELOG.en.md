@@ -18,6 +18,8 @@ Versions follow [Semantic Versioning](https://semver.org/). New changes go under
 - In Programs, the result from one tab no longer stays when you switch to another. If a job ends while you’re in another tab, the message
   says which tab it belongs to.
 - In several lists, the column headers didn’t line up exactly with their columns.
+- When Windows opened Timonel straight into the tray, it kept reading your PC every two seconds until you showed the window. Now it uses
+  nothing while nobody is looking.
 
 ## [0.7.0] — 2026-12-30
 

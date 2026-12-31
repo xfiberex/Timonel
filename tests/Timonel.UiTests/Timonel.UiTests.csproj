@@ -18,6 +18,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Timonel\Timonel.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\src\Timonel.Core\Timonel.Core.csproj" />
+    <ProjectReference Include="..\..\src\Timonel.Native\Timonel.Native.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\FactWhenAttribute.cs" />
   </ItemGroup>
 
   <ItemGroup>

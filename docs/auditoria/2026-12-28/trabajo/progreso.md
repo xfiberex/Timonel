@@ -309,3 +309,17 @@ Una vez falló `Settings_RejectCriticalPrograms_AndSaveTheOthers`, al borrar su 
 - La prueba de títulos y pestañas pedía la ventana en píxeles, y al 125 % sus 740 eran una ventana baja. Ahora sigue la escala, y admite un píxel de redondeo.
 
 **Sin comprobar:** `RowEdge` en el equipo de sobremesa, y la pregunta del desinstalador en pantalla.
+
+## Fase 2 · Tanda 17
+
+Pruebas y medición: AUD-046, AUD-075, AUD-076 y AUD-077. En la laptop y en la conversación principal, sin subagentes. 647 unitarias y 91 UI tests en verde con la app nativa.
+
+Cada regla de AUD-076 se rompió a propósito, y su prueba falla. En AUD-075 no se usa la omisión en marcha, que es de xunit 3 (AUD-122): se decide al buscar las pruebas, con `FactWhen`.
+
+El `measure.ps1` nuevo encontró un fallo de la app: abierta por Windows en la bandeja, el latido arrancaba al cargarse el contenido y no paraba. Arreglado, con una prueba que mira lo que gasta y que sin el arreglo falla.
+
+`Page_CanBeReached_OnlyWhenItDoesNotFit` falló una vez con el equipo cargado. No se repitió en 16 intentos. Ahora comprueba también que Rendimiento se abre, para saber qué pasó si vuelve.
+
+**Sin comprobar:** `RemoteSessions_CanBeAskedFor` sigue sin distinguir «no hay nadie» de «no se pudo preguntar», porque el lector contesta lo mismo. Y lo que Windows marca como «solo en la nube» se prueba con el atributo `Offline`, no con el que pone OneDrive.
+
+**Siguiente acción:** las 17 de gravedad Bajo que quedan, todas de Refactorización.

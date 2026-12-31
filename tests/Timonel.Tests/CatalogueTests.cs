@@ -375,18 +375,34 @@ public sealed class CatalogueTests : IDisposable
     public void RecycleBin_KeepsTheFolder()
     {
         string path = Leave("a la papelera", 7);
+        var recycleBin = new RecycleBin(() => 0);
 
-        Assert.Equal(RecycleResult.Sent, new RecycleBin(() => 0).Send(path));
-        Assert.False(Directory.Exists(path));
-
-        // En la papelera, cada carpeta son dos cosas: $R, que es ella, y $I, que dice de dónde vino. Se quitan después: es
-        // la papelera de quien lanza las pruebas.
+        // En la papelera, cada carpeta son dos cosas: $R, que es ella, y $I, que dice de dónde vino. Es la de quien lanza las pruebas: lo que
+        // ya había no se mira, y lo de la prueba se quita aunque falle.
         string bin = Path.Combine(Path.GetPathRoot(path)!, "$Recycle.Bin", System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value);
-        string origin = Assert.Single(Directory.GetFiles(bin, "$I*"), f => File.ReadAllText(f, System.Text.Encoding.Unicode).Contains(path));
-        string kept = Path.Combine(bin, "$R" + Path.GetFileName(origin)[2..]);
-        Assert.Equal(7, new FileInfo(Path.Combine(kept, "datos.bin")).Length);
-        Directory.Delete(kept, recursive: true);
-        File.Delete(origin);
+        string[] before = Origins();
+        int files = recycleBin.Measure().Files;
+        try
+        {
+            Assert.Equal(RecycleResult.Sent, recycleBin.Send(path));
+            Assert.False(Directory.Exists(path));
+            Assert.True(recycleBin.Measure().Files > files, "Al medirla no cuenta lo que se acaba de enviar.");
+            Assert.Equal(7, new FileInfo(Path.Combine(KeptBy(Assert.Single(Mine())), "datos.bin")).Length);
+        }
+        finally
+        {
+            foreach (string origin in Mine())
+            {
+                if (Directory.Exists(KeptBy(origin))) Directory.Delete(KeptBy(origin), recursive: true);
+                File.Delete(origin);
+            }
+        }
+
+        string[] Origins() => Directory.Exists(bin) ? Directory.GetFiles(bin, "$I*") : [];
+
+        string[] Mine() => [.. Origins().Except(before).Where(f => File.ReadAllText(f, System.Text.Encoding.Unicode).Contains(path, StringComparison.OrdinalIgnoreCase))];
+
+        string KeptBy(string origin) => Path.Combine(bin, "$R" + Path.GetFileName(origin)[2..]);
     }
 
     private static IEqualityComparer<Leftover> LeftoverComparer { get; } = EqualityComparer<Leftover>.Create(

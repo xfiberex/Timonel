@@ -18,6 +18,8 @@ archivos, y `release.ps1` le pone el número y la fecha al publicarlo.
 - En Programas, el resultado de una pestaña ya no se queda al pasar a otra. Si un trabajo acaba mientras miras otra pestaña, el aviso dice
   de cuál es.
 - Las cabeceras de varias listas no acababan justo donde sus columnas.
+- Si Windows abría Timonel directamente en la bandeja, seguía leyendo el equipo cada dos segundos hasta que enseñabas la ventana. Ahora no
+  gasta nada mientras nadie lo mira.
 
 ## [0.7.0] — 2026-12-30
 

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
@@ -8,8 +9,10 @@ namespace Timonel.UiTests;
 /// Con un winget de mentira: escribe como el de verdad y anota lo que se le pide, pero no instala nada. La app solo lo
 /// acepta compilada en Debug.
 /// </summary>
-public sealed class ProgramsTests : IDisposable
+public sealed partial class ProgramsTests : IDisposable
 {
+    private const uint QueryEndSession = 0x11;
+
     private const string Script = """
         [Console]::OutputEncoding = [Text.Encoding]::UTF8
         Add-Content "$PSScriptRoot\pedido.txt" ($args -join ' ') -Encoding UTF8
@@ -366,8 +369,16 @@ public sealed class ProgramsTests : IDisposable
         _session.Find("UpdateSelected").AsButton().Invoke();
         AppSession.Until(() => Rows[0].Name.Contains("Descargando"), "No empieza.");
 
+        // Lo que pregunta Windows al apagarse, y un instalador que quiere cambiar los archivos de Timonel.
+        nint window = _session.Window.Properties.NativeWindowHandle.Value;
+        Assert.Equal(0, SendMessage(window, QueryEndSession, 0, 0));
+
         _session.Window.Close();
         _session.Press("Seguir");
         AppSession.Until(() => Rows[0].Name.EndsWith("Actualizado", StringComparison.Ordinal), "La actualización no siguió.");
+        AppSession.Until(() => SendMessage(window, QueryEndSession, 0, 0) == 1, "Al acabar sigue sin dejar que Windows se apague.");
     }
+
+    [LibraryImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static partial nint SendMessage(nint window, uint message, nint wParam, nint lParam);
 }

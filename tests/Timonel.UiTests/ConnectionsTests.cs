@@ -129,11 +129,11 @@ public sealed class MeterTests : IDisposable
 
     public void Dispose() => _session.Dispose();
 
-    [Fact]
+    public static bool IsNotAdministrator => !Environment.IsPrivilegedProcess;
+
+    [FactWhen(typeof(MeterTests), nameof(IsNotAdministrator), "Las pruebas corren como administrador, y entonces Windows sí deja medir.")]
     public void WithoutPermission_ItIsExplained()
     {
-        if (Environment.IsPrivilegedProcess) return;
-
         _session.Open("connections");
         _session.Find("Measure").AsButton().Invoke();
         AppSession.Until(() => _session.HasText("Windows no dejó medir el consumo"), "No explica por qué no mide.");

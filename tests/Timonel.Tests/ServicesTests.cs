@@ -284,6 +284,8 @@ public sealed class ServicesTests : IDisposable
     [Theory]
     [InlineData("Spooler", false, false)]
     [InlineData("WpnUserService_691b0", false, true)]
+    [InlineData("WpnUserService_691B0", false, true)]
+    [InlineData("webthreatdefusersvc_691B0", true, true)]
     [InlineData("MSSQL$PRUEBAS_2019", false, false)]
     [InlineData("WinDefend", true, false)]
     public void Rules_TellApartWhatIsEssentialAndWhatIsPerSession(string name, bool isEssential, bool isPerSession)

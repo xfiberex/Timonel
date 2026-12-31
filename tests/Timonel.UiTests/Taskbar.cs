@@ -33,6 +33,9 @@ public sealed unsafe partial class Taskbar : IDisposable
         ready.Wait();
     }
 
+    /// <summary>Si en este escritorio no hay ninguna, y se puede poner la de mentira.</summary>
+    public static bool IsMissing => FindWindow(ClassName, null) == 0;
+
     /// <summary>Si es la de Windows, porque las pruebas corren a la vista.</summary>
     public bool IsReal => _thread is null;
 

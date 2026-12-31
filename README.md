@@ -103,7 +103,7 @@ dotnet run --project src/Timonel
 | Verificar antes de dar algo por hecho | `.\verify.ps1` |
 | Lo mismo, y además los UI tests, en un escritorio aparte: no se ven | `.\verify.ps1 -Full` |
 | Los UI tests a la vista. Abren ventanas y se llevan el foco: no uses el equipo mientras corren | `dotnet test tests\Timonel.UiTests` |
-| Medir tamaño, arranque, memoria y CPU | `.\tools\measure.ps1` |
+| Medir tamaño, arranque, memoria y CPU. Abre ventanas unos ocho minutos | `.\tools\measure.ps1` |
 | Después de cambiar un paquete o el SDK | `dotnet restore --force-evaluate` |
 | Redibujar el icono | `.\tools\new-icon.ps1` |
 | Crear el instalador, en `installer\Output` | `.\installer\build.ps1` |

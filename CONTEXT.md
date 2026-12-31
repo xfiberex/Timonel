@@ -145,6 +145,8 @@ GitHub).
   hay barra de tareas, y `Taskbar` pone una de mentira.
 - **El proceso de los UI tests conoce la escala de la pantalla** (`AppSession`). Sin eso, al 125 % Windows le daba otras medidas, y las pruebas
   de la ventana mínima miraban una mayor. El mínimo de verdad es el menor entre 500×480 y media pantalla: 500×408 en la laptop.
+- **Una prueba que aquí no se puede hacer sale como omitida, nunca como superada**: `[FactWhen(...)]`, con su motivo. `verify.ps1` las
+  nombra al final, y falla si un filtro no encuentra ninguna prueba.
 - **Ninguna copia de la app sobrevive a los UI tests** (`Leftovers`), ni aunque falle el constructor de una clase, que es cuando xunit no llama a
   `Dispose`. En su escritorio oculto no se vería, y `release.ps1` se niega a empezar con un Timonel abierto.
 - **`verify.ps1` y `release.ps1` no dejan que el equipo se suspenda** (`tools\keep-awake.ps1`): la laptop con batería se dormía a los cuatro
@@ -280,3 +282,4 @@ Lo que una auditoría propuso y no era un fallo. No hay que volver a señalarlo 
 | 2026-12-30 | Decimocuarta tanda: rendimiento | Cerradas AUD-042 a AUD-045, todas de gravedad Bajo |
 | 2026-12-30 | Decimoquinta tanda: ventana pequeña y actualizaciones | Cerradas AUD-053, AUD-056 y AUD-057, todas de gravedad Bajo |
 | 2026-12-30 | Decimosexta tanda: lo que queda a la vista | Cerradas AUD-058, AUD-059, AUD-065 y AUD-097, ya después de la 0.7.0 |
+| 2026-12-31 | Decimoséptima tanda: pruebas y medición | Cerradas AUD-046, AUD-075, AUD-076 y AUD-077, todas de gravedad Bajo |

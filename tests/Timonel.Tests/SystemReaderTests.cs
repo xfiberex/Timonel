@@ -44,8 +44,10 @@ public class SystemReaderTests
         Assert.InRange(usage.Value, 0, 100);
     }
 
+    public static bool HasGpu => new SystemReader().Read().Gpus.Count > 0;
+
     /// <summary>La estructura de Windows que se lee no está documentada del todo: si cambiara, saldrían números absurdos.</summary>
-    [Fact]
+    [FactWhen(typeof(SystemReaderTests), nameof(HasGpu), "Este equipo no tiene tarjeta gráfica, o no se puede leer.")]
     public void Gpus_HaveSensibleFigures() => Assert.All(_reading.Gpus, g =>
     {
         Assert.NotEqual("", g.Name);

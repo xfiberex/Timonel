@@ -185,6 +185,12 @@
           "CommunityToolkit.Mvvm": "[8.4.2, )"
         }
       },
+      "timonel.native": {
+        "type": "Project",
+        "dependencies": {
+          "Timonel.Core": "[1.0.0, )"
+        }
+      },
       "CommunityToolkit.Mvvm": {
         "type": "CentralTransitive",
         "requested": "[8.4.2, )",

@@ -98,6 +98,10 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
 - 2026-12-30 · AUD-059 · **Cerrada.** En Programas y Limpieza, el avance y el resultado salen debajo de los botones de cada pestaña. Al cambiar de pestaña el aviso se cierra, y si algo acaba mientras se mira otra, lleva de título la suya (`TabHost`). Dos UI tests nuevos, que contra la versión anterior fallan.
 - 2026-12-30 · AUD-065 · **Cerrada.** Estado, Tipo de inicio, Puerto y Memoria se estrechan, el nombre puede ocupar dos líneas, y el nombre interno tiene también su globo. A 1120 px el nombre pasa de 259 a 317 px. Visto en capturas en los dos idiomas y en la ventana mínima.
 - 2026-12-30 · AUD-097 · **Cerrada.** El mensaje nombra los cambios de servicios en los dos idiomas, y el README también. El cuadro no se ha visto en pantalla: `installer\test.ps1` desinstala en silencio.
+- 2026-12-31 · AUD-046 · **Cerrada.** Datos nuevos y ajustes fijos en cada arranque, así que no cuentan los de quien mide ni se tocan. Mide el arranque varias veces, hasta la ventana y hasta el primer dato; veinte vueltas a las nueve secciones; y la bandeja, sola y con las vigilancias, con límites que nadie alcanza. Añade la memoria reservada y el pico. Pasado entero en la laptop.
+- 2026-12-31 · AUD-075 · **Cerrada.** `TreatNoTestsAsError` en las unitarias y en los grupos de UI tests: un filtro vacío acaba en error. Lo que no se puede probar en un equipo sale omitido, con su motivo (`FactWhen`), y `verify.ps1` lo nombra al final. La prueba de detener un servicio ya no depende de tener uno de desarrollo. Las sesiones remotas se quedan como estaban.
+- 2026-12-31 · AUD-076 · **Cerrada.** Un caso por regla. Rotas a propósito las cinco, cada una hace fallar la suya.
+- 2026-12-31 · AUD-077 · **Cerrada.** Lo que la prueba deja en la papelera se quita en un `finally`, y no se lee lo que ya había. Con una aserción forzada a fallar, no queda nada. De paso comprueba que medir la papelera cuenta lo que se acaba de enviar.
 
 ## Tier 2 · Medio
 
@@ -854,3 +858,35 @@ Tareas cerradas de la [hoja de ruta](ROADMAP.md) y registro de cada cierre. Solo
   - **Depende de:** ninguna
   - **Origen:** auditoría 2026-12-28
   - **Cierre:** 2026-12-30
+- [x] **AUD-046 · `measure.ps1` no mide lo que pasa con la app días abierta, y depende de los ajustes de quien mide**
+  - **Área:** Rendimiento · **Severidad:** Bajo · **Esfuerzo:** Medio
+  - **Ubicación:** `tools/measure.ps1:65-75`
+  - **Qué hacer:** carpeta de datos temporal con ajustes fijados; escenario de 20 vueltas por las secciones midiendo al final; escenario en bandeja con las vigilancias encendidas; arranque en varias tandas y hasta un elemento con datos vía UI Automation; anotar también el pico.
+  - **Criterio de aceptación:** el script da filas «tras 20 vueltas» y «bandeja con vigilancias», y su resultado no cambia con los ajustes del usuario.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-31
+- [x] **AUD-075 · Se puede dar verde sin haber probado lo que dice el nombre**
+  - **Área:** QA · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `tests/Timonel.UiTests/TrayTests.cs:153`
+  - **Qué hacer:** `TreatNoTestsAsError=true` (`-- RunConfiguration.TreatNoTestsAsError=true`), un mínimo de pruebas leído del `.trx` y omisiones declaradas con motivo (ver AUD-122).
+  - **Criterio de aceptación:** un filtro sin coincidencias hace fallar `verify.ps1`, y las pruebas saltadas salen como omitidas.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-31
+- [x] **AUD-076 · Otras reglas sin una prueba que fallaría si se rompieran**
+  - **Área:** QA · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/Timonel/MainWindow.xaml.cs:62`
+  - **Qué hacer:** un caso por regla (la 1 con `SendMessage` desde el UI test que ya deja una actualización en marcha; la 2 con un `FakeWinget.During` que reentre).
+  - **Criterio de aceptación:** cada mutación anterior rompe una prueba.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-31
+- [x] **AUD-077 · Una unitaria usa la papelera real del usuario**
+  - **Área:** QA · **Severidad:** Bajo · **Esfuerzo:** Bajo
+  - **Ubicación:** `tests/Timonel.Tests/CatalogueTests.cs:210-225`
+  - **Qué hacer:** limpiar `$R`/`$I` en un `finally` y filtrar los `$I` por fecha de creación. Mantener la prueba.
+  - **Criterio de aceptación:** con una aserción forzada a fallar no queda nada en la papelera.
+  - **Depende de:** ninguna
+  - **Origen:** auditoría 2026-12-28
+  - **Cierre:** 2026-12-31

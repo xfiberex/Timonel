@@ -11,6 +11,19 @@ namespace Timonel.Tests;
 public sealed class TrafficTests
 {
     private const uint AccessDenied = 5;
+    private const string CannotTrace = "La cuenta no está en «Usuarios del registro de rendimiento».";
+
+    /// <summary>Con cualquier otro error, la prueba se ejecuta y falla.</summary>
+    public static bool CanTrace
+    {
+        get
+        {
+            using var source = new FakeKernel();
+            (TraceSession? session, uint error) = TraceSession.Start($"Timonel-Prueba-{Guid.NewGuid():N}", source.Guid, 0, (_, _) => { });
+            session?.Dispose();
+            return error != AccessDenied;
+        }
+    }
 
     [Fact]
     public void Notice_IsUnderstood_InIPv4()
@@ -43,10 +56,9 @@ public sealed class TrafficTests
     public void Notice_OfAnotherKindOrCutShort_IsIgnored(int id, int length) => Assert.Null(NetworkTrace.Parse(id, new byte[length]));
 
     /// <summary>
-    /// De punta a punta con Windows: una sesión en directo y un proveedor de la prueba que emite el mismo formato. Hace falta estar
-    /// en Usuarios del registro de rendimiento; sin eso, lo que se comprueba es que Windows lo dice.
+    /// De punta a punta con Windows: una sesión en directo y un proveedor de la prueba que emite el mismo formato.
     /// </summary>
-    [Fact]
+    [FactWhen(typeof(TrafficTests), nameof(CanTrace), CannotTrace)]
     public void Session_DeliversTheNotices_AndIsGoneWhenItEnds()
     {
         using var source = new FakeKernel();
@@ -56,12 +68,7 @@ public sealed class TrafficTests
         {
             if (NetworkTrace.Parse(id, data) is { } sample) received.Enqueue(sample);
         });
-        if (session is null)
-        {
-            Assert.Equal(AccessDenied, error);
-            return;
-        }
-
+        Assert.True(session is not null, $"Windows no deja empezar: error {error}.");
         using (session)
         {
             Assert.True(SpinWait.SpinUntil(source.IsEnabled, TimeSpan.FromSeconds(10)), "Windows no enciende el proveedor.");
@@ -75,18 +82,13 @@ public sealed class TrafficTests
     }
 
     /// <summary>La sesión es de todo el equipo: la puede parar una herramienta, u otra cuenta al empezar a medir.</summary>
-    [Fact]
+    [FactWhen(typeof(TrafficTests), nameof(CanTrace), CannotTrace)]
     public async Task Session_StoppedBySomeoneElse_SaysSo_AndLeavesTheirsAlone()
     {
         using var source = new FakeKernel();
         string name = $"Timonel-Prueba-{Guid.NewGuid():N}";
         (TraceSession? mine, uint error) = TraceSession.Start(name, source.Guid, 0, (_, _) => { });
-        if (mine is null)
-        {
-            Assert.Equal(AccessDenied, error);
-            return;
-        }
-
+        Assert.True(mine is not null, $"Windows no deja empezar: error {error}.");
         Assert.False(mine.Ended.IsCompleted);
         (TraceSession? theirs, _) = TraceSession.Start(name, source.Guid, 0, (_, _) => { });
         using (theirs)

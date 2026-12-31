@@ -21,6 +21,15 @@ function Step([string]$name, [scriptblock]$command) {
     if ($LASTEXITCODE -ne 0) { Write-Host "[X] $name" -ForegroundColor Red; exit 1 }
 }
 
+# Sin esto, un filtro que no encuentra nada, o un adaptador que no carga, acaba en verde.
+$orFail = "RunConfiguration.TreatNoTestsAsError=true"
+
+# Lo que no se ha podido probar aquí, para decirlo al final: en medio de la salida no se ve.
+$skipped = New-Object Collections.Generic.List[string]
+function Add-Skipped($output) {
+    $output | Select-String '(\S+) \[SKIP\]' | ForEach-Object { $skipped.Add($_.Matches[0].Groups[1].Value) }
+}
+
 . (Join-Path $PSScriptRoot "tools\keep-awake.ps1")
 $awake = Set-KeepAwake
 try {
@@ -35,7 +44,11 @@ try {
     Step "Formato" { dotnet format whitespace $solution --verify-no-changes --no-restore }
     Step "Estilo" { dotnet format style $solution --verify-no-changes --no-restore }
     Step "Analizadores" { dotnet format analyzers $solution --verify-no-changes --no-restore }
-    Step "Pruebas unitarias" { dotnet test (Join-Path $PSScriptRoot "tests\Timonel.Tests") --nologo --no-build --blame-hang-timeout 5m --blame-hang-dump-type none }
+    Step "Pruebas unitarias" {
+        dotnet test (Join-Path $PSScriptRoot "tests\Timonel.Tests") --nologo --no-build --blame-hang-timeout 5m --blame-hang-dump-type none "--" $orFail |
+            Tee-Object -Variable output
+        Add-Skipped $output
+    }
 
     # Este comando devuelve 0 aunque encuentre algo: hay que mirar su salida.
     Step "Dependencias vulnerables" {
@@ -54,16 +67,17 @@ try {
             $filters = @($groups | ForEach-Object { ($_ | ForEach-Object { "FullyQualifiedName~UiTests.$_" }) -join "|" })
             $filters += ($groups | ForEach-Object { $_ } | ForEach-Object { "FullyQualifiedName!~UiTests.$_" }) -join "&"
             $jobs = $filters | ForEach-Object {
-                Start-Job -ArgumentList $PSScriptRoot, $_, (Join-Path $native "Timonel.exe") -ScriptBlock {
-                    param($root, $filter, $app)
+                Start-Job -ArgumentList $PSScriptRoot, $_, (Join-Path $native "Timonel.exe"), $orFail -ScriptBlock {
+                    param($root, $filter, $app, $orFail)
                     $env:TIMONEL_APP = $app
-                    & "$root\tools\run-hidden.ps1" "dotnet test `"$root\tests\Timonel.UiTests`" --nologo --no-build --blame-hang-timeout 5m --blame-hang-dump-type none --filter `"$filter`""
+                    & "$root\tools\run-hidden.ps1" "dotnet test `"$root\tests\Timonel.UiTests`" --nologo --no-build --blame-hang-timeout 5m --blame-hang-dump-type none --filter `"$filter`" -- $orFail"
                     if ($LASTEXITCODE -ne 0) { throw "UI tests: $filter" }
                 }
             }
             $jobs | Wait-Job | Receive-Job -ErrorAction SilentlyContinue | Tee-Object -Variable output
             $failed = @($jobs | Where-Object State -ne "Completed").Count
             $jobs | Remove-Job
+            Add-Skipped $output
 
             # Al final y por su nombre: con tantos grupos, lo que falló queda muy arriba.
             if ($failed) {
@@ -77,6 +91,10 @@ try {
         Write-Host "[!] UI tests no ejecutados (usa -Full)." -ForegroundColor Yellow
     }
 
+    if ($skipped.Count) {
+        Write-Host "[!] Sin probar en este equipo:" -ForegroundColor Yellow
+        $skipped | Sort-Object -Unique | ForEach-Object { Write-Host "    $_" -ForegroundColor Yellow }
+    }
     Write-Host "[OK] Verificación completada." -ForegroundColor Green
 } finally {
     $null = Set-KeepAwake $awake

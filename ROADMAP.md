@@ -66,6 +66,14 @@ y no 94.
 **Con las páginas reutilizadas.** El 2026-12-29, seguidas y en el mismo equipo, memoria privada: cuatro vueltas a seis secciones, 162 MB y no
 172; dieciséis vueltas, 158 y no 220; 160 visitas a Ajustes, 129 y no 261. Una sola vuelta cuesta lo mismo que antes.
 
+**Con el `measure.ps1` nuevo.** Medida el 2026-12-31 en la laptop, después de la 0.7.0, en el escritorio oculto salvo la bandeja. 75,5 MB publicados. La ventana
+sale en 172 ms y el primer dato en 1.016 (mediana de cinco); recién publicada, en 706 y 1.555. Memoria reservada, que es donde se ve una
+fuga: Inicio, 105 MB; tras visitar todas las secciones, 145; tras veinte vueltas, 170. En la bandeja, 100 MB, y 101 con el Auto-Kill y el
+Zombie Finder. La de trabajo no sirvió para comparar: Windows andaba justo de memoria y se la quitaba, hasta dejarla en 18 MB.
+
+Salió un fallo: abierta por Windows en la bandeja, la app leía el equipo cada dos segundos, y gastaba entre un 0,2 y un 0,5 % de CPU sin que
+nadie la mirara. Arreglado, 0 ms en 50 segundos.
+
 ## Fuera de alcance
 
 - **«Liberar memoria».** Vaciar la memoria de los procesos baja el porcentaje un momento, pero Windows tiene que volver a
@@ -101,18 +109,18 @@ Las que salieron de la [auditoría del 2026-12-28](docs/auditoria/2026-12-28/INF
 allí, con el mismo ID. Al cerrar una, pasa a `HISTORY.md` con su fecha y su commit.
 
 <!-- indice:inicio -->
-**Última actualización:** 2026-12-30 · **Siguiente ID libre:** AUD-135 · **Último informe:** [2026-12-28](docs/auditoria/2026-12-28/INFORME.md)
+**Última actualización:** 2026-12-31 · **Siguiente ID libre:** AUD-135 · **Último informe:** [2026-12-28](docs/auditoria/2026-12-28/INFORME.md)
 
 | Tier | Abiertas | Cerradas | Esfuerzo de las abiertas (Bajo · Medio · Alto) |
 |---|---|---|---|
 | 0 · Crítico | 0 | 0 | — |
 | 1 · Alto | 0 | 1 | — |
 | 2 · Medio | 0 | 28 | — |
-| 3 · Bajo | 21 | 62 | 13 · 8 · 0 |
+| 3 · Bajo | 17 | 66 | 10 · 7 · 0 |
 | 4 · Propuestas | 20 | 2 | 15 · 5 · 0 |
-| **Total** | **41** | **93** | **28 · 13 · 0** |
+| **Total** | **37** | **97** | **25 · 12 · 0** |
 
-**Abiertas por área:** Refactorización 18 · QA 6 · Rendimiento 3 · Seguridad 3 · Accesibilidad 3 · DevOps 3 · UI/UX 2 · Arquitectura 2 · Código 1
+**Abiertas por área:** Refactorización 18 · QA 3 · Seguridad 3 · Accesibilidad 3 · DevOps 3 · Rendimiento 2 · UI/UX 2 · Arquitectura 2 · Código 1
 <!-- indice:fin -->
 
 ## Tier 0 · Crítico
@@ -129,34 +137,6 @@ Sin tareas abiertas.
 
 ## Tier 3 · Bajo
 
-- [ ] **AUD-046 · `measure.ps1` no mide lo que pasa con la app días abierta, y depende de los ajustes de quien mide**
-  - **Área:** Rendimiento · **Severidad:** Bajo · **Esfuerzo:** Medio
-  - **Ubicación:** `tools/measure.ps1:65-75`
-  - **Qué hacer:** carpeta de datos temporal con ajustes fijados; escenario de 20 vueltas por las secciones midiendo al final; escenario en bandeja con las vigilancias encendidas; arranque en varias tandas y hasta un elemento con datos vía UI Automation; anotar también el pico.
-  - **Criterio de aceptación:** el script da filas «tras 20 vueltas» y «bandeja con vigilancias», y su resultado no cambia con los ajustes del usuario.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-075 · Se puede dar verde sin haber probado lo que dice el nombre**
-  - **Área:** QA · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `tests/Timonel.UiTests/TrayTests.cs:153`
-  - **Qué hacer:** `TreatNoTestsAsError=true` (`-- RunConfiguration.TreatNoTestsAsError=true`), un mínimo de pruebas leído del `.trx` y omisiones declaradas con motivo (ver AUD-122).
-  - **Criterio de aceptación:** un filtro sin coincidencias hace fallar `verify.ps1`, y las pruebas saltadas salen como omitidas.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-076 · Otras reglas sin una prueba que fallaría si se rompieran**
-  - **Área:** QA · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/Timonel/MainWindow.xaml.cs:62`
-  - **Qué hacer:** un caso por regla (la 1 con `SendMessage` desde el UI test que ya deja una actualización en marcha; la 2 con un `FakeWinget.During` que reentre).
-  - **Criterio de aceptación:** cada mutación anterior rompe una prueba.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
-- [ ] **AUD-077 · Una unitaria usa la papelera real del usuario**
-  - **Área:** QA · **Severidad:** Bajo · **Esfuerzo:** Bajo
-  - **Ubicación:** `tests/Timonel.Tests/CatalogueTests.cs:210-225`
-  - **Qué hacer:** limpiar `$R`/`$I` en un `finally` y filtrar los `$I` por fecha de creación. Mantener la prueba.
-  - **Criterio de aceptación:** con una aserción forzada a fallar no queda nada en la papelera.
-  - **Depende de:** ninguna
-  - **Origen:** auditoría 2026-12-28
 - [ ] **AUD-078 · Dos `using` de `System.Security.Principal` que no se usan, y ningún analizador los marca**
   - **Área:** Refactorización · **Severidad:** Bajo · **Esfuerzo:** Bajo
   - **Ubicación:** `src/Timonel.Native/MeterWorker.cs:3`

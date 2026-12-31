@@ -131,6 +131,24 @@ public sealed class ElevatedCloseTests : IDisposable
         Assert.True(a.HasExited && b.HasExited);
     }
 
+    /// <summary>Su ejecutable no es de los críticos, pero dentro corre un servicio que no se toca.</summary>
+    [Fact]
+    public void Worker_RefusesTheOneThatHostsAnEssentialService()
+    {
+        using Process victim = StartVictim();
+        try
+        {
+            IReadOnlyList<string> arguments = CloseCommand.Create([Find(victim.Id).Identity])!.ToArguments();
+
+            Assert.Equal(CloseExit.Critical, CloseWorker.Run(arguments, () => [new("RpcSs", "RPC", ServiceState.Running, victim.Id)]));
+            Assert.False(victim.HasExited);
+        }
+        finally
+        {
+            victim.Kill();
+        }
+    }
+
     [Fact]
     public void Worker_WithACriticalOneAmongThem_TouchesNone()
     {

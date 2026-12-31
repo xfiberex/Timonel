@@ -223,6 +223,21 @@ public sealed class ProgramsTests : IDisposable
         Assert.False(_worker.IsRunning);
     }
 
+    /// <summary>Windows no admite dos instalaciones a la vez. La segunda se pide con un programa que no está en la primera.</summary>
+    [Fact]
+    public async Task SecondJob_IsRefused_WhileAnotherIsRunning()
+    {
+        await _viewModel.CheckAsync();
+        UpdateRow[] rows = [.. _viewModel.Rows];
+        Task<string>? second = null;
+        _winget.During = () => second ??= _viewModel.UpdateAsync([rows[2]]);
+
+        Assert.Equal("Se actualizó 1 programa.", await _viewModel.UpdateAsync([rows[0]]));
+        Assert.Equal("", await second!);
+        Assert.Equal(["a.beta"], _winget.Asked);
+        Assert.Equal(ProgramStatus.None, rows[2].Status);
+    }
+
     [Fact]
     public async Task RestartPending_IsASuccessThatIsMentioned()
     {

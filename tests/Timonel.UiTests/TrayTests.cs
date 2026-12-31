@@ -13,6 +13,8 @@ public sealed partial class TrayTests : IDisposable
     private const nint UpKey = 0x26, EnterKey = 0x0D;
     private const nint Selected = 0x10400, ContextMenu = 0x1007B;
 
+    private const string RealTaskbar = "Hace falta una barra de tareas de mentira: ejecútalas con tools\\run-hidden.ps1.";
+
     private readonly Taskbar _taskbar = new();
     private AppSession? _session;
 
@@ -124,6 +126,9 @@ public sealed partial class TrayTests : IDisposable
         Thread.Sleep(2000);
         Assert.False(IsWindowVisible(window), "Enseña la ventana.");
 
+        // Así puede pasar días: mientras nadie la mira, no lee nada. Su contenido no se ve desde fuera, pero lo que gasta, sí.
+        AppSession.Until(() => CpuIn(TimeSpan.FromSeconds(6)) < TimeSpan.FromMilliseconds(20), "Escondida sigue trabajando.", TimeSpan.FromSeconds(30));
+
         // Que Windows lo intente abrir otra vez no es razón para enseñarla.
         using (Process second = _session.LaunchAgain("--background")) Assert.True(second.WaitForExit(AppSession.Timeout), "Quedan dos abiertos.");
         Thread.Sleep(500);
@@ -147,11 +152,9 @@ public sealed partial class TrayTests : IDisposable
     }
 
     /// <summary>Al iniciar sesión, la barra de tareas puede tardar en aceptar iconos.</summary>
-    [Fact]
+    [FactWhen(typeof(Taskbar), nameof(Taskbar.IsMissing), RealTaskbar)]
     public void OpenedByWindows_WaitsForTheTaskbar()
     {
-        if (_taskbar.IsReal) return;
-
         Start(Kept);
         _taskbar.IsBusy = true;
         _session!.RestartInBackground();
@@ -164,6 +167,15 @@ public sealed partial class TrayTests : IDisposable
         _taskbar.IsBusy = false;
         AppSession.Until(() => _taskbar.HasIcon(window), "No lo vuelve a intentar.");
         Assert.False(IsWindowVisible(window), "Enseña la ventana aunque ya tiene icono.");
+    }
+
+    private TimeSpan CpuIn(TimeSpan stretch)
+    {
+        _session!.Process.Refresh();
+        TimeSpan before = _session.Process.TotalProcessorTime;
+        Thread.Sleep(stretch);
+        _session.Process.Refresh();
+        return _session.Process.TotalProcessorTime - before;
     }
 
     private string? RunEntry
@@ -189,11 +201,9 @@ public sealed partial class TrayTests : IDisposable
     }
 
     /// <summary>Escondida y sin icono, no habría forma de volver a ella.</summary>
-    [Fact]
+    [FactWhen(typeof(Taskbar), nameof(Taskbar.IsMissing), RealTaskbar)]
     public void WithoutAnIcon_ClosingClosesEvenWithTheSetting()
     {
-        if (_taskbar.IsReal) return;
-
         _taskbar.Dispose();
         nint window = Start(Kept);
         Thread.Sleep(500);

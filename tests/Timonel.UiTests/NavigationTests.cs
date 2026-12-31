@@ -1,6 +1,7 @@
 using System.Drawing;
 using FlaUI.Core.Definitions;
 using Timonel.Core.Navigation;
+using Timonel.Native;
 
 namespace Timonel.UiTests;
 
@@ -80,10 +81,16 @@ public sealed class NavigationTests : IDisposable
 
         foreach (string id in new[] { "CpuNow", "MemoryNow", "DiskNow" })
             AppSession.Until(() => _session.Find(id).Name.EndsWith('%'), $"{id} sigue sin valor.");
+    }
 
-        // En una máquina virtual puede no haber tarjeta gráfica, y entonces no se enseña.
-        if (_session.Window.FindFirstDescendant(cf => cf.ByAutomationId("ChartGpu")) is not { } gpu) return;
-        Assert.StartsWith("Gráfica de GPU, últimos dos minutos: ", gpu.Name);
+    public static bool HasGpu => new SystemReader().Read().Gpus.Count > 0;
+
+    [FactWhen(typeof(NavigationTests), nameof(HasGpu), "Este equipo no tiene tarjeta gráfica, como pasa en una máquina virtual, y no se enseña.")]
+    public void Performance_HasTheGpuChart()
+    {
+        _session.Open("performance");
+
+        Assert.StartsWith("Gráfica de GPU, últimos dos minutos: ", _session.Find("ChartGpu").Name);
         AppSession.Until(() => _session.Find("GpuNow").Name.EndsWith('%'), "La GPU sigue sin valor.");
     }
 }

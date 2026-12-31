@@ -103,6 +103,7 @@ public sealed partial class AccessibilityTests : IDisposable
     public void Page_CanBeReached_OnlyWhenItDoesNotFit()
     {
         _session.Open("performance");
+        AppSession.Until(() => _session.Find("PageTitle").Name == "Rendimiento", "No se abre Rendimiento.");
         _session.Resize(500, 480);
         AppSession.Until(() => IsScrollable && IsFocusable, "Con la ventana pequeña no se llega con el teclado.");
 

@@ -141,7 +141,9 @@ public sealed partial class MainWindow : Window
             if (root.IsHostVisible) App.Services.Heartbeat.Start();
             else App.Services.Heartbeat.Stop();
         };
-        App.Services.Heartbeat.Start();
+
+        // Abierta en la bandeja, el contenido se carga igual, y seguiría leyendo días sin que nadie lo mirara.
+        if (AppWindow.IsVisible) App.Services.Heartbeat.Start();
     }
 
     /// <summary>
@@ -158,7 +160,7 @@ public sealed partial class MainWindow : Window
         }
 
         if (_notifier.IsKept) App.Services.Memory.ReleaseSoon();
-        else Activate();
+        else BringToFront();
     }
 
     /// <summary>La X esconde la ventana si el icono de la bandeja está puesto. Si no, cierra.</summary>

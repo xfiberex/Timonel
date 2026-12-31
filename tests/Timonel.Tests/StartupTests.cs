@@ -153,11 +153,14 @@ public sealed class StartupTests : IDisposable
         Assert.Null(_machine.OpenSubKey(Marks + "Run"));
     }
 
-    [Fact]
+    public static bool HasEntries => StartupList.OfThisComputer(() => 0).Read().Count > 0;
+
+    [FactWhen(typeof(StartupTests), nameof(HasEntries), "En este equipo no se abre nada con Windows, o no se puede leer.")]
     public void ThisComputer_CanBeRead_WithItsStoreApps()
     {
         IReadOnlyList<StartupEntry> entries = StartupList.OfThisComputer(() => 0).Read();
 
+        Assert.NotEmpty(entries);
         Assert.All(entries, e => Assert.NotEqual("", e.Name));
         Assert.All(entries.Where(e => e.Source == StartupSource.StoreApp), e => Assert.True(Directory.Exists(e.Folder)));
     }

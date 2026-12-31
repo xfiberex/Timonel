@@ -428,8 +428,20 @@ public sealed class CleanupTests : IDisposable
         Assert.Equal(("", "Ya no queda ninguno de los que se encontraron."), (viewModel.Summary, viewModel.EmptyText));
     }
 
+    /// <summary>Entrar en la papelera o en los puntos de restauración, o descargar lo que solo está en la nube, no sirve para liberar sitio.</summary>
     [Fact]
-    public void RealBin_CanBeMeasured() => Assert.True(new RecycleBin(() => 0).Measure().Files >= 0);
+    public void LargeFiles_SkipWhatWindowsKeepsForItself_AndWhatIsOnlyInTheCloud()
+    {
+        Big(@"usuario\$Recycle.Bin\S-1-5\$RBORRADO.mp4", 300);
+        Big(@"usuario\system volume information\punto", 300);
+        Big(@"usuario\nube.mp4", 300);
+        Big(@"usuario\de Windows.sys", 300);
+        File.SetAttributes(Path.Combine(_root, @"usuario\nube.mp4"), FileAttributes.Offline);
+        File.SetAttributes(Path.Combine(_root, @"usuario\de Windows.sys"), FileAttributes.System);
+
+        LargeFile file = Assert.Single(Finder().Find(_root, null, CancellationToken.None));
+        Assert.Equal(("de Windows.sys", true), (Path.GetFileName(file.Path), file.IsFromProgram));
+    }
 
     /// <summary>Inventadas, con las imágenes en otra unidad: no se toca nada del equipo.</summary>
     private static KnownFolders Known => new(

@@ -15,7 +15,9 @@ public static class CloseWorker
     public static bool IsRequested(IReadOnlyList<string> arguments) => arguments.Count > 0 && arguments[0] == CloseCommand.Switch;
 
     /// <summary>Hace el encargo de la línea de comandos y devuelve el código de salida.</summary>
-    public static CloseExit Run(IReadOnlyList<string> arguments)
+    /// <param name="arguments">La línea de comandos.</param>
+    /// <param name="readServices">Los servicios que hay. Solo lo cambian las pruebas.</param>
+    public static CloseExit Run(IReadOnlyList<string> arguments, Func<IReadOnlyList<ServiceEntry>>? readServices = null)
     {
         if (CloseCommand.Parse(arguments) is not { } command) return CloseExit.BadRequest;
 
@@ -24,7 +26,7 @@ public static class CloseWorker
         try
         {
             running = new ProcessReader().Read().Processes.ToDictionary(p => p.Identity);
-            services = new ServiceReader().ReadAll();
+            services = (readServices ?? new ServiceReader().ReadAll)();
         }
         catch (Win32Exception)
         {

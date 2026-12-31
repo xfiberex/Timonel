@@ -22,25 +22,36 @@ public sealed class ServicesTests : IDisposable
         AppSession.Until(() => Rows.Length > 0 || _session.HasText("No hay ningún servicio de desarrollo instalado."), "La lista no se llenó.");
         Assert.False(IsEnabled("StopService"));
 
-        if (Rows.FirstOrDefault(r => r.Name.Contains(", Detenido,")) is { } stopped)
+        AutomationElement stopped = FirstOne("Detenido");
+        stopped.Patterns.SelectionItem.Pattern.Select();
+        AppSession.Until(() => IsEnabled("StartService") && !IsEnabled("StopService"), "Un servicio detenido solo se puede arrancar.");
+
+        AutomationElement running = FirstOne("En marcha");
+        running.Patterns.SelectionItem.Pattern.Select();
+        AppSession.Until(() => IsEnabled("StopService") && !IsEnabled("StartService"), "Un servicio en marcha solo se puede detener.");
+
+        string name = running.Name;
+        _session.Find("StopService").AsButton().Invoke();
+
+        // O pregunta, o explica que otros dependen de él. Nunca pasa directamente a Windows.
+        AppSession.Until(() => Buttons.Contains("Cancelar") || _session.HasText("dependen de él"), "Ni pregunta ni explica.");
+        if (Buttons.Contains("Cancelar")) _session.Press("Cancelar");
+        AppSession.Until(() => Rows.Any(r => r.Name.StartsWith(name.Split(',')[0], StringComparison.Ordinal) && r.Name.Contains("En marcha")), "El servicio cambió.");
+    }
+
+    /// <summary>El primero que esté así y se pueda tocar. Si no hay ninguno de desarrollo, vale cualquiera de Windows.</summary>
+    private AutomationElement FirstOne(string state)
+    {
+        AutomationElement? found = Find();
+        if (found is null)
         {
-            stopped.Patterns.SelectionItem.Pattern.Select();
-            AppSession.Until(() => IsEnabled("StartService") && !IsEnabled("StopService"), "Un servicio detenido solo se puede arrancar.");
+            _session.Find("ServicesAll").Patterns.SelectionItem.Pattern.Select();
+            AppSession.Until(() => (found = Find()) is not null, $"No hay ningún servicio «{state}».");
         }
 
-        if (Rows.FirstOrDefault(r => r.Name.Contains(", En marcha,")) is { } running)
-        {
-            running.Patterns.SelectionItem.Pattern.Select();
-            AppSession.Until(() => IsEnabled("StopService") && !IsEnabled("StartService"), "Un servicio en marcha solo se puede detener.");
+        return found!;
 
-            string name = running.Name;
-            _session.Find("StopService").AsButton().Invoke();
-
-            // O pregunta, o explica que otros dependen de él. Nunca pasa directamente a Windows.
-            AppSession.Until(() => Buttons.Contains("Cancelar") || _session.HasText("dependen de él"), "Ni pregunta ni explica.");
-            if (Buttons.Contains("Cancelar")) _session.Press("Cancelar");
-            AppSession.Until(() => Rows.Any(r => r.Name.StartsWith(name.Split(',')[0], StringComparison.Ordinal) && r.Name.Contains("En marcha")), "El servicio cambió.");
-        }
+        AutomationElement? Find() => Rows.FirstOrDefault(r => r.Name.Contains($", {state},") && !r.Name.Contains("depende de él"));
     }
 
     [Fact]
